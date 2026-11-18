@@ -1,4 +1,4 @@
-package org.baratinage.ui.commons.variable_parameter;
+package org.baratinage.ui.commons;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -6,11 +6,10 @@ import javax.swing.JLabel;
 import javax.swing.event.ChangeEvent;
 import javax.swing.event.ChangeListener;
 import org.baratinage.jbam.Distribution;
-import org.baratinage.ui.commons.DistributionField;
 import org.baratinage.ui.component.EquationLabel;
 import org.baratinage.ui.component.SimpleNumberField;
 
-public class ParameterLabelsAndFields {
+public class ParameterPriorRow {
 
   public final JLabel icon = new JLabel();
   public final EquationLabel symbolAndUnit =
@@ -18,18 +17,13 @@ public class ParameterLabelsAndFields {
   public final JLabel label = new JLabel();
   public final DistributionField field = new DistributionField();
   public final SimpleNumberField initialGuess = new SimpleNumberField();
-  public final SimpleNumberField meanField = new SimpleNumberField();
-  public final SimpleNumberField uncertaintyField = new SimpleNumberField();
 
   private boolean autoInitialGuess = false;
   private boolean isEnabled = false;
 
-  public ParameterLabelsAndFields() {
+  public ParameterPriorRow() {
     field.addChangeListener(l -> updateInitialGuessField());
-
     field.addChangeListener(l -> fireChangeListeners());
-    meanField.addChangeListener(l -> fireChangeListeners());
-    uncertaintyField.addChangeListener(l -> fireChangeListeners());
     initialGuess.addChangeListener(l -> fireChangeListeners());
   }
 
@@ -44,14 +38,12 @@ public class ParameterLabelsAndFields {
     updateEnableState();
   }
 
-  private void updateEnableState() {
+  protected void updateEnableState() {
     field.setEnabled(isEnabled);
     initialGuess.setEnabled(isEnabled && !autoInitialGuess);
-    meanField.setEnabled(isEnabled);
-    uncertaintyField.setEnabled(isEnabled);
   }
 
-  private void updateInitialGuessField() {
+  protected void updateInitialGuessField() {
     if (!autoInitialGuess) {
       return;
     }

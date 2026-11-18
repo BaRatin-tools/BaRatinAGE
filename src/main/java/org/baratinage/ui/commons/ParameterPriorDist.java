@@ -2,6 +2,7 @@ package org.baratinage.ui.commons;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 import javax.swing.Icon;
 import javax.swing.JButton;
 import javax.swing.JCheckBoxMenuItem;
@@ -14,7 +15,6 @@ import org.baratinage.jbam.Distribution;
 import org.baratinage.jbam.DistributionType;
 import org.baratinage.jbam.Parameter;
 import org.baratinage.translation.T;
-import org.baratinage.ui.commons.variable_parameter.ParameterLabelsAndFields;
 import org.baratinage.ui.commons.variable_parameter.PeriodSet;
 import org.baratinage.ui.commons.variable_parameter.PeriodSetsSource;
 import org.baratinage.ui.component.BorderlessButton;
@@ -29,8 +29,11 @@ public class ParameterPriorDist {
 
   public final String bamName;
 
+  // row factory, chosen by the parameterisation (distribution or mean/uncertainty)
+  protected final Supplier<ParameterPriorRow> rowFactory;
+
   // constant parameter (the default)
-  protected final ParameterLabelsAndFields constantParameter;
+  protected final ParameterPriorRow constantParameter;
 
   // variable parameter
   protected PeriodSet currentPeriodSet = null;
@@ -38,7 +41,7 @@ public class ParameterPriorDist {
   protected ChangeListener periodSetsChangeListener = l -> onPeriodSetsChange();
   protected PeriodSetsSource periodSetsSource = null;
   protected final SimpleComboBox periodSetCombobox;
-  protected final List<ParameterLabelsAndFields> variableSubParameters;
+  protected final List<ParameterPriorRow> variableSubParameters;
 
   // menu
   protected final JButton menuButton = new BorderlessButton();
@@ -53,13 +56,21 @@ public class ParameterPriorDist {
   private boolean isLocked = false;
 
   public ParameterPriorDist(String bamName) {
-    this(bamName, true);
+    this(bamName, true, ParameterPriorRow::new);
   }
 
   protected ParameterPriorDist(String bamName, boolean withAutoInitialValue) {
+    this(bamName, withAutoInitialValue, ParameterPriorRow::new);
+  }
+
+  protected ParameterPriorDist(
+      String bamName, boolean withAutoInitialValue, Supplier<ParameterPriorRow> rowFactory) {
+
     this.bamName = bamName;
 
-    constantParameter = new ParameterLabelsAndFields();
+    this.rowFactory = rowFactory;
+
+    constantParameter = rowFactory.get();
 
     constantParameter.addChangeListener(l -> fireChangeListeners());
 
@@ -128,6 +139,22 @@ public class ParameterPriorDist {
   }
 
   // ************************************************************************
+  // rows
+
+  protected ParameterPriorRow createRow() {
+    ParameterPriorRow row = rowFactory.get();
+    row.addChangeListener(l -> fireChangeListeners());
+    initRowFromConstant(row);
+    row.setAutoInitialGuess(autoInitialValueBtn.isSelected());
+    return row;
+  }
+
+  protected void initRowFromConstant(ParameterPriorRow row) {
+    row.field.setDistributionType(constantParameter.field.getDistributionType());
+    row.field.setParameters(constantParameter.field.getParameters());
+  }
+
+  // ************************************************************************
   // period management
 
   private int getPeriodSetIndex(PeriodSet ps) {
@@ -176,20 +203,14 @@ public class ParameterPriorDist {
       return;
     }
     for (int k = 0; k < currentPeriodSet.getNumberOfPeriods(); k++) {
-      ParameterLabelsAndFields psf = null;
+      ParameterPriorRow row;
       if (k >= variableSubParameters.size()) {
-        psf = new ParameterLabelsAndFields();
-        psf.addChangeListener(l -> fireChangeListeners());
-        psf.field.setDistributionType(constantParameter.field.getDistributionType());
-        psf.field.setParameters(constantParameter.field.getParameters());
-        psf.meanField.setValue(constantParameter.meanField.getDoubleValue());
-        psf.uncertaintyField.setValue(constantParameter.uncertaintyField.getDoubleValue());
-        psf.setAutoInitialGuess(autoInitialValueBtn.isSelected());
-        variableSubParameters.add(psf);
+        row = createRow();
+        variableSubParameters.add(row);
       } else {
-        psf = variableSubParameters.get(k);
+        row = variableSubParameters.get(k);
       }
-      psf.label.setText(T.text("period_n", k + 1));
+      row.label.setText(T.text("period_n", k + 1));
     }
     updateChildrenEnabledStates();
     fireLayoutChangeListeners();
@@ -350,7 +371,8 @@ public class ParameterPriorDist {
     int periodSetIndex = getPeriodSetIndex(periodSet);
     if (periodSetIndex == -1) {
       ConsoleLogger.error(
-          "Cannot set a parameter prior panel with a period set not found in the period set source");
+          "Cannot set a parameter prior panel with a period set not found in the period set"
+              + " source");
       return;
     }
     periodSetCombobox.setSelectedItem(periodSetIndex, true);
@@ -358,22 +380,21 @@ public class ParameterPriorDist {
     int n = periodSet.getNumberOfPeriods();
     if (meanValues.length != n || stdValues.length != n) {
       ConsoleLogger.error(
-          "Cannot set a parameter prior panel if the number of mean/std don't match the number of periods");
+          "Cannot set a parameter prior panel if the number of mean/std don't match the number of"
+              + " periods");
       return;
     }
     for (int k = 0; k < n; k++) {
-      ParameterLabelsAndFields psf;
+      ParameterPriorRow row;
       if (k >= variableSubParameters.size()) {
-        psf = new ParameterLabelsAndFields();
-        psf.addChangeListener(l -> fireChangeListeners());
-
-        variableSubParameters.add(psf);
+        row = createRow();
+        variableSubParameters.add(row);
       } else {
-        psf = variableSubParameters.get(k);
+        row = variableSubParameters.get(k);
       }
-      psf.field.setDistributionType(DistributionType.GAUSSIAN);
-      psf.field.setParameters(new Double[] {meanValues[k], stdValues[k]});
-      psf.initialGuess.setValue(meanValues[k]);
+      row.field.setDistributionType(DistributionType.GAUSSIAN);
+      row.field.setParameters(new Double[] {meanValues[k], stdValues[k]});
+      row.initialGuess.setValue(meanValues[k]);
     }
     setAsVariable(true);
   }
@@ -444,7 +465,6 @@ public class ParameterPriorDist {
   }
 
   public void fromJSON(JSONObject json) {
-
     if (json.has("distributionBamName")) {
       DistributionType distributionType =
           DistributionType.getDistribFromBamName(json.getString("distributionBamName"));
@@ -503,7 +523,6 @@ public class ParameterPriorDist {
    * - menu
    */
   public int addToGrid(SimpleGridPanel grid, int firstRow) {
-
     grid.add(constantParameter.icon, SimpleGridPanel.cell(0, firstRow));
     grid.add(constantParameter.label, SimpleGridPanel.cell(1, firstRow));
     grid.add(constantParameter.symbolAndUnit, SimpleGridPanel.cell(2, firstRow));
@@ -517,10 +536,10 @@ public class ParameterPriorDist {
       if (currentPeriodSet != null) {
         for (int k = 0; k < currentPeriodSet.getNumberOfPeriods(); k++) {
           firstRow++;
-          ParameterLabelsAndFields psf = variableSubParameters.get(k);
-          grid.add(psf.label, SimpleGridPanel.cell(3, firstRow));
-          grid.add(psf.field.parameterFieldsPanel, SimpleGridPanel.cell(4, firstRow));
-          grid.add(psf.initialGuess, SimpleGridPanel.cell(5, firstRow));
+          ParameterPriorRow row = variableSubParameters.get(k);
+          grid.add(row.label, SimpleGridPanel.cell(3, firstRow));
+          grid.add(row.field.parameterFieldsPanel, SimpleGridPanel.cell(4, firstRow));
+          grid.add(row.initialGuess, SimpleGridPanel.cell(5, firstRow));
         }
       }
     }
