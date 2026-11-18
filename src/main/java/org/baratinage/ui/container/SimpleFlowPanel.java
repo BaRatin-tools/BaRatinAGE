@@ -1,9 +1,5 @@
 package org.baratinage.ui.container;
 
-import javax.swing.JComponent;
-import javax.swing.JPanel;
-import javax.swing.Scrollable;
-
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
@@ -12,6 +8,9 @@ import java.awt.Rectangle;
 import java.awt.Toolkit;
 import java.util.HashMap;
 import java.util.Map;
+import javax.swing.JComponent;
+import javax.swing.JPanel;
+import javax.swing.Scrollable;
 
 /**
  * A panel to layout items horizontally or vertically forcing available space to
@@ -147,6 +146,22 @@ public class SimpleFlowPanel extends JPanel implements Scrollable {
     repaint();
   }
 
+  public void setChildWeight(JComponent child, float weight) {
+    ChildCompConfig childConfig = childrenConfigs.get(child);
+    if (childConfig == null) {
+      return;
+    }
+    childrenConfigs.put(
+        child,
+        new ChildCompConfig(
+            childConfig.component(),
+            weight,
+            childConfig.padding(),
+            childConfig.align()));
+    revalidate();
+    repaint();
+  }
+
   @Override
   public void doLayout() {
     Component[] components = getComponents();
@@ -164,10 +179,12 @@ public class SimpleFlowPanel extends JPanel implements Scrollable {
     // calculate total fixed width/height
     int fixedSize = 0;
     float flexCount = 0f;
+    int nVisible = 0;
     for (Component comp : components) {
       if (!comp.isVisible()) {
         continue;
       }
+      nVisible++;
       ChildCompConfig childConfig = childrenConfigs.get(comp);
       if (comp instanceof JComponent && childConfig.isSizeFixed()) {
         fixedSize += isVertical ? childConfig.getTotalHeight() : childConfig.getTotalWidth();
@@ -176,7 +193,8 @@ public class SimpleFlowPanel extends JPanel implements Scrollable {
       }
     }
     Integer remaining = isVertical ? availableHeight - fixedSize : availableWidth - fixedSize;
-    remaining = Math.max(0, remaining - (nComp - 1) * gap);
+    int totalGap = nVisible > 1 ? (nVisible - 1) * gap : 0;
+    remaining = Math.max(0, remaining - totalGap);
     Float eachSize = flexCount > 0 ? remaining.floatValue() / flexCount : 0;
 
     // layout
@@ -270,7 +288,14 @@ public class SimpleFlowPanel extends JPanel implements Scrollable {
     Insets insets = getInsets();
     int width = insets.left + insets.right + padding.left + padding.right;
     int height = insets.top + insets.bottom + padding.top + padding.bottom;
+    int nVisible = 0;
+    for (Component comp : components) {
+      if (comp.isVisible()) {
+        nVisible++;
+      }
+    }
     if (isVertical) {
+      int nRemaining = nVisible;
       for (int k = 0; k < nComp; k++) {
         Component comp = components[k];
         if (!comp.isVisible()) {
@@ -280,9 +305,11 @@ public class SimpleFlowPanel extends JPanel implements Scrollable {
         width = Math.max(width,
             childConfig.getTotalWidth() + insets.left + insets.right + padding.left + padding.right);
         height += childConfig.getTotalHeight();
-        height += k == nComp - 1 ? 0 : gap;
+        nRemaining--;
+        height += nRemaining == 0 ? 0 : gap;
       }
     } else {
+      int nRemaining = nVisible;
       for (int k = 0; k < nComp; k++) {
         Component comp = components[k];
         if (!comp.isVisible()) {
@@ -292,7 +319,8 @@ public class SimpleFlowPanel extends JPanel implements Scrollable {
         height = Math.max(height,
             childConfig.getTotalHeight() + insets.top + insets.bottom + padding.top + padding.bottom);
         width += childConfig.getTotalWidth();
-        width += k == nComp - 1 ? 0 : gap;
+        nRemaining--;
+        width += nRemaining == 0 ? 0 : gap;
       }
     }
     return new Dimension(width, height);
@@ -311,7 +339,6 @@ public class SimpleFlowPanel extends JPanel implements Scrollable {
           (int) (Math.random() * 255),
           (int) (Math.random() * 255),
           (int) (Math.random() * 255), 150));
-
     } else {
       setBackground(null);
     }
@@ -346,5 +373,4 @@ public class SimpleFlowPanel extends JPanel implements Scrollable {
   public boolean getScrollableTracksViewportHeight() {
     return false;
   }
-
 }
