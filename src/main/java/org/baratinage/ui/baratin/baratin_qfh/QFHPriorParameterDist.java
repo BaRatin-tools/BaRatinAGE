@@ -83,7 +83,7 @@ public class QFHPriorParameterDist extends ParameterPriorDist {
     public Parameter getParameter() {
         Parameter p = super.getParameter();
 
-        // FIXME: refactor to more generic ? (e.g. part of AbstractParameterPriorDist)
+        // FIXME: refactor to more generic ? (e.g. part of ParameterPriorDist)
         CommonParameterType t = getSelectedParameterType();
 
         if (p == null || t == null || !t.id.equals("angle")) {

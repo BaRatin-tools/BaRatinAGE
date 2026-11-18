@@ -9,7 +9,7 @@ import javax.swing.JLabel;
 import javax.swing.JPopupMenu;
 import org.baratinage.AppSetup;
 import org.baratinage.translation.T;
-import org.baratinage.ui.commons.AbstractParameterPriorDist;
+import org.baratinage.ui.commons.ParameterPriorDist;
 import org.baratinage.ui.component.EquationLabel;
 import org.baratinage.ui.container.SimpleFlowPanel;
 import org.baratinage.ui.container.SimpleGridPanel;
@@ -87,7 +87,7 @@ public abstract class ChannelPriorControlPanel
     // with the the stricker parameter at the second position
     // and the manning parameter at the end of the list
 
-    List<AbstractParameterPriorDist> pars = new ArrayList<>();
+    List<ParameterPriorDist> pars = new ArrayList<>();
     pars.addAll(parameters.subList(0, 1));
     if (useManningCoefficient) {
       pars.add(parameters.get(parameters.size() - 1));

@@ -8,12 +8,10 @@ import org.baratinage.jbam.Parameter;
 import org.baratinage.ui.commons.variable_parameter.ParameterLabelsAndFields;
 import org.baratinage.ui.container.SimpleGridPanel;
 
-public class ParameterPriorDistSimplified extends AbstractParameterPriorDist {
+public class ParameterPriorDistSimplified extends ParameterPriorDist {
 
     public ParameterPriorDistSimplified() {
-
-        contextMenu.add(variableParameterBtn);
-        contextMenu.add(lockAllValuesBtn);
+        super("", false);
     }
 
     public ParameterPriorDistSimplified(Icon icon, String symbol, String unit) {

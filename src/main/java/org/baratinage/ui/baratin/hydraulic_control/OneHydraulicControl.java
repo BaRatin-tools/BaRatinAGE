@@ -22,7 +22,6 @@ import org.baratinage.ui.baratin.hydraulic_control.control_panel.WeirOrifice;
 import org.baratinage.ui.baratin.hydraulic_control.control_panel.WeirParabola;
 import org.baratinage.ui.baratin.hydraulic_control.control_panel.WeirRect;
 import org.baratinage.ui.baratin.hydraulic_control.control_panel.WeirTriangle;
-import org.baratinage.ui.commons.AbstractParameterPriorDist;
 import org.baratinage.ui.commons.ParameterPriorDist;
 import org.baratinage.ui.commons.ParameterPriorDistSimplified;
 import org.baratinage.ui.commons.variable_parameter.PeriodSetsSource;
@@ -315,7 +314,7 @@ public class OneHydraulicControl extends JScrollPane {
         kbacControlPanel.a.setPeriodSetSource(periodSetsSource);
         kbacControlPanel.c.setPeriodSetSource(periodSetsSource);
         for (HydraulicControlOption hco : allControlOptions) {
-            for (AbstractParameterPriorDist p : hco.panel.parameters) {
+            for (ParameterPriorDist p : hco.panel.parameters) {
                 p.setPeriodSetSource(periodSetsSource);
             }
         }
@@ -344,7 +343,7 @@ public class OneHydraulicControl extends JScrollPane {
         }
         HydraulicControlOption option = allControlOptions.get(index);
         List<ParameterPriorDistSimplified> parameters = new ArrayList<>();
-        for (AbstractParameterPriorDist par : option.panel.parameters) {
+        for (ParameterPriorDist par : option.panel.parameters) {
             if (par instanceof ParameterPriorDistSimplified) {
                 parameters.add((ParameterPriorDistSimplified) par);
             }
@@ -354,10 +353,8 @@ public class OneHydraulicControl extends JScrollPane {
 
     public List<ParameterPriorDist> getBKACParPriorDist() {
         List<ParameterPriorDist> parameters = new ArrayList<>();
-        for (AbstractParameterPriorDist par : kbacControlPanel.parameters) {
-            if (par instanceof ParameterPriorDist) {
-                parameters.add((ParameterPriorDist) par);
-            }
+        for (ParameterPriorDist par : kbacControlPanel.parameters) {
+            parameters.add(par);
         }
         return parameters;
     }

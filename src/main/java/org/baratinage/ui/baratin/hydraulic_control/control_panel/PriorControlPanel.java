@@ -9,7 +9,7 @@ import javax.swing.event.ChangeListener;
 
 import org.baratinage.jbam.Parameter;
 import org.baratinage.translation.T;
-import org.baratinage.ui.commons.AbstractParameterPriorDist;
+import org.baratinage.ui.commons.ParameterPriorDist;
 import org.baratinage.ui.component.EquationLabel;
 import org.baratinage.ui.component.SimpleSep;
 import org.baratinage.ui.container.SimpleGridPanel;
@@ -21,7 +21,7 @@ public abstract class PriorControlPanel extends SimpleGridPanel implements Chang
   protected final JLabel equationLabel;
 
   private final List<JLabel> columnHeaders;
-  public final List<AbstractParameterPriorDist> parameters = new ArrayList<>();
+  public final List<ParameterPriorDist> parameters = new ArrayList<>();
 
   // FIXME: the number of column should be fixed (7 or 5, to match addToGrid)
   // FIXME: the number of rows should not be needed
@@ -65,7 +65,7 @@ public abstract class PriorControlPanel extends SimpleGridPanel implements Chang
     revalidate();
   }
 
-  protected void addParameter(AbstractParameterPriorDist parameter) {
+  protected void addParameter(ParameterPriorDist parameter) {
     parameter.addChangeListener(this);
     parameter.addLayoutChangeListener(l -> display());
     parameters.add(parameter);
@@ -76,15 +76,15 @@ public abstract class PriorControlPanel extends SimpleGridPanel implements Chang
     display(parameters);
   }
 
-  public void display(AbstractParameterPriorDist... parameters) {
-    List<AbstractParameterPriorDist> pars = List.of(parameters);
+  public void display(ParameterPriorDist... parameters) {
+    List<ParameterPriorDist> pars = List.of(parameters);
     display(pars);
   }
 
-  public void display(List<AbstractParameterPriorDist> parameters) {
+  public void display(List<ParameterPriorDist> parameters) {
     removeRows(3, getRowCount());
     int firstRow = 3;
-    for (AbstractParameterPriorDist par : parameters) {
+    for (ParameterPriorDist par : parameters) {
       firstRow = par.addToGrid(this, firstRow);
     }
     revalidate();
@@ -105,7 +105,7 @@ public abstract class PriorControlPanel extends SimpleGridPanel implements Chang
   }
 
   public void setGlobalLock(boolean lock) {
-    for (AbstractParameterPriorDist p : parameters) {
+    for (ParameterPriorDist p : parameters) {
       p.setEnabled(!lock);
     }
   }
