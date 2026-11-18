@@ -1,6 +1,8 @@
 package org.baratinage.ui.commons;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.function.Supplier;
 import javax.swing.Icon;
@@ -43,6 +45,12 @@ public class ParameterPriorDist {
   protected final SimpleComboBox periodSetCombobox;
   protected final List<ParameterPriorRow> variableSubParameters;
 
+  // supported distribution types, per mode: one list for a constant parameter,
+  // another one for a variable (period-dependent) parameter
+  private List<DistributionType> constantDistTypes = List.of(DistributionType.values());
+  private List<DistributionType> varParDistTypes =
+      Arrays.stream(DistributionType.values()).filter(dt -> dt != DistributionType.FIXED).toList();
+
   // menu
   protected final JButton menuButton = new BorderlessButton();
   protected final JPopupMenu contextMenu = new JPopupMenu();
@@ -66,7 +74,6 @@ public class ParameterPriorDist {
 
   protected ParameterPriorDist(
       String bamName, boolean withAutoInitialValue, Supplier<ParameterPriorRow> rowFactory) {
-
     this.bamName = bamName;
 
     this.rowFactory = rowFactory;
@@ -98,6 +105,7 @@ public class ParameterPriorDist {
 
     variableParameterBtn.addItemListener(l -> {
       isVariable = variableParameterBtn.isSelected();
+      applySupportedDistTypes();
       fireLayoutChangeListeners();
     });
 
@@ -146,6 +154,7 @@ public class ParameterPriorDist {
   protected ParameterPriorRow createRow() {
     ParameterPriorRow row = rowFactory.get();
     row.addChangeListener(l -> fireChangeListeners());
+    row.field.setSupportedDistribution(supportedDistTypes());
     initRowFromConstant(row);
     row.setAutoInitialGuess(autoInitialValueBtn.isSelected());
     return row;
@@ -347,8 +356,76 @@ public class ParameterPriorDist {
   // ************************************************************************
   // distribution
 
+  // the distribution types supported by the current mode
+  private List<DistributionType> supportedDistTypes() {
+    return isVariable ? varParDistTypes : constantDistTypes;
+  }
+
+  // applies the supported distributions of the current mode to the constant
+  // parameter and to the period rows
+  private void applySupportedDistTypes() {
+    List<DistributionType> distTypes = supportedDistTypes();
+    constantParameter.field.setSupportedDistribution(distTypes);
+    // the field always keeps a supported selection (falling back on the first
+    // supported type) so the type can be propagated to the period rows
+    DistributionType distType = constantParameter.field.getDistributionType();
+    for (ParameterPriorRow row : variableSubParameters) {
+      row.field.setSupportedDistribution(distTypes); // restrict first
+      row.field.setDistributionType(distType); // then align the type
+    }
+  }
+
+  private List<DistributionType> validatedTypes(DistributionType[] distributionTypes) {
+    if (distributionTypes == null || distributionTypes.length == 0) {
+      ConsoleLogger.error("Cannot set the supported distributions to an empty list");
+      return null;
+    }
+    LinkedHashSet<DistributionType> uniqueTypes = new LinkedHashSet<>();
+    for (DistributionType distType : distributionTypes) {
+      if (distType != null) {
+        uniqueTypes.add(distType);
+      }
+    }
+    if (uniqueTypes.isEmpty()) {
+      ConsoleLogger.error("Cannot set the supported distributions to a list of null values");
+      return null;
+    }
+    return List.copyOf(uniqueTypes);
+  }
+
+  public void setVarParSupportedDistribution(DistributionType... distributionTypes) {
+    List<DistributionType> validated = validatedTypes(distributionTypes);
+    if (validated == null) {
+      return;
+    }
+    varParDistTypes = validated;
+    if (isVariable) {
+      applySupportedDistTypes();
+    }
+  }
+
+  public void setSupportedDistribution(DistributionType... distributionTypes) {
+    List<DistributionType> validated = validatedTypes(distributionTypes);
+    if (validated == null) {
+      return;
+    }
+    constantDistTypes = validated;
+    if (!isVariable) {
+      applySupportedDistTypes();
+    }
+  }
+
   public void setSupportedDistribution(List<DistributionType> distributionTypes) {
-    constantParameter.field.setSupportedDistribution(distributionTypes);
+    setSupportedDistribution(
+        distributionTypes == null ? null : distributionTypes.toArray(new DistributionType[0]));
+  }
+
+  public List<DistributionType> getSupportedDistribution() {
+    return constantDistTypes;
+  }
+
+  public List<DistributionType> getVarParSupportedDistribution() {
+    return varParDistTypes;
   }
 
   public void setDistributionType(DistributionType distributionType) {

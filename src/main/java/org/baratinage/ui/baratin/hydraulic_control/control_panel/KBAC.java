@@ -1,6 +1,7 @@
 package org.baratinage.ui.baratin.hydraulic_control.control_panel;
 
 import org.baratinage.AppSetup;
+import org.baratinage.jbam.DistributionType;
 import org.baratinage.translation.T;
 import org.baratinage.ui.commons.ParameterPriorDist;
 import org.baratinage.ui.commons.ParameterPriorDistSimplified;
@@ -27,10 +28,13 @@ public class KBAC extends PriorControlPanel {
     kb.setIcon(activationHeightIcon);
     kb.setSymbolUnitLabels(kMode ? "κ" : "b", "m");
     kb.setCanBeVariable(true);
+    kb.setVarParSupportedDistribution(DistributionType.GAUSSIAN);
 
     a = new ParameterPriorDist("a");
     a.setIcon(coefficientIcon);
     a.setSymbolUnitLabels("a", "m ^ 3 * s ^ (-1)");
+    a.setCanBeVariable(true);
+    a.setVarParSupportedDistribution(DistributionType.LOG_NORMAL);
 
     c = new ParameterPriorDist("c");
     c.setIcon(exponentIcon);
