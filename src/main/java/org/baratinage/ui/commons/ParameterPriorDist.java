@@ -54,6 +54,7 @@ public class ParameterPriorDist {
   private boolean isVariable = false;
   private boolean isEnabled = true;
   private boolean isLocked = false;
+  private boolean canBeVariable = false;
 
   public ParameterPriorDist(String bamName) {
     this(bamName, true, ParameterPriorRow::new);
@@ -298,6 +299,9 @@ public class ParameterPriorDist {
   }
 
   public void setAsVariable(boolean variable) {
+    if (variable && !canBeVariable) {
+      return;
+    }
     if (variableParameterBtn.isSelected() != variable) {
       variableParameterBtn.setSelected(variable);
     }
@@ -307,11 +311,31 @@ public class ParameterPriorDist {
     return isVariable;
   }
 
+  public void setCanBeVariable(boolean canBeVariable) {
+    if (this.canBeVariable == canBeVariable) {
+      return;
+    }
+    this.canBeVariable = canBeVariable;
+    if (canBeVariable) {
+      if (contextMenu.getComponentIndex(variableParameterBtn) == -1) {
+        contextMenu.insert(variableParameterBtn, 0);
+      }
+    } else {
+      setAsVariable(false);
+      contextMenu.remove(variableParameterBtn);
+    }
+    updateChildrenEnabledStates();
+  }
+
+  public boolean canBeVariable() {
+    return canBeVariable;
+  }
+
   private void updateChildrenEnabledStates() {
     boolean enabledState = !isLocked && isEnabled;
 
     menuButton.setEnabled(isEnabled);
-    variableParameterBtn.setEnabled(isEnabled && !isLocked);
+    variableParameterBtn.setEnabled(canBeVariable && isEnabled && !isLocked);
     autoInitialValueBtn.setEnabled(isEnabled && !isLocked);
 
     constantParameter.setEnabled(enabledState);
