@@ -13,6 +13,7 @@ import org.baratinage.ui.component.SimpleNumberField;
 import org.baratinage.ui.container.SimpleFlowPanel;
 
 public class DistributionField implements ChangeListener {
+
   private final HashMap<DistributionType, List<SimpleNumberField>> allParameterFields;
   public final SimpleFlowPanel parameterFieldsPanel;
   public final List<SimpleNumberField> parameterFields;
@@ -21,10 +22,9 @@ public class DistributionField implements ChangeListener {
   private final List<DistributionType> supportedDistributionTypes = new ArrayList<>();
   private final DistributionType[] DISTRIBUTION_TYPES = DistributionType.values();
 
-  private int currentDistributionIndex;
+  private DistributionType currentDistributionType = null;
 
   public DistributionField() {
-
     for (DistributionType d : DISTRIBUTION_TYPES) {
       supportedDistributionTypes.add(d);
     }
@@ -50,16 +50,7 @@ public class DistributionField implements ChangeListener {
       if (index == -1 || index >= supportedDistributionTypes.size()) {
         return;
       }
-      currentDistributionIndex = index;
-      DistributionType d = supportedDistributionTypes.get(index);
-      List<SimpleNumberField> fields = allParameterFields.get(d);
-      parameterFieldsPanel.removeAll();
-      parameterFields.clear();
-      for (SimpleNumberField field : fields) {
-        parameterFieldsPanel.addChild(field);
-        parameterFields.add(field);
-      }
-      parameterFieldsPanel.updateUI();
+      setCurrentDistributionType(supportedDistributionTypes.get(index));
       fireChangeListeners();
     });
 
@@ -72,10 +63,6 @@ public class DistributionField implements ChangeListener {
                   new DistributionType[supportedDistributionTypes.size()]),
               true);
         });
-
-    distributionCombobox.setSelectedItem(0);
-    currentDistributionIndex = 0;
-    distributionCombobox.fireChangeListeners();
   }
 
   public void setEnabled(boolean enabled) {
@@ -98,12 +85,33 @@ public class DistributionField implements ChangeListener {
     return parameterFields.get(index);
   }
 
+  private void setCurrentDistributionType(DistributionType distributionType) {
+    currentDistributionType = distributionType;
+    updateParameterFieldsPanel();
+  }
+
+  // rebuilds the displayed fields from the current distribution type
+  private void updateParameterFieldsPanel() {
+    parameterFieldsPanel.removeAll();
+    parameterFields.clear();
+    List<SimpleNumberField> fields =
+        currentDistributionType == null ? null : allParameterFields.get(currentDistributionType);
+    if (fields != null) {
+      for (SimpleNumberField field : fields) {
+        parameterFieldsPanel.addChild(field);
+        parameterFields.add(field);
+      }
+    }
+    parameterFieldsPanel.updateUI();
+  }
+
   public DistributionType getDistributionType() {
-    if (currentDistributionIndex < 0
-        || currentDistributionIndex >= supportedDistributionTypes.size()) {
+    // the current type is only valid as long as it is still supported
+    if (currentDistributionType == null
+        || !supportedDistributionTypes.contains(currentDistributionType)) {
       return null;
     }
-    return supportedDistributionTypes.get(currentDistributionIndex);
+    return currentDistributionType;
   }
 
   public Double getParameter(int index) {
@@ -124,25 +132,21 @@ public class DistributionField implements ChangeListener {
     return parValues;
   }
 
-  public void setDistributionType(DistributionType distributionType) {
-    setDistributionType(distributionType, false);
+  public boolean setDistributionType(DistributionType distributionType) {
+    return setDistributionType(distributionType, false);
   }
 
-  public void setDistributionType(DistributionType distributionType, boolean silent) {
+  public boolean setDistributionType(DistributionType distributionType, boolean silent) {
     if (distributionType == null) {
-      return;
+      return false;
     }
-    int index = -1;
-    for (int k = 0; k < supportedDistributionTypes.size(); k++) {
-      if (supportedDistributionTypes.get(k).equals(distributionType)) {
-        index = k;
-        break;
-      }
+    int index = supportedDistributionTypes.indexOf(distributionType);
+    if (index == -1) {
+      return false;
     }
-    if (index >= 0) {
-      distributionCombobox.setSelectedItem(index, silent);
-      currentDistributionIndex = index;
-    }
+    distributionCombobox.setSelectedItem(index, silent);
+    setCurrentDistributionType(distributionType);
+    return true;
   }
 
   public void setParameter(int index, Double value) {
@@ -224,7 +228,17 @@ public class DistributionField implements ChangeListener {
     }
     distributionCombobox.setEmptyItem(null);
     distributionCombobox.setItems(distribLabels, true);
-    setDistributionType(selectedDist, silent);
+
+    // the previous selection is only kept if it is still supported, otherwise fall back on the
+    // first supported distribution type
+    currentDistributionType = null;
+    boolean selected = setDistributionType(selectedDist, silent);
+    if (!selected && n > 0) {
+      selected = setDistributionType(supportedDistributionTypes.get(0), silent);
+    }
+    if (!selected) {
+      updateParameterFieldsPanel(); // no supported distribution left: clear the fields
+    }
   }
 
   public void setSupportedDistribution(List<DistributionType> distributionTypes) {
