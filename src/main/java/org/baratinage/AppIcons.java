@@ -4,9 +4,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-
 import javax.swing.SwingUtilities;
-
 import org.baratinage.ui.component.SvgIcon;
 
 public class AppIcons {
@@ -43,10 +41,12 @@ public class AppIcons {
     public final SvgIcon LEFT_UP_ARROW;
     public final SvgIcon RIGHT_UP_ARROW;
 
+    public final SvgIcon CHEVRON_DOWN;
+    public final SvgIcon CHEVRON_RIGHT;
+
     private HashMap<String, SvgIcon> otherIcons = new HashMap<>();
 
     public AppIcons() {
-
         BARATINAGE_LARGE = addIcon(new SvgIcon(
                 Path.of(AppSetup.PATH_ICONS_RESOURCES_DIR, "icon.svg").toString(),
                 64, 64));
@@ -82,6 +82,9 @@ public class AppIcons {
         RIGHT_DOWN_ARROW = addIcon(buildFeatherAppImageIcon("corner-right-down.svg", FEATHER_SIZE));
         LEFT_UP_ARROW = addIcon(buildFeatherAppImageIcon("corner-left-up.svg", FEATHER_SIZE));
         RIGHT_UP_ARROW = addIcon(buildFeatherAppImageIcon("corner-right-up.svg", FEATHER_SIZE));
+
+        CHEVRON_DOWN = addIcon(buildFeatherAppImageIcon("chevron-down.svg", FEATHER_SIZE - 8));
+        CHEVRON_RIGHT = addIcon(buildFeatherAppImageIcon("chevron-right.svg", FEATHER_SIZE - 8));
 
         setAllIconCurrentColor();
     }
@@ -120,13 +123,12 @@ public class AppIcons {
         return icon;
     }
 
-    static private SvgIcon buildCustomAppImageIcon(String name, float size) {
-        return new SvgIcon(
-                Path.of(AppSetup.PATH_ICONS_RESOURCES_DIR, "custom", name).toString(),
+    private static SvgIcon buildCustomAppImageIcon(String name, float size) {
+        return new SvgIcon(Path.of(AppSetup.PATH_ICONS_RESOURCES_DIR, "custom", name).toString(),
                 size, size);
     }
 
-    static private SvgIcon buildFeatherAppImageIcon(String name, float size) {
+    private static SvgIcon buildFeatherAppImageIcon(String name, float size) {
         SvgIcon svgIcon = new SvgIcon(
                 Path.of(AppSetup.PATH_ICONS_RESOURCES_DIR, "feather", name).toString(),
                 size, size);
