@@ -22,6 +22,7 @@ public class ChannelParabola extends ChannelPriorControlPanel {
         "Q = 1 / n * (2/3) ^ (5/3) * sqrt(S) * B_p / H_p * (h-b) ^ c");
 
     activationHeight = CommonParameterDistSimplified.getActivationHeight();
+    activationHeight.setCanBeVariable(true);
     stricklerCoef = CommonParameterDistSimplified.getStricklerCoeff();
     width = CommonParameterDistSimplified.getParabolaWidth();
     height = CommonParameterDistSimplified.getHeight("p");

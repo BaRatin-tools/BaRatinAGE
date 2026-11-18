@@ -17,6 +17,7 @@ public class WeirTriangle extends PhysicalPriorControlPanel {
     // "Q=C<sub>t</sub>tan(v/2)(2g)<sup>1/2</sup>(h-b)<sup>c</sup>&nbsp;(h>\u03BA)");
 
     activationHeight = CommonParameterDistSimplified.getActivationHeight();
+    activationHeight.setCanBeVariable(true);
     weirCoef = CommonParameterDistSimplified.getWeirCoeff("t");
     weirCoef.setDefaultValues(0.31, 0.05);
     angle = CommonParameterDistSimplified.getAngle();

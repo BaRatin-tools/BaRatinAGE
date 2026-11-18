@@ -18,6 +18,7 @@ public class WeirParabola extends PhysicalPriorControlPanel {
     // "Q=C<sub>p</sub>B<sub>p</sub>H<sub>p</sub><sup>-1/2</sup>(2g)<sup>1/2</sup>(h-b)<sup>c</sup>&nbsp;(h>\u03BA)");
 
     activationHeight = CommonParameterDistSimplified.getActivationHeight();
+    activationHeight.setCanBeVariable(true);
     weirCoef = CommonParameterDistSimplified.getWeirCoeff("p");
     weirCoef.setDefaultValues(0.22, 0.05);
     width = CommonParameterDistSimplified.getParabolaWidth();

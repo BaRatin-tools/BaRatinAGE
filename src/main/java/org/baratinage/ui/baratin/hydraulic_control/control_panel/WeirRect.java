@@ -28,6 +28,7 @@ public class WeirRect extends PhysicalPriorControlPanel {
         kMode
             ? CommonParameterDistSimplified.getActivationHeight()
             : CommonParameterDistSimplified.getOffsetHeight();
+    kb.setCanBeVariable(true);
     weirCoef = CommonParameterDistSimplified.getWeirCoeff("r");
     weirCoef.setDefaultValues(0.4, 0.05);
     width = CommonParameterDistSimplified.getRectWidth();

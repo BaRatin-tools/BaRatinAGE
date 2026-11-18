@@ -21,6 +21,7 @@ public class ChannelTriangle extends ChannelPriorControlPanel {
         "Q = 1 / n  * tan(v/2) * sqrt(S) * (sin(v/2) / 2) ^ (2/3)  * (h-b) ^ c");
 
     activationHeight = CommonParameterDistSimplified.getActivationHeight();
+    activationHeight.setCanBeVariable(true);
     stricklerCoef = CommonParameterDistSimplified.getStricklerCoeff();
     angle = CommonParameterDistSimplified.getAngle();
     slope = CommonParameterDistSimplified.getSlope();

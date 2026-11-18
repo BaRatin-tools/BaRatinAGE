@@ -83,8 +83,9 @@ public class ParameterPriorDist {
     menuButton.addActionListener(l -> {
       contextMenu.show(menuButton, 0, menuButton.getHeight());
     });
-
-    contextMenu.add(variableParameterBtn);
+    if (canBeVariable) {
+      contextMenu.add(variableParameterBtn);
+    }
     contextMenu.add(lockAllValuesBtn);
     if (withAutoInitialValue) {
       contextMenu.add(autoInitialValueBtn);

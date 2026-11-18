@@ -17,6 +17,7 @@ public class WeirOrifice extends PhysicalPriorControlPanel {
     // "Q=C<sub>o</sub>A<sub>o</sub>(2g)<sup>1/2</sup>(h-b)<sup>c</sup>&nbsp;(h>\u03BA)");
 
     activationHeight = CommonParameterDistSimplified.getActivationHeight();
+    activationHeight.setCanBeVariable(true);
     weirCoef = CommonParameterDistSimplified.getWeirCoeff("o");
     weirCoef.setDefaultValues(0.6, 0.05);
     area = CommonParameterDistSimplified.getCircleArea();

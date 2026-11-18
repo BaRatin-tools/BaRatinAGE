@@ -24,6 +24,7 @@ public class ChannelRect extends ChannelPriorControlPanel {
         kMode
             ? CommonParameterDistSimplified.getActivationHeight()
             : CommonParameterDistSimplified.getOffsetHeight();
+    kb.setCanBeVariable(true);
     stricklerCoef = CommonParameterDistSimplified.getStricklerCoeff();
     width = CommonParameterDistSimplified.getRectWidth();
     slope = CommonParameterDistSimplified.getSlope();

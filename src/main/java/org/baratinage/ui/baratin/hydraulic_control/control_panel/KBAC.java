@@ -26,6 +26,7 @@ public class KBAC extends PriorControlPanel {
     kb = new ParameterPriorDist("k");
     kb.setIcon(activationHeightIcon);
     kb.setSymbolUnitLabels(kMode ? "κ" : "b", "m");
+    kb.setCanBeVariable(true);
 
     a = new ParameterPriorDist("a");
     a.setIcon(coefficientIcon);
