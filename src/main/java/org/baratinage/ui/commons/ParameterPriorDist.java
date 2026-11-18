@@ -19,6 +19,7 @@ import org.baratinage.translation.T;
 import org.baratinage.ui.commons.variable_parameter.ParameterLabelsAndFields;
 import org.baratinage.ui.commons.variable_parameter.PeriodSet;
 import org.baratinage.ui.commons.variable_parameter.PeriodSetsSource;
+import org.baratinage.ui.component.BorderlessButton;
 import org.baratinage.ui.component.EquationLabel;
 import org.baratinage.ui.component.SimpleComboBox;
 import org.baratinage.ui.container.SimpleGridPanel;
@@ -42,7 +43,7 @@ public class ParameterPriorDist {
     protected final List<ParameterLabelsAndFields> variableSubParameters;
 
     // menu
-    protected final JButton menuButton = new JButton();
+    protected final JButton menuButton = new BorderlessButton();
     protected final JPopupMenu contextMenu = new JPopupMenu();
     protected final JCheckBoxMenuItem variableParameterBtn = new JCheckBoxMenuItem();
     protected final JCheckBoxMenuItem lockAllValuesBtn = new JCheckBoxMenuItem();
@@ -69,7 +70,6 @@ public class ParameterPriorDist {
         variableSubParameters = new ArrayList<>();
 
         menuButton.setIcon(AppSetup.ICONS.MORE_DOTS);
-
         menuButton.addActionListener((l) -> {
             contextMenu.show(menuButton, 0, menuButton.getHeight());
         });

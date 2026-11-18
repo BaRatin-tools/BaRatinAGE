@@ -81,6 +81,8 @@ public class HydraulicConfiguration
         controlMatrixTitledPanel = new TitledPanel(controlMatrix);
         controlMatrixTitledPanel.setIcon(controlMatrixIcon);
         periodSetTitledPanel = new TitledPanel(periodSetsPanel);
+        periodSetTitledPanel.setCollapsible(true);
+        periodSetTitledPanel.setCollapsed(true);
         periodSetTitledPanel.setIcon(periodSetIcon);
         hydraulicControlsTitledPanel = new TitledPanel(hydraulicControls);
         hydraulicControlsTitledPanel.setIcon(priorSpecificationIcon);
@@ -89,7 +91,11 @@ public class HydraulicConfiguration
 
         SimpleFlowPanel leftSide = new SimpleFlowPanel(true);
         leftSide.addChild(controlMatrixTitledPanel.getTitledPanel(), true);
-        leftSide.addChild(periodSetTitledPanel.getTitledPanel(), true);
+        leftSide.addChild(periodSetTitledPanel.getTitledPanel(), false);
+
+        periodSetTitledPanel.addChangeListener(e -> leftSide.setChildWeight(
+                periodSetTitledPanel.getTitledPanel(),
+                periodSetTitledPanel.isCollapsed() ? 0f : 1f));
 
         SplitContainer modelAndPriorsPanel = new SplitContainer(
                 leftSide,
