@@ -2,10 +2,8 @@ package org.baratinage.ui.commons.variable_parameter;
 
 import java.util.ArrayList;
 import java.util.List;
-
 import javax.swing.event.ChangeEvent;
 import javax.swing.event.ChangeListener;
-
 import org.baratinage.utils.Misc;
 import org.json.JSONObject;
 
@@ -70,10 +68,7 @@ public class PeriodSet {
   }
 
   public static PeriodSet fromJSON(JSONObject json) {
-    return new PeriodSet(
-        json.getString("id"),
-        json.getString("name"),
-        json.getInt("nPeriods"));
+    return new PeriodSet(json.getString("id"), json.getString("name"), json.getInt("nPeriods"));
   }
 
   @Override
@@ -85,5 +80,4 @@ public class PeriodSet {
   public int hashCode() {
     return id.hashCode();
   }
-
 }

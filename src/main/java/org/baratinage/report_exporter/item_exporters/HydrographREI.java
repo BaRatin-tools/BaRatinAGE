@@ -2,7 +2,6 @@ package org.baratinage.report_exporter.item_exporters;
 
 import java.util.ArrayList;
 import java.util.List;
-
 import org.baratinage.report_exporter.IReportExporterItem;
 import org.baratinage.report_exporter.MD;
 import org.baratinage.report_exporter.ReportExporterPlot;
@@ -29,19 +28,24 @@ public class HydrographREI implements IReportExporterItem {
     }
 
     BamItem rcParent = bamItem.ratingCurveParent.getCurrentBamItem();
-    md.add("**%s** : _%s_\n".formatted(
-        T.text(bamItem.ratingCurveParent.TYPE.id),
-        rcParent == null ? "" : rcParent.bamItemNameField.getText()));
+    md.add(
+        "**%s** : _%s_\n"
+            .formatted(
+                T.text(bamItem.ratingCurveParent.TYPE.id),
+                rcParent == null ? "" : rcParent.bamItemNameField.getText()));
 
     BamItem limniPrant = bamItem.limnigraphParent.getCurrentBamItem();
-    md.add("**%s** : _%s_\n".formatted(
-        T.text(bamItem.ratingCurveParent.TYPE.id),
-        limniPrant == null ? "" : limniPrant.bamItemNameField.getText()));
+    md.add(
+        "**%s** : _%s_\n"
+            .formatted(
+                T.text(bamItem.ratingCurveParent.TYPE.id),
+                limniPrant == null ? "" : limniPrant.bamItemNameField.getText()));
 
-    plot = new ReportExporterPlot(
-        "%s_hydro_plot".formatted(Misc.sanitizeName(name)),
-        T.text("hydrograph"),
-        bamItem.plotPanel.plotContainer);
+    plot =
+        new ReportExporterPlot(
+            "%s_hydro_plot".formatted(Misc.sanitizeName(name)),
+            T.text("hydrograph"),
+            bamItem.plotPanel.plotContainer);
 
     md.add(plot.getMarkdownPNG("assets"));
 
@@ -61,5 +65,4 @@ public class HydrographREI implements IReportExporterItem {
     }
     return plots;
   }
-
 }

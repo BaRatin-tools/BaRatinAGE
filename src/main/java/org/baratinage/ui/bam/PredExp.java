@@ -5,16 +5,16 @@ import org.baratinage.jbam.PredictionResult;
 
 public class PredExp {
 
-    public final PredictionConfig predConfig;
-    public final PredictionResult predResult;
+  public final PredictionConfig predConfig;
+  public final PredictionResult predResult;
 
-    public PredExp(PredictionConfig predConfig) {
-        this.predConfig = predConfig;
-        this.predResult = null;
-    }
+  public PredExp(PredictionConfig predConfig) {
+    this.predConfig = predConfig;
+    this.predResult = null;
+  }
 
-    public PredExp(PredictionResult predResult) {
-        this.predConfig = predResult.predictionConfig;
-        this.predResult = predResult;
-    }
+  public PredExp(PredictionResult predResult) {
+    this.predConfig = predResult.predictionConfig;
+    this.predResult = predResult;
+  }
 }

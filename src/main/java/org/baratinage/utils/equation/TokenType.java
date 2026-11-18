@@ -2,9 +2,16 @@ package org.baratinage.utils.equation;
 
 public enum TokenType {
   EQUAL,
-  NUMBER, IDENTIFIER,
-  PLUS, MINUS, STAR, SLASH, CARET,
-  LPAREN, RPAREN, COMMA,
+  NUMBER,
+  IDENTIFIER,
+  PLUS,
+  MINUS,
+  STAR,
+  SLASH,
+  CARET,
+  LPAREN,
+  RPAREN,
+  COMMA,
   EOF;
 
   public int precedence() {

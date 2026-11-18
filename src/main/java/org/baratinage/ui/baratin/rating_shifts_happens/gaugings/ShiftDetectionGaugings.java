@@ -3,11 +3,9 @@ package org.baratinage.ui.baratin.rating_shifts_happens.gaugings;
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.List;
-
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JToggleButton;
-
 import org.baratinage.AppSetup;
 import org.baratinage.translation.T;
 import org.baratinage.ui.bam.BamItemType;
@@ -87,9 +85,12 @@ public class ShiftDetectionGaugings extends SimpleFlowPanel {
       }
     });
 
-    T.t(this, () -> {
-      buildGaugingItemBtn.setText(T.html("build_all_components", T.text(BamItemType.GAUGINGS.id)));
-    });
+    T.t(
+        this,
+        () -> {
+          buildGaugingItemBtn.setText(
+              T.html("build_all_components", T.text(BamItemType.GAUGINGS.id)));
+        });
 
     periodSelectionPanel.addChild(buildGaugingItemBtn, false);
 
@@ -115,7 +116,6 @@ public class ShiftDetectionGaugings extends SimpleFlowPanel {
       PlotPoints points = toolsPanel.axisFlipped() ? p.period().hQPoints() : p.period().QhPoints();
       points.setPaint(colors[k]);
       gaugingsPoints.add(points);
-
     }
     // plotEditor.set
 
@@ -131,15 +131,10 @@ public class ShiftDetectionGaugings extends SimpleFlowPanel {
     }
     plotEditor.saveAsDefault(false);
     plotEditor.updateEditor();
-
   }
 
   private static record ResultPeriodAndActions(
-      ResultPeriod period,
-      SimpleFlowPanel panel,
-      JLabel label,
-      JButton createGaugingBamItemBtn) {
-  }
+      ResultPeriod period, SimpleFlowPanel panel, JLabel label, JButton createGaugingBamItemBtn) {}
 
   private static ResultPeriodAndActions buildPeriodAction(ResultPeriod period) {
     SimpleFlowPanel panel = new SimpleFlowPanel();
@@ -149,7 +144,8 @@ public class ShiftDetectionGaugings extends SimpleFlowPanel {
     lbl.setIcon(SimpleColorField.buildColorIcon(period.color(), 20));
 
     JButton buildGaugingItemBtn = new JButton();
-    buildGaugingItemBtn.setToolTipText(T.html("build_corresponding_component", T.text(BamItemType.GAUGINGS.id)));
+    buildGaugingItemBtn.setToolTipText(
+        T.html("build_corresponding_component", T.text(BamItemType.GAUGINGS.id)));
     buildGaugingItemBtn.setIcon(BamItemType.GAUGINGS.getAddIcon());
     buildGaugingItemBtn.addActionListener(l -> {
       addGaugingBamItemFromPeriod(period);
@@ -166,5 +162,4 @@ public class ShiftDetectionGaugings extends SimpleFlowPanel {
     item.bamItemNameField.setText(period.name());
     return item;
   }
-
 }

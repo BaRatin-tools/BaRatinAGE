@@ -1,9 +1,7 @@
 package org.baratinage.ui.plot;
 
 import java.util.List;
-
 import javax.swing.Icon;
-
 import org.baratinage.translation.T;
 import org.baratinage.ui.component.SimpleCheckbox;
 import org.baratinage.ui.component.SimpleList;
@@ -22,16 +20,14 @@ public class LegendEditor extends SimpleFlowPanel implements LegendItemSource {
     public LegendItemConfig(EditablePlotItem editablePlotItem) {
       this.editablePlotItem = editablePlotItem;
     }
-  };
+  }
 
-  /**
-   * input should be legendItems associated with ids?
-   * 
-   */
+  /** input should be legendItems associated with ids? */
 
   // private final Plot plot;
 
   private final PlotContainer legendPlotContainer;
+
   private Plot legendPlot;
   private final SimpleFlowPanel editorPanel;
   private final SimpleList<LegendItemConfig> legendItemExporer;
@@ -40,13 +36,9 @@ public class LegendEditor extends SimpleFlowPanel implements LegendItemSource {
     super(false);
     setGap(5);
     /**
-     * it takes a Plot -- DONE
-     * generates a standalone legend plot -- DONE
-     * allow reordering -- DONE
-     * allow hiding/showing --
-     * allow renaming
-     * allow adding titles
-     * allow changing the legend of the original plot
+     * it takes a Plot -- DONE generates a standalone legend plot -- DONE allow reordering -- DONE
+     * allow hiding/showing -- allow renaming allow adding titles allow changing the legend of the
+     * original plot
      */
 
     // this.plot = plot;
@@ -118,7 +110,8 @@ public class LegendEditor extends SimpleFlowPanel implements LegendItemSource {
 
   private void updateLegendItemExplorer() {
     for (int k = 0; k < legendItemExporer.getItemCount(); k++) {
-      legendItemExporer.setItemLabel(k, legendItemExporer.getObject(k).editablePlotItem.plotItem.getLabel());
+      legendItemExporer.setItemLabel(
+          k, legendItemExporer.getObject(k).editablePlotItem.plotItem.getLabel());
     }
   }
 
@@ -128,10 +121,7 @@ public class LegendEditor extends SimpleFlowPanel implements LegendItemSource {
       EditablePlotItem item = editablePlotItems.get(k);
       // if (item.visible && item.legend) {
       Icon icon = PlotUtils.getPlotItemIcon(item.plotItem, 30, 30);
-      legendItemExporer.addItem(
-          item.plotItem.getLabel(),
-          icon,
-          new LegendItemConfig(item));
+      legendItemExporer.addItem(item.plotItem.getLabel(), icon, new LegendItemConfig(item));
     }
     updatePlot();
   }
@@ -146,5 +136,4 @@ public class LegendEditor extends SimpleFlowPanel implements LegendItemSource {
     }
     return lgdCollection;
   }
-
 }

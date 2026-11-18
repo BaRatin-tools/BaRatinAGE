@@ -2,214 +2,217 @@ package org.baratinage.ui.baratin.rating_curve;
 
 import java.util.ArrayList;
 import java.util.List;
-
 import javax.swing.JLabel;
 import javax.swing.event.ChangeEvent;
 import javax.swing.event.ChangeListener;
-
 import org.baratinage.jbam.PredictionInput;
+import org.baratinage.translation.T;
 import org.baratinage.ui.component.SimpleNumberField;
 import org.baratinage.ui.container.SimpleFlowPanel;
 import org.baratinage.utils.ConsoleLogger;
-import org.baratinage.translation.T;
 import org.json.JSONObject;
 
 public class RatingCurveStageGrid extends SimpleFlowPanel {
 
-    private final SimpleNumberField minStageField;
-    private final SimpleNumberField maxStageField;
-    private final SimpleNumberField nbrStepField;
-    private final SimpleNumberField valStepField;
+  private final SimpleNumberField minStageField;
+  private final SimpleNumberField maxStageField;
+  private final SimpleNumberField nbrStepField;
+  private final SimpleNumberField valStepField;
 
-    private StageGridConfig stageGridConfig;
+  private StageGridConfig stageGridConfig;
 
-    private record StageGridConfig(Double min, Double max, Double step) {
+  private record StageGridConfig(Double min, Double max, Double step) {}
+
+  private boolean isValueValid;
+
+  public RatingCurveStageGrid() {
+
+    setGap(5);
+
+    minStageField = new SimpleNumberField();
+    minStageField.addChangeListener(e -> {
+      updateStepVal();
+      updateStageGridConfig();
+    });
+
+    maxStageField = new SimpleNumberField();
+    maxStageField.addChangeListener(e -> {
+      updateStepVal();
+      updateStageGridConfig();
+    });
+
+    nbrStepField = new SimpleNumberField(true);
+    nbrStepField.addChangeListener(e -> {
+      updateStepVal();
+      updateStageGridConfig();
+    });
+
+    valStepField = new SimpleNumberField();
+    valStepField.addChangeListener(e -> {
+      updateStepNbr();
+      updateStageGridConfig();
+    });
+    nbrStepField.addValidator(v -> {
+      Integer i = v.intValue();
+      return i != null && i > 0;
+    });
+    valStepField.addValidator(v -> {
+      Double d = v.doubleValue();
+      return d != null && d > 0;
+    });
+
+    JLabel stageGridLabel = new JLabel();
+
+    addChild(stageGridLabel, false);
+    addChild(minStageField, true);
+    addChild(maxStageField, true);
+    addChild(nbrStepField, true);
+    addChild(valStepField, true);
+
+    isValueValid = false;
+    stageGridConfig = new StageGridConfig(null, null, null);
+
+    nbrStepField.setValue(100);
+    updateStageGridConfig();
+
+    T.t(this, stageGridLabel, false, "stage_grid");
+    T.t(
+        this,
+        () -> {
+          minStageField.setInnerLabel(T.text("min") + " [m]");
+          maxStageField.setInnerLabel(T.text("max") + " [m]");
+          nbrStepField.setInnerLabel(T.text("n"));
+          valStepField.setInnerLabel(T.text("step") + " [m]");
+        });
+    T.updateHierarchy(this, minStageField);
+    T.updateHierarchy(this, maxStageField);
+    T.updateHierarchy(this, nbrStepField);
+    T.updateHierarchy(this, valStepField);
+  }
+
+  public double[] getStageGrid() {
+    if (!isValueValid()) {
+      ConsoleLogger.error("Invalid stage grid");
+      return null;
     }
+    int n = (int) ((stageGridConfig.max - stageGridConfig.min) / stageGridConfig.step);
+    double[] stageGrid = new double[n];
+    for (int k = 0; k < n; k++) {
+      stageGrid[k] = stageGridConfig.min + stageGridConfig.step * k;
+    }
+    return stageGrid;
+  }
 
-    private boolean isValueValid;
+  public JSONObject toJSON() {
+    JSONObject json = new JSONObject();
+    json.put("min", stageGridConfig.min);
+    json.put("max", stageGridConfig.max);
+    json.put("step", stageGridConfig.step);
+    return json;
+  }
 
-    public RatingCurveStageGrid() {
+  public void fromJSON(JSONObject json) {
+    minStageField.setValue(json.optDouble("min"));
+    maxStageField.setValue(json.optDouble("max"));
+    valStepField.setValue(json.optDouble("step"));
+    updateStepNbr();
+    updateStageGridConfig();
+  }
 
-        setGap(5);
+  public boolean isValueValid() {
+    return isValueValid;
+  }
 
-        minStageField = new SimpleNumberField();
-        minStageField.addChangeListener((e) -> {
-            updateStepVal();
-            updateStageGridConfig();
-        });
+  public PredictionInput getPredictionInput() {
+    List<double[]> stageGrid = new ArrayList<>();
+    double[] hValues = getStageGrid();
+    if (hValues == null) {
+      return null;
+    }
+    stageGrid.add(hValues);
+    String predictionInputName = "stage_grid";
+    PredictionInput predInput = new PredictionInput(predictionInputName, stageGrid);
+    return predInput;
+  }
 
-        maxStageField = new SimpleNumberField();
-        maxStageField.addChangeListener((e) -> {
-            updateStepVal();
-            updateStageGridConfig();
-        });
+  private void updateStepVal() {
+    if (!nbrStepField.isValueValid()
+        || !minStageField.isValueValid()
+        || !maxStageField.isValueValid()) {
+      valStepField.unsetValue();
+      return;
+    }
+    double n = (double) nbrStepField.getIntegerValue();
+    if (n <= 0) {
+      valStepField.unsetValue();
+      return;
+    }
+    double min = minStageField.getDoubleValue();
+    double max = maxStageField.getDoubleValue();
+    double step = (max - min) / n;
+    valStepField.setValue(step);
+  }
 
-        nbrStepField = new SimpleNumberField(true);
-        nbrStepField.addChangeListener((e) -> {
-            updateStepVal();
-            updateStageGridConfig();
-        });
-
-        valStepField = new SimpleNumberField();
-        valStepField.addChangeListener((e) -> {
-            updateStepNbr();
-            updateStageGridConfig();
-        });
-        nbrStepField.addValidator((v) -> {
-            Integer i = v.intValue();
-            return i != null && i > 0;
-        });
-        valStepField.addValidator((v) -> {
-            Double d = v.doubleValue();
-            return d != null && d > 0;
-        });
-
-        JLabel stageGridLabel = new JLabel();
-
-        addChild(stageGridLabel, false);
-        addChild(minStageField, true);
-        addChild(maxStageField, true);
-        addChild(nbrStepField, true);
-        addChild(valStepField, true);
-
-        isValueValid = false;
-        stageGridConfig = new StageGridConfig(null, null, null);
-
+  private void updateStepNbr() {
+    if (!valStepField.isValueValid()
+        || !minStageField.isValueValid()
+        || !maxStageField.isValueValid()) {
+      if (!valStepField.isValueValid()
+          && !minStageField.isValueValid()
+          && !maxStageField.isValueValid()) {
+        // if all is unset, reset to default 100
         nbrStepField.setValue(100);
-        updateStageGridConfig();
+      } else {
+        nbrStepField.unsetValue();
+      }
+      return;
+    }
+    double step = valStepField.getDoubleValue();
+    if (step <= 0) {
+      nbrStepField.unsetValue();
+      return;
+    }
+    double min = minStageField.getDoubleValue();
+    double max = maxStageField.getDoubleValue();
+    double n = (max - min) / step;
+    int nInt = (int) Math.round(n);
+    nbrStepField.setValue(nInt);
+  }
 
-        T.t(this, stageGridLabel, false, "stage_grid");
-        T.t(this, () -> {
-            minStageField.setInnerLabel(T.text("min") + " [m]");
-            maxStageField.setInnerLabel(T.text("max") + " [m]");
-            nbrStepField.setInnerLabel(T.text("n"));
-            valStepField.setInnerLabel(T.text("step") + " [m]");
-        });
-        T.updateHierarchy(this, minStageField);
-        T.updateHierarchy(this, maxStageField);
-        T.updateHierarchy(this, nbrStepField);
-        T.updateHierarchy(this, valStepField);
+  private void updateStageGridConfig() {
+
+    Double min = minStageField.getDoubleValue();
+    Double max = maxStageField.getDoubleValue();
+    Double step = valStepField.getDoubleValue();
+
+    // check validity and update config
+    if (!nbrStepField.isValueValid()
+        || !valStepField.isValueValid()
+        || !minStageField.isValueValid()
+        || !maxStageField.isValueValid()) {
+      isValueValid = false;
+      stageGridConfig = new StageGridConfig(null, null, null);
+    } else {
+      isValueValid = true;
+      stageGridConfig = new StageGridConfig(min, max, step);
     }
 
-    public double[] getStageGrid() {
-        if (!isValueValid()) {
-            ConsoleLogger.error("Invalid stage grid");
-            return null;
-        }
-        int n = (int) ((stageGridConfig.max - stageGridConfig.min) / stageGridConfig.step);
-        double[] stageGrid = new double[n];
-        for (int k = 0; k < n; k++) {
-            stageGrid[k] = stageGridConfig.min + stageGridConfig.step * k;
-        }
-        return stageGrid;
+    fireChangeListeners();
+  }
+
+  private final List<ChangeListener> changeListeners = new ArrayList<>();
+
+  public void addChangeListener(ChangeListener l) {
+    changeListeners.add(l);
+  }
+
+  public void removeChangeListener(ChangeListener l) {
+    changeListeners.remove(l);
+  }
+
+  public void fireChangeListeners() {
+    for (ChangeListener l : changeListeners) {
+      l.stateChanged(new ChangeEvent(this));
     }
-
-    public JSONObject toJSON() {
-        JSONObject json = new JSONObject();
-        json.put("min", stageGridConfig.min);
-        json.put("max", stageGridConfig.max);
-        json.put("step", stageGridConfig.step);
-        return json;
-    }
-
-    public void fromJSON(JSONObject json) {
-        minStageField.setValue(json.optDouble("min"));
-        maxStageField.setValue(json.optDouble("max"));
-        valStepField.setValue(json.optDouble("step"));
-        updateStepNbr();
-        updateStageGridConfig();
-    }
-
-    public boolean isValueValid() {
-        return isValueValid;
-    }
-
-    public PredictionInput getPredictionInput() {
-        List<double[]> stageGrid = new ArrayList<>();
-        double[] hValues = getStageGrid();
-        if (hValues == null) {
-            return null;
-        }
-        stageGrid.add(hValues);
-        String predictionInputName = "stage_grid";
-        PredictionInput predInput = new PredictionInput(
-                predictionInputName,
-                stageGrid);
-        return predInput;
-    }
-
-    private void updateStepVal() {
-        if (!nbrStepField.isValueValid() || !minStageField.isValueValid() || !maxStageField.isValueValid()) {
-            valStepField.unsetValue();
-            return;
-        }
-        double n = (double) nbrStepField.getIntegerValue();
-        if (n <= 0) {
-            valStepField.unsetValue();
-            return;
-        }
-        double min = minStageField.getDoubleValue();
-        double max = maxStageField.getDoubleValue();
-        double step = (max - min) / n;
-        valStepField.setValue(step);
-    }
-
-    private void updateStepNbr() {
-        if (!valStepField.isValueValid() || !minStageField.isValueValid() ||
-                !maxStageField.isValueValid()) {
-            if (!valStepField.isValueValid() && !minStageField.isValueValid() &&
-                    !maxStageField.isValueValid()) {
-                // if all is unset, reset to default 100
-                nbrStepField.setValue(100);
-            } else {
-                nbrStepField.unsetValue();
-            }
-            return;
-        }
-        double step = valStepField.getDoubleValue();
-        if (step <= 0) {
-            nbrStepField.unsetValue();
-            return;
-        }
-        double min = minStageField.getDoubleValue();
-        double max = maxStageField.getDoubleValue();
-        double n = (max - min) / step;
-        int nInt = (int) Math.round(n);
-        nbrStepField.setValue(nInt);
-    }
-
-    private void updateStageGridConfig() {
-
-        Double min = minStageField.getDoubleValue();
-        Double max = maxStageField.getDoubleValue();
-        Double step = valStepField.getDoubleValue();
-
-        // check validity and update config
-        if (!nbrStepField.isValueValid() || !valStepField.isValueValid() || !minStageField.isValueValid()
-                || !maxStageField.isValueValid()) {
-            isValueValid = false;
-            stageGridConfig = new StageGridConfig(null, null, null);
-        } else {
-            isValueValid = true;
-            stageGridConfig = new StageGridConfig(min, max, step);
-        }
-
-        fireChangeListeners();
-    }
-
-    private final List<ChangeListener> changeListeners = new ArrayList<>();
-
-    public void addChangeListener(ChangeListener l) {
-        changeListeners.add(l);
-    }
-
-    public void removeChangeListener(ChangeListener l) {
-        changeListeners.remove(l);
-    }
-
-    public void fireChangeListeners() {
-        for (ChangeListener l : changeListeners) {
-            l.stateChanged(new ChangeEvent(this));
-        }
-    }
+  }
 }

@@ -4,9 +4,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
-
 import javax.swing.JButton;
-
 import org.baratinage.AppSetup;
 import org.baratinage.jbam.ResultColumn;
 import org.baratinage.translation.T;
@@ -17,74 +15,72 @@ import org.baratinage.utils.ConsoleLogger;
 import org.baratinage.utils.fs.WriteFile;
 
 public class McmcTraceResultsPanel extends SimpleFlowPanel {
-    public final TracePlotGrid paramTracePlots;
-    private final BamProject project;
+  public final TracePlotGrid paramTracePlots;
+  private final BamProject project;
 
-    private List<ResultColumn> parameters;
+  private List<ResultColumn> parameters;
 
-    public McmcTraceResultsPanel(BamProject project) {
-        super(true);
-        this.project = project;
-        paramTracePlots = new TracePlotGrid();
+  public McmcTraceResultsPanel(BamProject project) {
+    super(true);
+    this.project = project;
+    paramTracePlots = new TracePlotGrid();
 
-        JButton mcmcToCsvButton = new JButton();
-        mcmcToCsvButton.setIcon(AppSetup.ICONS.SAVE);
+    JButton mcmcToCsvButton = new JButton();
+    mcmcToCsvButton.setIcon(AppSetup.ICONS.SAVE);
 
-        mcmcToCsvButton.addActionListener((e) -> saveMcmcFile());
-        paramTracePlots.addButton(mcmcToCsvButton);
+    mcmcToCsvButton.addActionListener(e -> saveMcmcFile());
+    paramTracePlots.addButton(mcmcToCsvButton);
 
-        addChild(paramTracePlots, 1);
+    addChild(paramTracePlots, 1);
 
-        T.t(this, () -> {
-            mcmcToCsvButton.setText(T.text("export_mcmc"));
-            mcmcToCsvButton.setToolTipText(T.text("export_mcmc"));
+    T.t(
+        this,
+        () -> {
+          mcmcToCsvButton.setText(T.text("export_mcmc"));
+          mcmcToCsvButton.setToolTipText(T.text("export_mcmc"));
         });
 
-        T.updateHierarchy(this, paramTracePlots);
+    T.updateHierarchy(this, paramTracePlots);
+  }
+
+  public void updateResults(List<ResultColumn> parameters) {
+    this.parameters = parameters;
+    updatePlots();
+  }
+
+  private void updatePlots() {
+    // update trace plots
+    paramTracePlots.clearPlots();
+    for (ResultColumn p : parameters) {
+      paramTracePlots.addPlot(p);
     }
+    paramTracePlots.updatePlots();
+  }
 
-    public void updateResults(List<ResultColumn> parameters) {
-        this.parameters = parameters;
-        updatePlots();
+  private void saveMcmcFile() {
+
+    File f =
+        CommonDialog.saveFileDialog(
+            "MCMC_results_" + project.getProjectName(),
+            T.text("export_mcmc"),
+            new CommonDialog.CustomFileFilter(T.text("csv_format"), "csv", "CSV"));
+
+    if (f != null) {
+      int n = parameters.size();
+      List<double[]> matrix = new ArrayList<>(n);
+      List<String> headers = new ArrayList<>();
+
+      for (ResultColumn p : parameters) {
+        matrix.add(p.samples);
+        headers.add(p.header);
+      }
+
+      try {
+        WriteFile.writeMatrix(
+            f.getAbsolutePath(), matrix, ",", "-9999", headers.toArray(new String[n]));
+      } catch (IOException ioe) {
+        ConsoleLogger.error("error while exporting MCMC simulation\n" + ioe);
+      }
     }
-
-    private void updatePlots() {
-        // update trace plots
-        paramTracePlots.clearPlots();
-        for (ResultColumn p : parameters) {
-            paramTracePlots.addPlot(p);
-        }
-        paramTracePlots.updatePlots();
-
-    }
-
-    private void saveMcmcFile() {
-
-        File f = CommonDialog.saveFileDialog("MCMC_results_" +
-                project.getProjectName(), T.text("export_mcmc"),
-                new CommonDialog.CustomFileFilter(T.text("csv_format"), "csv", "CSV"));
-
-        if (f != null) {
-            int n = parameters.size();
-            List<double[]> matrix = new ArrayList<>(n);
-            List<String> headers = new ArrayList<>();
-
-            for (ResultColumn p : parameters) {
-                matrix.add(p.samples);
-                headers.add(p.header);
-            }
-
-            try {
-                WriteFile.writeMatrix(
-                        f.getAbsolutePath(),
-                        matrix,
-                        ",",
-                        "-9999",
-                        headers.toArray(new String[n]));
-            } catch (IOException ioe) {
-                ConsoleLogger.error("error while exporting MCMC simulation\n" + ioe);
-            }
-        }
-    }
-
+  }
 }

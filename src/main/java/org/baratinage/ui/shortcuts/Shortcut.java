@@ -5,9 +5,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.StringJoiner;
-
 import javax.swing.KeyStroke;
-
 import org.baratinage.utils.ConsoleLogger;
 import org.json.JSONObject;
 
@@ -77,14 +75,15 @@ public record Shortcut(int keyCode, int modifiers) {
     NAMED_KEYS.put("NUMPAD-ENTER", KeyEvent.VK_ENTER);
   }
 
-  private static final Set<Integer> MODIFIER_KEY_CODES = Set.of(
-      KeyEvent.VK_SHIFT,
-      KeyEvent.VK_CONTROL,
-      KeyEvent.VK_ALT,
-      KeyEvent.VK_ALT_GRAPH,
-      KeyEvent.VK_META,
-      KeyEvent.VK_WINDOWS,
-      KeyEvent.VK_CONTEXT_MENU);
+  private static final Set<Integer> MODIFIER_KEY_CODES =
+      Set.of(
+          KeyEvent.VK_SHIFT,
+          KeyEvent.VK_CONTROL,
+          KeyEvent.VK_ALT,
+          KeyEvent.VK_ALT_GRAPH,
+          KeyEvent.VK_META,
+          KeyEvent.VK_WINDOWS,
+          KeyEvent.VK_CONTEXT_MENU);
 
   public static boolean isModifierKey(int keyCode) {
     return MODIFIER_KEY_CODES.contains(keyCode);
@@ -102,12 +101,9 @@ public record Shortcut(int keyCode, int modifiers) {
     }
 
     int modifiers = 0;
-    if (ctrl)
-      modifiers |= KeyEvent.CTRL_DOWN_MASK;
-    if (shift)
-      modifiers |= KeyEvent.SHIFT_DOWN_MASK;
-    if (alt)
-      modifiers |= KeyEvent.ALT_DOWN_MASK;
+    if (ctrl) modifiers |= KeyEvent.CTRL_DOWN_MASK;
+    if (shift) modifiers |= KeyEvent.SHIFT_DOWN_MASK;
+    if (alt) modifiers |= KeyEvent.ALT_DOWN_MASK;
 
     return new Shortcut(keyCode, modifiers);
   }
@@ -123,10 +119,8 @@ public record Shortcut(int keyCode, int modifiers) {
   private static int resolveKeyCode(String key) {
     String normalized = key.trim().toUpperCase();
     Integer mapped = NAMED_KEYS.get(normalized);
-    if (mapped != null)
-      return mapped;
-    if (normalized.length() == 1)
-      return KeyEvent.getExtendedKeyCodeForChar(normalized.charAt(0));
+    if (mapped != null) return mapped;
+    if (normalized.length() == 1) return KeyEvent.getExtendedKeyCodeForChar(normalized.charAt(0));
     return KeyEvent.VK_UNDEFINED;
   }
 
@@ -152,12 +146,9 @@ public record Shortcut(int keyCode, int modifiers) {
 
   String toDisplayString() {
     var parts = new StringJoiner("+");
-    if (ctrl())
-      parts.add("Ctrl");
-    if (shift())
-      parts.add("Shift");
-    if (alt())
-      parts.add("Alt");
+    if (ctrl()) parts.add("Ctrl");
+    if (shift()) parts.add("Shift");
+    if (alt()) parts.add("Alt");
     parts.add(keyText());
     return parts.toString();
   }

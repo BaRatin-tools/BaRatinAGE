@@ -5,7 +5,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
-
 import org.baratinage.AppSetup;
 import org.baratinage.jbam.BaM;
 import org.baratinage.jbam.CalDataResidualConfig;
@@ -61,16 +60,14 @@ public class BamSegmentation {
 
     CalibrationConfig calibrationConfig = getCalibrationConfig();
 
-    bam = new BamRun(
-        ID,
-        Path.of(AppSetup.PATH_BAM_WORKSPACE_DIR, ID),
-        BaM.buildBamForCalibration(calibrationConfig));
+    bam =
+        new BamRun(
+            ID,
+            Path.of(AppSetup.PATH_BAM_WORKSPACE_DIR, ID),
+            BaM.buildBamForCalibration(calibrationConfig));
   }
 
-  public BamSegmentation(
-      BamRun bam,
-      int nSegment,
-      int nObsMin) {
+  public BamSegmentation(BamRun bam, int nSegment, int nObsMin) {
 
     this.bam = bam;
     this.nSegment = nSegment;
@@ -110,9 +107,9 @@ public class BamSegmentation {
     double[] initialTaus = Calc.percentiles(time, true, percentiles);
     Parameter[] tauParameters = buildFlatPriorParameters("tau_", initialTaus);
 
-    Parameter[] parameters = Stream
-        .concat(Arrays.stream(muParameters), Arrays.stream(tauParameters))
-        .toArray(Parameter[]::new);
+    Parameter[] parameters =
+        Stream.concat(Arrays.stream(muParameters), Arrays.stream(tauParameters))
+            .toArray(Parameter[]::new);
 
     return parameters;
   }
@@ -135,13 +132,15 @@ public class BamSegmentation {
     String xTraString = buildXtraString(nSegment, 0, nObsMin, 1);
 
     // Model:
-    Model model = new Model(
-        BamFilesHelpers.CONFIG_MODEL,
-        "Segmentation",
-        1, 1,
-        parameters,
-        xTraString,
-        BamFilesHelpers.CONFIG_XTRA);
+    Model model =
+        new Model(
+            BamFilesHelpers.CONFIG_MODEL,
+            "Segmentation",
+            1,
+            1,
+            parameters,
+            xTraString,
+            BamFilesHelpers.CONFIG_XTRA);
 
     return model;
   }
@@ -155,13 +154,15 @@ public class BamSegmentation {
     outputs[0] = new UncertainData("residuals", residuals, residualsStd);
 
     String calibrationDataName = "calib_data_" + ID;
-    String calibrationDataFile = String.format(BamFilesHelpers.DATA_CALIBRATION, calibrationDataName);
-    CalibrationData calibrationData = new CalibrationData(
-        calibrationDataName,
-        BamFilesHelpers.CONFIG_CALIBRATION,
-        calibrationDataFile,
-        inputs,
-        outputs);
+    String calibrationDataFile =
+        String.format(BamFilesHelpers.DATA_CALIBRATION, calibrationDataName);
+    CalibrationData calibrationData =
+        new CalibrationData(
+            calibrationDataName,
+            BamFilesHelpers.CONFIG_CALIBRATION,
+            calibrationDataFile,
+            inputs,
+            outputs);
 
     return calibrationData;
   }
@@ -183,14 +184,15 @@ public class BamSegmentation {
     McmcSummaryConfig mcmcSummaryConfig = new McmcSummaryConfig(true, true);
     McmcConfig mcmcConfig = new McmcConfig();
 
-    CalibrationConfig calibrationConfig = new CalibrationConfig(
-        model,
-        modelOutputs,
-        calibrationData,
-        mcmcConfig,
-        mcmcCookingConfig,
-        mcmcSummaryConfig,
-        calDataResidualConfig);
+    CalibrationConfig calibrationConfig =
+        new CalibrationConfig(
+            model,
+            modelOutputs,
+            calibrationData,
+            mcmcConfig,
+            mcmcCookingConfig,
+            mcmcSummaryConfig,
+            calDataResidualConfig);
 
     return calibrationConfig;
   }
@@ -210,8 +212,7 @@ public class BamSegmentation {
             bre.errorMessageDialog();
           } else {
             CommonDialog.errorDialog(
-                T.text("bam_run_error_unknown_error"),
-                T.text("bam_run_error_unknown_error"));
+                T.text("bam_run_error_unknown_error"), T.text("bam_run_error_unknown_error"));
           }
         });
   }
@@ -225,11 +226,10 @@ public class BamSegmentation {
   }
 
   public List<ResultColumn> getTauParameters() {
-    List<ResultColumn> par = bam
-        .getCalibrationResults().resultColumns
-        .stream()
-        .filter(p -> p.header.startsWith("tau"))
-        .toList();
+    List<ResultColumn> par =
+        bam.getCalibrationResults().resultColumns.stream()
+            .filter(p -> p.header.startsWith("tau"))
+            .toList();
     return par;
   }
 
@@ -269,5 +269,4 @@ public class BamSegmentation {
     modelOutputs[0] = new ModelOutput(0, sem);
     return modelOutputs;
   }
-
 }

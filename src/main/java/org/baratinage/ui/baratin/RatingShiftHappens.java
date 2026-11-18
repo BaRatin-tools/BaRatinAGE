@@ -5,12 +5,9 @@ import java.awt.Font;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-
 import javax.swing.JButton;
 import javax.swing.JProgressBar;
-
 import org.baratinage.AppSetup;
-
 import org.baratinage.jbam.Model;
 import org.baratinage.jbam.Parameter;
 import org.baratinage.jbam.utils.BamFilesHelpers;
@@ -20,15 +17,13 @@ import org.baratinage.ui.bam.BamItem;
 import org.baratinage.ui.bam.BamItemParent;
 import org.baratinage.ui.bam.BamItemType;
 import org.baratinage.ui.bam.BamProject;
-
 import org.baratinage.ui.baratin.gaugings.GaugingsDataset;
 import org.baratinage.ui.baratin.rating_shifts_happens.RatingShiftsHappensResults;
+import org.baratinage.ui.baratin.rating_shifts_happens.gaugings.ShiftDetectionConfig;
 import org.baratinage.ui.baratin.rating_shifts_happens.gaugings.ShiftDetectionOverall;
 import org.baratinage.ui.commons.MsgPanel;
-import org.baratinage.ui.baratin.rating_shifts_happens.gaugings.ShiftDetectionConfig;
 import org.baratinage.ui.component.SimpleDialog;
 import org.baratinage.ui.container.SimpleFlowPanel;
-
 import org.baratinage.utils.ConsoleLogger;
 import org.baratinage.utils.Misc;
 import org.baratinage.utils.json.JSONFilter;
@@ -58,25 +53,39 @@ public class RatingShiftHappens extends BamItem {
 
     // **************************************************************
     // Hydraulic config
-    hydrauConfParent = new BamItemParent(
-        this,
-        BamItemType.HYDRAULIC_CONFIG, BamItemType.HYDRAULIC_CONFIG_BAC, BamItemType.HYDRAULIC_CONFIG_QFH);
+    hydrauConfParent =
+        new BamItemParent(
+            this,
+            BamItemType.HYDRAULIC_CONFIG,
+            BamItemType.HYDRAULIC_CONFIG_BAC,
+            BamItemType.HYDRAULIC_CONFIG_QFH);
 
     // FIXME: add public abstract JSONFilter getComparisonFilter() in BamItem
-    String[] hydraulicConfigFilterKeys = new String[] {
-        "ui", "bamRunId", "backup", "jsonStringBackup", "priorRatingCurve",
-        "stageGridConfig", "allControlOptions", "controlTypeIndex", "isKACmode",
-        "isLocked", "isReversed", "description", "autoInitialValue" };
+    String[] hydraulicConfigFilterKeys =
+        new String[] {
+          "ui",
+          "bamRunId",
+          "backup",
+          "jsonStringBackup",
+          "priorRatingCurve",
+          "stageGridConfig",
+          "allControlOptions",
+          "controlTypeIndex",
+          "isKACmode",
+          "isLocked",
+          "isReversed",
+          "description",
+          "autoInitialValue"
+        };
     hydrauConfParent.setComparisonJSONfilter(
         BamItemType.HYDRAULIC_CONFIG, new JSONFilter(true, true, hydraulicConfigFilterKeys));
     hydrauConfParent.setComparisonJSONfilter(
         BamItemType.HYDRAULIC_CONFIG_BAC, new JSONFilter(true, true, hydraulicConfigFilterKeys));
 
     hydrauConfParent.setComparisonJSONfilter(
-        BamItemType.HYDRAULIC_CONFIG_QFH, new JSONFilter(true, true,
-            "eqConfigsAndPriors"));
+        BamItemType.HYDRAULIC_CONFIG_QFH, new JSONFilter(true, true, "eqConfigsAndPriors"));
 
-    hydrauConfParent.addChangeListener((e) -> {
+    hydrauConfParent.addChangeListener(e -> {
       TimedActions.throttle(ID, AppSetup.CONFIG.THROTTLED_DELAY_MS, this::checkSync);
     });
 
@@ -84,9 +93,9 @@ public class RatingShiftHappens extends BamItem {
     // Gaugings
     gaugingsParent = new BamItemParent(this, BamItemType.GAUGINGS);
 
-    gaugingsParent.setComparisonJSONfilter(new JSONFilter(true, true,
-        "name", "headers", "filePath", "nested"));
-    gaugingsParent.addChangeListener((e) -> {
+    gaugingsParent.setComparisonJSONfilter(
+        new JSONFilter(true, true, "name", "headers", "filePath", "nested"));
+    gaugingsParent.addChangeListener(e -> {
       TimedActions.throttle(ID, AppSetup.CONFIG.THROTTLED_DELAY_MS, this::checkSync);
     });
 
@@ -96,7 +105,7 @@ public class RatingShiftHappens extends BamItem {
     runBtn = new JButton();
     runBtn.setFont(runBtn.getFont().deriveFont(Font.BOLD));
     runBtn.setText(T.text("detect_rating_shifts"));
-    runBtn.addActionListener((l) -> {
+    runBtn.addActionListener(l -> {
       initShiftDetection();
       runShiftDetection();
     });
@@ -122,7 +131,6 @@ public class RatingShiftHappens extends BamItem {
     setContent(mainPanel);
 
     checkSync();
-
   }
 
   private void checkSync() {
@@ -142,16 +150,14 @@ public class RatingShiftHappens extends BamItem {
         ConsoleLogger.error("Gaugings BamItem is missing data!");
         MsgPanel msg = new MsgPanel(MsgPanel.TYPE.ERROR, true);
         msg.message.setText(T.text("missing_gaugings_data_error"));
-        allMessagePanels.add(
-            msg);
+        allMessagePanels.add(msg);
         gaugingsValid = false;
       } else {
         if (gaugingsDataset.getActiveDateTimeAsDouble() == null) {
           ConsoleLogger.error("Gaugings BamItem is missing a date/time component!");
           MsgPanel msg = new MsgPanel(MsgPanel.TYPE.ERROR, true);
           msg.message.setText(T.text("missing_gaugings_datetime_data_error"));
-          allMessagePanels.add(
-              msg);
+          allMessagePanels.add(msg);
           gaugingsValid = false;
         }
 
@@ -159,8 +165,7 @@ public class RatingShiftHappens extends BamItem {
           ConsoleLogger.error("Gaugings BamItem contains missing values!");
           MsgPanel msg = new MsgPanel(MsgPanel.TYPE.ERROR, true);
           msg.message.setText(T.text("gaugings_data_contains_missing_values_error"));
-          allMessagePanels.add(
-              msg);
+          allMessagePanels.add(msg);
           gaugingsValid = false;
         }
       }
@@ -181,8 +186,7 @@ public class RatingShiftHappens extends BamItem {
         ConsoleLogger.error("Hydraulic configuration is not valid!");
         MsgPanel msg = new MsgPanel(MsgPanel.TYPE.ERROR, true);
         msg.message.setText(T.text("invalid_hydrauconf_error"));
-        allMessagePanels.add(
-            msg);
+        allMessagePanels.add(msg);
         hydrauConfValid = false;
       }
     } else {
@@ -248,20 +252,22 @@ public class RatingShiftHappens extends BamItem {
 
     // sort gaugings by date
     Integer[] indices = Misc.range(0, ldt.length);
-    Arrays.sort(indices, (a, b) -> {
-      return Double.compare(ldt[a], ldt[b]);
-    });
+    Arrays.sort(
+        indices,
+        (a, b) -> {
+          return Double.compare(ldt[a], ldt[b]);
+        });
 
-    ratingShiftDetection = new ShiftDetectionOverall(
-        Misc.reorderArray(indices, ldt),
-        Misc.reorderArray(indices, h),
-        hstd == null ? null : Misc.reorderArray(indices, hstd),
-        Misc.reorderArray(indices, q),
-        Misc.reorderArray(indices, qstd),
-        model,
-        3,
-        2);
-
+    ratingShiftDetection =
+        new ShiftDetectionOverall(
+            Misc.reorderArray(indices, ldt),
+            Misc.reorderArray(indices, h),
+            hstd == null ? null : Misc.reorderArray(indices, hstd),
+            Misc.reorderArray(indices, q),
+            Misc.reorderArray(indices, qstd),
+            model,
+            3,
+            2);
   }
 
   private void runShiftDetection() {
@@ -301,8 +307,11 @@ public class RatingShiftHappens extends BamItem {
 
           // estimation that compromize between the maximum number of steps and what is
           // currently planned.
-          float nStepsEstimate = ((float) o.plannedSteps() + (float) o.doneSteps() + (float) o.numberOfStepsEstimated())
-              / 2f;
+          float nStepsEstimate =
+              ((float) o.plannedSteps()
+                      + (float) o.doneSteps()
+                      + (float) o.numberOfStepsEstimated())
+                  / 2f;
           float pSteps = (float) o.doneSteps() / nStepsEstimate * 100f;
           p = pSteps;
 
@@ -311,11 +320,10 @@ public class RatingShiftHappens extends BamItem {
           int pbPercent = (int) (o.stepProgress() * 100);
           pbStep.setValue(pbPercent);
 
-          String overallString = String.format("%.0f %% - %d / %d (%d)",
-              p,
-              o.doneSteps(),
-              o.numberOfStepsEstimated(),
-              o.plannedSteps() + o.doneSteps());
+          String overallString =
+              String.format(
+                  "%.0f %% - %d / %d (%d)",
+                  p, o.doneSteps(), o.numberOfStepsEstimated(), o.plannedSteps() + o.doneSteps());
 
           pbOverall.setString(overallString);
           pbOverall.repaint();
@@ -332,9 +340,7 @@ public class RatingShiftHappens extends BamItem {
         },
         () -> {
           dialog.closeDialog();
-        }
-
-    );
+        });
 
     dialog.openDialog();
   }
@@ -367,14 +373,15 @@ public class RatingShiftHappens extends BamItem {
       return null;
     }
 
-    Model model = new Model(
-        BamFilesHelpers.CONFIG_MODEL,
-        modelId,
-        nInputs,
-        nOutputs,
-        parameters,
-        xTra,
-        BamFilesHelpers.CONFIG_XTRA);
+    Model model =
+        new Model(
+            BamFilesHelpers.CONFIG_MODEL,
+            modelId,
+            nInputs,
+            nOutputs,
+            parameters,
+            xTra,
+            BamFilesHelpers.CONFIG_XTRA);
 
     return model;
   }
@@ -386,7 +393,6 @@ public class RatingShiftHappens extends BamItem {
     }
 
     ratingShiftResults.setGaugingsBasedDetectionResults(ratingShiftDetection);
-
   }
 
   @Override
@@ -439,5 +445,4 @@ public class RatingShiftHappens extends BamItem {
       ratingShiftResults.fromJSON(json.getJSONObject("results"));
     }
   }
-
 }

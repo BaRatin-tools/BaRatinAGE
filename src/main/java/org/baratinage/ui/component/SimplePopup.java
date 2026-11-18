@@ -1,10 +1,8 @@
 package org.baratinage.ui.component;
 
 import java.awt.Dimension;
-
 import javax.swing.JComponent;
 import javax.swing.JPopupMenu;
-
 import org.baratinage.ui.container.SimpleFlowPanel;
 
 public class SimplePopup {

@@ -8,9 +8,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigInteger;
 import java.nio.file.Path;
-
 import javax.imageio.ImageIO;
-
 import org.apache.poi.common.usermodel.PictureType;
 import org.apache.poi.util.Units;
 import org.apache.poi.xwpf.usermodel.BreakType;
@@ -123,7 +121,6 @@ public class DOCX {
         r.addBreak(); // add line break after each line except last
       }
     }
-
   }
 
   private void table(TableBlock table) {
@@ -176,8 +173,7 @@ public class DOCX {
     File file = absImagePath.toFile();
 
     BufferedImage img = ImageIO.read(file);
-    if (img == null)
-      return;
+    if (img == null) return;
 
     int imgWidthPx = img.getWidth();
     int imgHeightPx = img.getHeight();
@@ -185,9 +181,7 @@ public class DOCX {
     long imgWidthEmu = Units.pixelToEMU(imgWidthPx);
     long imgHeightEmu = Units.pixelToEMU(imgHeightPx);
 
-    long maxWidthEmu = currentMaxWidthEmu > 0
-        ? currentMaxWidthEmu
-        : getMaxPageWidthEmu(document);
+    long maxWidthEmu = currentMaxWidthEmu > 0 ? currentMaxWidthEmu : getMaxPageWidthEmu(document);
 
     // scale down only if necessary
     if (imgWidthEmu > maxWidthEmu) {
@@ -198,11 +192,7 @@ public class DOCX {
 
     try (InputStream is = new FileInputStream(file)) {
       XWPFRun r = currentParagraph.createRun();
-      r.addPicture(is,
-          PictureType.PNG,
-          file.getName(),
-          (int) imgWidthEmu,
-          (int) imgHeightEmu);
+      r.addPicture(is, PictureType.PNG, file.getName(), (int) imgWidthEmu, (int) imgHeightEmu);
     }
   }
 
@@ -268,25 +258,21 @@ public class DOCX {
     }
 
     // Page size (defaults to A4 portrait if missing)
-    CTPageSz pgSz = sectPr.isSetPgSz()
-        ? sectPr.getPgSz()
-        : sectPr.addNewPgSz();
+    CTPageSz pgSz = sectPr.isSetPgSz() ? sectPr.getPgSz() : sectPr.addNewPgSz();
 
     if (!pgSz.isSetW()) {
       pgSz.setW(BigInteger.valueOf(11906)); // A4 width in twips
     }
 
     // Margins (defaults)
-    CTPageMar mar = sectPr.isSetPgMar()
-        ? sectPr.getPgMar()
-        : sectPr.addNewPgMar();
+    CTPageMar mar = sectPr.isSetPgMar() ? sectPr.getPgMar() : sectPr.addNewPgMar();
 
     mar.setLeft(BigInteger.valueOf(1440));
     mar.setRight(BigInteger.valueOf(1440));
 
     BigInteger pageWidthTwips = (BigInteger) pgSz.getW();
-    BigInteger usableWidthTwips = pageWidthTwips.subtract((BigInteger) mar.getLeft())
-        .subtract((BigInteger) mar.getRight());
+    BigInteger usableWidthTwips =
+        pageWidthTwips.subtract((BigInteger) mar.getLeft()).subtract((BigInteger) mar.getRight());
 
     // 1 twip = 1/20 pt, 1 pt = 12700 EMU
     return usableWidthTwips.longValue() * 12700L / 20;
@@ -320,14 +306,15 @@ public class DOCX {
     // Set styling
     CTRPr rpr = ctStyle.addNewRPr();
     rpr.addNewB();
-    int fontSize = switch (level) {
-      case 1 -> 48;
-      case 2 -> 32;
-      case 3 -> 20;
-      case 4 -> 16;
-      case 5 -> 12;
-      default -> 12;
-    };
+    int fontSize =
+        switch (level) {
+          case 1 -> 48;
+          case 2 -> 32;
+          case 3 -> 20;
+          case 4 -> 16;
+          case 5 -> 12;
+          default -> 12;
+        };
     CTHpsMeasure size = rpr.addNewSz();
     size.setVal(BigInteger.valueOf(fontSize * 2)); // DOCX uses half-points
     CTHpsMeasure sizeCs = rpr.addNewSzCs();
@@ -336,5 +323,4 @@ public class DOCX {
     XWPFStyle style = new XWPFStyle(ctStyle);
     styles.addStyle(style);
   }
-
 }

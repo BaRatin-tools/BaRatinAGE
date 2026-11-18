@@ -8,7 +8,6 @@ import java.awt.datatransfer.Clipboard;
 import java.awt.datatransfer.StringSelection;
 import java.awt.image.BufferedImage;
 import java.io.StringWriter;
-
 import javax.swing.Icon;
 import javax.swing.JButton;
 import javax.swing.JLabel;
@@ -16,14 +15,10 @@ import javax.swing.JMenuItem;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.JToolBar;
-
 import org.apache.batik.dom.GenericDOMImplementation;
 import org.apache.batik.svggen.SVGGeneratorContext;
 import org.apache.batik.svggen.SVGGraphics2D;
 import org.apache.batik.svggen.SVGGraphics2DIOException;
-import org.w3c.dom.Document;
-import org.w3c.dom.DOMImplementation;
-
 import org.baratinage.AppSetup;
 import org.baratinage.translation.T;
 import org.baratinage.ui.container.SimpleFlowPanel;
@@ -34,6 +29,8 @@ import org.baratinage.utils.equation.EquationParser;
 import org.baratinage.utils.equation.Expr;
 import org.scilab.forge.jlatexmath.TeXFormula;
 import org.scilab.forge.jlatexmath.TeXIcon;
+import org.w3c.dom.DOMImplementation;
+import org.w3c.dom.Document;
 
 public class EquationLabel extends JLabel implements IExportablePlot {
 
@@ -60,9 +57,8 @@ public class EquationLabel extends JLabel implements IExportablePlot {
   private TeXIcon getTeXIcon(int scale) {
     try {
       TeXFormula formula = new TeXFormula(latexEquation);
-      TeXIcon icon = formula.createTeXIcon(
-          TeXFormula.SANSSERIF,
-          AppSetup.CONFIG.FONT_SIZE.get() * scale);
+      TeXIcon icon =
+          formula.createTeXIcon(TeXFormula.SANSSERIF, AppSetup.CONFIG.FONT_SIZE.get() * scale);
       return icon;
     } catch (Exception e) {
       ConsoleLogger.error(e);
@@ -94,11 +90,13 @@ public class EquationLabel extends JLabel implements IExportablePlot {
   private void setPopupMenu() {
     JPopupMenu menu = PlotExporter.buildExportPopupMenu(this);
     JMenuItem menuCopyLatexToClipboard = new JMenuItem();
-    T.t(this, () -> {
-      menuCopyLatexToClipboard.setText(T.text("latex_to_clipboard"));
-    });
+    T.t(
+        this,
+        () -> {
+          menuCopyLatexToClipboard.setText(T.text("latex_to_clipboard"));
+        });
     menuCopyLatexToClipboard.setIcon(AppSetup.ICONS.LATEX);
-    menuCopyLatexToClipboard.addActionListener((e) -> {
+    menuCopyLatexToClipboard.addActionListener(e -> {
       Clipboard systemClipboard = Toolkit.getDefaultToolkit().getSystemClipboard();
       systemClipboard.setContents(new StringSelection(latexEquation), null);
     });
@@ -140,17 +138,13 @@ public class EquationLabel extends JLabel implements IExportablePlot {
     Icon icon = getIcon();
 
     DOMImplementation domImpl = GenericDOMImplementation.getDOMImplementation();
-    Document document = domImpl.createDocument(
-        "http://www.w3.org/2000/svg", "svg", null);
+    Document document = domImpl.createDocument("http://www.w3.org/2000/svg", "svg", null);
 
     SVGGeneratorContext ctx = SVGGeneratorContext.createDefault(document);
 
     SVGGraphics2D svgGenerator = new SVGGraphics2D(ctx, true);
 
-    svgGenerator.setSVGCanvasSize(
-        new Dimension(
-            icon.getIconWidth(),
-            icon.getIconHeight()));
+    svgGenerator.setSVGCanvasSize(new Dimension(icon.getIconWidth(), icon.getIconHeight()));
 
     icon.paintIcon(null, svgGenerator, 0, 0);
 
@@ -174,10 +168,8 @@ public class EquationLabel extends JLabel implements IExportablePlot {
       return null;
     }
 
-    BufferedImage image = new BufferedImage(
-        icon.getIconWidth(),
-        icon.getIconHeight(),
-        BufferedImage.TYPE_INT_ARGB);
+    BufferedImage image =
+        new BufferedImage(icon.getIconWidth(), icon.getIconHeight(), BufferedImage.TYPE_INT_ARGB);
 
     Graphics2D g2 = image.createGraphics();
     g2.setColor(Color.WHITE);

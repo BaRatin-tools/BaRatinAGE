@@ -6,5 +6,4 @@ public interface IReportExporterItem {
   public String getMarkdown();
 
   public List<ReportExporterPlot> getImages();
-
 }

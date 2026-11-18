@@ -5,9 +5,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
-
 import javax.swing.SwingWorker;
-
 import org.baratinage.jbam.Model;
 import org.baratinage.jbam.ResultColumn;
 import org.baratinage.ui.baratin.rating_shifts_happens.BamSegmentation;
@@ -28,8 +26,7 @@ public class ShiftDetectionOverall {
       int plannedSteps,
       int numberOfStepsEstimated,
       float stepProgress,
-      float overallProgress) {
-  }
+      float overallProgress) {}
 
   private final List<ShiftDetectionIteration> ratingShiftDoneWithChildren;
   private final List<ShiftDetectionIteration> ratingShiftDone;
@@ -47,25 +44,20 @@ public class ShiftDetectionOverall {
       int nSegmentMax,
       int nObsMin) {
 
-    rootRatingShiftDetection = new ShiftDetectionIteration(
-        time,
-        stage, stageStd,
-        discharge, dischargeStd,
-        model,
-        nSegmentMax, nObsMin);
+    rootRatingShiftDetection =
+        new ShiftDetectionIteration(
+            time, stage, stageStd, discharge, dischargeStd, model, nSegmentMax, nObsMin);
 
     ratingShiftDone = new ArrayList<>();
     ratingShiftDoneWithChildren = new ArrayList<>();
   }
 
-  private ShiftDetectionOverall(
-      ShiftDetectionIteration rootRatingShiftDetection) {
+  private ShiftDetectionOverall(ShiftDetectionIteration rootRatingShiftDetection) {
 
     this.rootRatingShiftDetection = rootRatingShiftDetection;
 
     ratingShiftDone = new ArrayList<>();
     ratingShiftDoneWithChildren = new ArrayList<>();
-
   }
 
   public ShiftDetectionConfig save(boolean writeToFile) {
@@ -103,7 +95,7 @@ public class ShiftDetectionOverall {
       int nMaxIterFinal = nMaxIter;
 
       currentRatingShiftDetection = ratingShiftToDo.pop();
-      currentRatingShiftDetection.runShiftDetection((p) -> {
+      currentRatingShiftDetection.runShiftDetection(p -> {
         progress.accept(
             new OverallProgress(
                 ratingShiftDone.size(),
@@ -130,7 +122,6 @@ public class ShiftDetectionOverall {
               1f,
               computeProgress(currentIter, nMaxIter, 1f)));
     }
-
   }
 
   public void cancel() {
@@ -140,32 +131,27 @@ public class ShiftDetectionOverall {
         onCancel.run();
       }
     }
-
   }
 
   public void runShiftDetection(
-      Consumer<OverallProgress> progress,
-      Runnable onDone,
-      Runnable onCancel) {
-    SwingWorker<Void, String> worker = new SwingWorker<>() {
+      Consumer<OverallProgress> progress, Runnable onDone, Runnable onCancel) {
+    SwingWorker<Void, String> worker =
+        new SwingWorker<>() {
 
-      @Override
-      protected Void doInBackground() throws Exception {
-        runRecursiveRatingCurveShiftDetection(progress);
-        return null;
-      }
+          @Override
+          protected Void doInBackground() throws Exception {
+            runRecursiveRatingCurveShiftDetection(progress);
+            return null;
+          }
 
-      @Override
-      protected void process(List<String> progress) {
+          @Override
+          protected void process(List<String> progress) {}
 
-      }
-
-      @Override
-      protected void done() {
-        onDone.run();
-      }
-
-    };
+          @Override
+          protected void done() {
+            onDone.run();
+          }
+        };
 
     worker.execute();
   }
@@ -231,20 +217,20 @@ public class ShiftDetectionOverall {
 
         double[][] density = PlotBar.densityEstimate(ep.samples, optimalBinWidth);
 
-        PlotLine line = new PlotLine("",
-            DateTime.dateTimeDoubleToSecondsDouble(density[0]),
-            density[1],
-            getColor(k));
+        PlotLine line =
+            new PlotLine(
+                "", DateTime.dateTimeDoubleToSecondsDouble(density[0]), density[1], getColor(k));
         line.setSplineRenderer(30);
 
         PlotInfiniteLine vLine = new PlotInfiniteLine("", ep.getMaxpost() * 1000, getColor(k), 4);
 
-        PlotBar bar = new PlotBar(
-            "",
-            DateTime.dateTimeDoubleToSecondsDouble(density[0]),
-            density[1],
-            getColor(k),
-            0.7f);
+        PlotBar bar =
+            new PlotBar(
+                "",
+                DateTime.dateTimeDoubleToSecondsDouble(density[0]),
+                density[1],
+                getColor(k),
+                0.7f);
 
         bar.setLegendVisible(false);
         vLine.setLegendVisible(false);
@@ -259,11 +245,11 @@ public class ShiftDetectionOverall {
   }
 
   private static final Color[] COLORS = {
-      Color.decode("#E69F00"), Color.decode("#56B4E9"),
-      Color.decode("#009E73"), Color.decode("#F0E442"),
-      Color.decode("#0072B2"), Color.decode("#D55E00"),
-      Color.decode("#CC79A7"), Color.decode("#999999"),
-      Color.decode("#000000"), Color.decode("#FFFFFF")
+    Color.decode("#E69F00"), Color.decode("#56B4E9"),
+    Color.decode("#009E73"), Color.decode("#F0E442"),
+    Color.decode("#0072B2"), Color.decode("#D55E00"),
+    Color.decode("#CC79A7"), Color.decode("#999999"),
+    Color.decode("#000000"), Color.decode("#FFFFFF")
   };
 
   public static Color getColor(int index) {
@@ -277,8 +263,7 @@ public class ShiftDetectionOverall {
   }
 
   private static int estimateRemainingSteps(
-      ArrayDeque<ShiftDetectionIteration> todo,
-      List<ShiftDetectionIteration> done) {
+      ArrayDeque<ShiftDetectionIteration> todo, List<ShiftDetectionIteration> done) {
     double s = 0;
     for (ShiftDetectionIteration rsd : todo) {
       double x = (double) rsd.ratingCurveEstimation.time.length / (double) rsd.nSegmentMax;
@@ -287,5 +272,4 @@ public class ShiftDetectionOverall {
     }
     return ((int) Math.ceil(s)) + done.size();
   }
-
 }

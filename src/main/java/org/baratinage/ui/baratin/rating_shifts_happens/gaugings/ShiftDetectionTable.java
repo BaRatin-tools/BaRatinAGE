@@ -2,9 +2,7 @@ package org.baratinage.ui.baratin.rating_shifts_happens.gaugings;
 
 import java.time.LocalDateTime;
 import java.util.List;
-
 import javax.swing.JButton;
-
 import org.baratinage.jbam.ResultColumn;
 import org.baratinage.translation.T;
 import org.baratinage.ui.baratin.rating_shifts_happens.gaugings.ShiftDetectionResults.ResultShift;
@@ -20,19 +18,27 @@ public class ShiftDetectionTable extends SimpleFlowPanel {
   private static ColumnHeaderDescription buildColumnDescs() {
 
     ColumnHeaderDescription headerDesc = new ColumnHeaderDescription();
-    headerDesc.addColumnDesc("Name", () -> {
-      return T.text("name");
-    });
+    headerDesc.addColumnDesc(
+        "Name",
+        () -> {
+          return T.text("name");
+        });
 
-    headerDesc.addColumnDesc("Posterior_maxpost", () -> {
-      return T.text("high_bound_parameter", T.text("maxpost_desc"));
-    });
-    headerDesc.addColumnDesc("Posterior_low", () -> {
-      return T.text("low_bound_parameter", T.text("posterior_density"));
-    });
-    headerDesc.addColumnDesc("Posterior_high", () -> {
-      return T.text("high_bound_parameter", T.text("posterior_density"));
-    });
+    headerDesc.addColumnDesc(
+        "Posterior_maxpost",
+        () -> {
+          return T.text("high_bound_parameter", T.text("maxpost_desc"));
+        });
+    headerDesc.addColumnDesc(
+        "Posterior_low",
+        () -> {
+          return T.text("low_bound_parameter", T.text("posterior_density"));
+        });
+    headerDesc.addColumnDesc(
+        "Posterior_high",
+        () -> {
+          return T.text("high_bound_parameter", T.text("posterior_density"));
+        });
 
     return headerDesc;
   }

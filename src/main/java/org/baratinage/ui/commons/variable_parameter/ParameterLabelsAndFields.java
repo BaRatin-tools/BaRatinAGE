@@ -2,11 +2,9 @@ package org.baratinage.ui.commons.variable_parameter;
 
 import java.util.ArrayList;
 import java.util.List;
-
 import javax.swing.JLabel;
 import javax.swing.event.ChangeEvent;
 import javax.swing.event.ChangeListener;
-
 import org.baratinage.jbam.Distribution;
 import org.baratinage.ui.commons.DistributionField;
 import org.baratinage.ui.component.EquationLabel;
@@ -15,7 +13,8 @@ import org.baratinage.ui.component.SimpleNumberField;
 public class ParameterLabelsAndFields {
 
   public final JLabel icon = new JLabel();
-  public final EquationLabel symbolAndUnit = new EquationLabel(); // FIXME: I should split symbol and unit
+  public final EquationLabel symbolAndUnit =
+      new EquationLabel(); // FIXME: I should split symbol and unit
   public final JLabel label = new JLabel();
   public final DistributionField field = new DistributionField();
   public final SimpleNumberField initialGuess = new SimpleNumberField();
@@ -82,5 +81,4 @@ public class ParameterLabelsAndFields {
       l.stateChanged(new ChangeEvent(this));
     }
   }
-
 }

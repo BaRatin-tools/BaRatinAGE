@@ -4,5 +4,5 @@ import org.baratinage.jbam.Parameter;
 
 public interface IPriors {
 
-    public Parameter[] getParameters();
+  public Parameter[] getParameters();
 }

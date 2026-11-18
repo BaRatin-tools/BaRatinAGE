@@ -5,7 +5,6 @@ import java.awt.Font;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-
 import org.baratinage.AppSetup;
 import org.jfree.chart.JFreeChart;
 import org.jfree.chart.LegendItemCollection;
@@ -106,7 +105,6 @@ public class StackedPlot implements IPlot, LegendItemSource {
       }
       plot.plot.getDomainAxis().setRange(domainBounds);
     }
-
   }
 
   private static void restoreAutoRangeBounds(Plot plot) {
@@ -146,5 +144,4 @@ public class StackedPlot implements IPlot, LegendItemSource {
       p.update();
     }
   }
-
 }

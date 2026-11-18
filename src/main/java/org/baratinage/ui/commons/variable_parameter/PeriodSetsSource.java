@@ -1,7 +1,6 @@
 package org.baratinage.ui.commons.variable_parameter;
 
 import java.util.List;
-
 import javax.swing.event.ChangeListener;
 
 public interface PeriodSetsSource {

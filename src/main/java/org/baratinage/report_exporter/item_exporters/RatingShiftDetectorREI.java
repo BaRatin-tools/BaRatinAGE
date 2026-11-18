@@ -2,7 +2,6 @@ package org.baratinage.report_exporter.item_exporters;
 
 import java.util.ArrayList;
 import java.util.List;
-
 import org.baratinage.report_exporter.IReportExporterItem;
 import org.baratinage.report_exporter.MD;
 import org.baratinage.report_exporter.ReportExporterPlot;
@@ -30,27 +29,33 @@ public class RatingShiftDetectorREI implements IReportExporterItem {
     }
 
     BamItem hcParent = bamItem.hydrauConfParent.getCurrentBamItem();
-    md.add("**%s** : _%s_\n".formatted(
-        T.text(bamItem.hydrauConfParent.TYPE.id),
-        hcParent == null ? "" : hcParent.bamItemNameField.getText()));
+    md.add(
+        "**%s** : _%s_\n"
+            .formatted(
+                T.text(bamItem.hydrauConfParent.TYPE.id),
+                hcParent == null ? "" : hcParent.bamItemNameField.getText()));
 
     BamItem gParent = bamItem.gaugingsParent.getCurrentBamItem();
-    md.add("**%s** : _%s_\n".formatted(
-        T.text(bamItem.gaugingsParent.TYPE.id),
-        gParent == null ? "" : gParent.bamItemNameField.getText()));
+    md.add(
+        "**%s** : _%s_\n"
+            .formatted(
+                T.text(bamItem.gaugingsParent.TYPE.id),
+                gParent == null ? "" : gParent.bamItemNameField.getText()));
 
     ShiftDetectionResults results = bamItem.ratingShiftResults.results;
     if (results != null) {
-      ReportExporterPlot mainPlot = new ReportExporterPlot(
-          "%s_shifts_plot".formatted(Misc.sanitizeName(name)),
-          T.text("rating_shift_happens"),
-          results.mainPlot.mainPlot);
+      ReportExporterPlot mainPlot =
+          new ReportExporterPlot(
+              "%s_shifts_plot".formatted(Misc.sanitizeName(name)),
+              T.text("rating_shift_happens"),
+              results.mainPlot.mainPlot);
       md.add(mainPlot.getMarkdownPNG("assets"));
       plots.add(mainPlot);
-      ReportExporterPlot gaugingPlot = new ReportExporterPlot(
-          "%s_gaugings_plot".formatted(Misc.sanitizeName(name)),
-          T.text("gaugings"),
-          results.gaugings.plotContainer);
+      ReportExporterPlot gaugingPlot =
+          new ReportExporterPlot(
+              "%s_gaugings_plot".formatted(Misc.sanitizeName(name)),
+              T.text("gaugings"),
+              results.gaugings.plotContainer);
       md.add(gaugingPlot.getMarkdownPNG("assets"));
       plots.add(gaugingPlot);
     }
@@ -67,5 +72,4 @@ public class RatingShiftDetectorREI implements IReportExporterItem {
   public List<ReportExporterPlot> getImages() {
     return plots;
   }
-
 }

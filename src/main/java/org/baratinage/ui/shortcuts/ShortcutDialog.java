@@ -1,5 +1,6 @@
 package org.baratinage.ui.shortcuts;
 
+import com.formdev.flatlaf.FlatClientProperties;
 import java.awt.Dimension;
 import java.awt.Window;
 import java.awt.event.MouseAdapter;
@@ -7,7 +8,6 @@ import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-
 import javax.swing.JButton;
 import javax.swing.JDialog;
 import javax.swing.JScrollPane;
@@ -20,11 +20,8 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.table.AbstractTableModel;
 import javax.swing.table.TableRowSorter;
-
 import org.baratinage.translation.T;
 import org.baratinage.ui.container.SimpleFlowPanel;
-
-import com.formdev.flatlaf.FlatClientProperties;
 
 public class ShortcutDialog extends JDialog {
 
@@ -32,9 +29,7 @@ public class ShortcutDialog extends JDialog {
   private final ShortcutTableModel model;
   private final JTable table;
 
-  public ShortcutDialog(
-      Window owner,
-      ShortcutManager shortctuManager) {
+  public ShortcutDialog(Window owner, ShortcutManager shortctuManager) {
     super(owner, T.text("shortcuts"), ModalityType.APPLICATION_MODAL);
 
     this.shortctuManager = shortctuManager;
@@ -44,73 +39,67 @@ public class ShortcutDialog extends JDialog {
     table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
     table.setFillsViewportHeight(true);
 
-    table.addMouseListener(new MouseAdapter() {
-      @Override
-      public void mouseClicked(MouseEvent e) {
-        if (e.getClickCount() == 2
-            && SwingUtilities.isLeftMouseButton(e)) {
-          editSelectedShortcut();
-        }
-      }
-    });
+    table.addMouseListener(
+        new MouseAdapter() {
+          @Override
+          public void mouseClicked(MouseEvent e) {
+            if (e.getClickCount() == 2 && SwingUtilities.isLeftMouseButton(e)) {
+              editSelectedShortcut();
+            }
+          }
+        });
 
     JTextField searchField = new JTextField(20);
-    searchField.putClientProperty(
-        FlatClientProperties.TEXT_FIELD_SHOW_CLEAR_BUTTON,
-        true);
-    searchField.putClientProperty(
-        FlatClientProperties.PLACEHOLDER_TEXT,
-        T.text("shortcut_search"));
+    searchField.putClientProperty(FlatClientProperties.TEXT_FIELD_SHOW_CLEAR_BUTTON, true);
+    searchField.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, T.text("shortcut_search"));
 
     TableRowSorter<ShortcutTableModel> sorter = new TableRowSorter<>(model);
 
     table.setRowSorter(sorter);
 
-    searchField.getDocument().addDocumentListener(
-        new DocumentListener() {
-          @Override
-          public void insertUpdate(DocumentEvent e) {
-            update();
-          }
-
-          @Override
-          public void removeUpdate(DocumentEvent e) {
-            update();
-          }
-
-          @Override
-          public void changedUpdate(DocumentEvent e) {
-            update();
-          }
-
-          private void update() {
-            String text = searchField.getText().trim();
-            if (text.isEmpty()) {
-              sorter.setRowFilter(null);
-              return;
-            }
-            String lower = text.toLowerCase();
-            sorter.setRowFilter(new RowFilter<>() {
+    searchField
+        .getDocument()
+        .addDocumentListener(
+            new DocumentListener() {
               @Override
-              public boolean include(
-                  Entry<? extends ShortcutTableModel, ? extends Integer> entry) {
-                ShortcutEntry e = model.getEntry(
-                    entry.getIdentifier());
-                Shortcut shortcut = e.binding().getShortcut();
-                return e.id().toLowerCase()
-                    .contains(lower)
-                    || e.context().toLowerCase()
-                        .contains(lower)
-                    || e.action().toLowerCase()
-                        .contains(lower)
-                    || (shortcut == null ? false
-                        : shortcut.toDisplayString()
-                            .toLowerCase()
-                            .contains(lower));
+              public void insertUpdate(DocumentEvent e) {
+                update();
+              }
+
+              @Override
+              public void removeUpdate(DocumentEvent e) {
+                update();
+              }
+
+              @Override
+              public void changedUpdate(DocumentEvent e) {
+                update();
+              }
+
+              private void update() {
+                String text = searchField.getText().trim();
+                if (text.isEmpty()) {
+                  sorter.setRowFilter(null);
+                  return;
+                }
+                String lower = text.toLowerCase();
+                sorter.setRowFilter(
+                    new RowFilter<>() {
+                      @Override
+                      public boolean include(
+                          Entry<? extends ShortcutTableModel, ? extends Integer> entry) {
+                        ShortcutEntry e = model.getEntry(entry.getIdentifier());
+                        Shortcut shortcut = e.binding().getShortcut();
+                        return e.id().toLowerCase().contains(lower)
+                            || e.context().toLowerCase().contains(lower)
+                            || e.action().toLowerCase().contains(lower)
+                            || (shortcut == null
+                                ? false
+                                : shortcut.toDisplayString().toLowerCase().contains(lower));
+                      }
+                    });
               }
             });
-          }
-        });
 
     JButton editButton = new JButton(T.text("edit"));
     editButton.addActionListener(e -> editSelectedShortcut());
@@ -147,7 +136,8 @@ public class ShortcutDialog extends JDialog {
 
     ShortcutEntry entry = model.getEntry(row);
 
-    Binding newBinding = BindingInputDialog.showDialog(this, entry.binding(), shortctuManager.bindings);
+    Binding newBinding =
+        BindingInputDialog.showDialog(this, entry.binding(), shortctuManager.bindings);
 
     if (newBinding == null) {
       return;
@@ -157,20 +147,14 @@ public class ShortcutDialog extends JDialog {
     model.refresh();
   }
 
-  public record ShortcutEntry(
-      String id,
-      String context,
-      String action,
-      Binding binding) {
-  }
+  public record ShortcutEntry(String id, String context, String action, Binding binding) {}
 
   public class ShortcutTableModel extends AbstractTableModel {
 
     private final Map<String, Binding> bindings;
     private final List<ShortcutEntry> entries = new ArrayList<>();
 
-    public ShortcutTableModel(
-        Map<String, Binding> bindings) {
+    public ShortcutTableModel(Map<String, Binding> bindings) {
       this.bindings = bindings;
       rebuild();
     }
@@ -183,8 +167,7 @@ public class ShortcutDialog extends JDialog {
     private void rebuild() {
       entries.clear();
 
-      bindings.entrySet()
-          .stream()
+      bindings.entrySet().stream()
           .forEach(e -> {
             String id = e.getKey();
             int dot = id.indexOf('.');
@@ -231,9 +214,7 @@ public class ShortcutDialog extends JDialog {
     }
 
     @Override
-    public Object getValueAt(
-        int rowIndex,
-        int columnIndex) {
+    public Object getValueAt(int rowIndex, int columnIndex) {
       ShortcutEntry e = entries.get(rowIndex);
       Shortcut shortcut = e.binding().getShortcut();
       return switch (columnIndex) {

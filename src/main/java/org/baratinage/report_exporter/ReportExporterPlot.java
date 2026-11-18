@@ -7,10 +7,8 @@ import java.awt.Dimension;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
-
 import javax.swing.JPanel;
 import javax.swing.RepaintManager;
-
 import org.baratinage.ui.plot.PlotExporter.IExportablePlot;
 
 public class ReportExporterPlot {
@@ -23,7 +21,8 @@ public class ReportExporterPlot {
     this(id, name, plotContainer, 900, 500);
   }
 
-  public ReportExporterPlot(String id, String name, IExportablePlot plotContainer, int width, int height) {
+  public ReportExporterPlot(
+      String id, String name, IExportablePlot plotContainer, int width, int height) {
     this.id = id;
     this.name = name;
     Dimension dim = new Dimension(width, height);
@@ -54,14 +53,12 @@ public class ReportExporterPlot {
   private static BufferedImage createNoImageIcon() {
     int size = 16;
 
-    BufferedImage img = new BufferedImage(
-        size, size, BufferedImage.TYPE_INT_ARGB);
+    BufferedImage img = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
 
     Graphics2D g = img.createGraphics();
 
     // Enable better line rendering
-    g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
-        RenderingHints.VALUE_ANTIALIAS_ON);
+    g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
     // Optional: clear background (transparent)
     g.setComposite(AlphaComposite.Clear);
@@ -79,8 +76,7 @@ public class ReportExporterPlot {
     return img;
   }
 
-  public static BufferedImage createImage(JPanel panel, double scale)
-      throws Exception {
+  public static BufferedImage createImage(JPanel panel, double scale) throws Exception {
 
     final BufferedImage[] result = new BufferedImage[1];
 
@@ -88,10 +84,9 @@ public class ReportExporterPlot {
     panel.setSize(size);
     panel.setOpaque(false);
 
-    BufferedImage image = new BufferedImage(
-        (int) (size.width * scale),
-        (int) (size.height * scale),
-        BufferedImage.TYPE_INT_ARGB);
+    BufferedImage image =
+        new BufferedImage(
+            (int) (size.width * scale), (int) (size.height * scale), BufferedImage.TYPE_INT_ARGB);
 
     Graphics2D g2 = image.createGraphics();
 
@@ -102,14 +97,12 @@ public class ReportExporterPlot {
 
     // High quality
     g2.scale(scale, scale);
-    g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
-        RenderingHints.VALUE_ANTIALIAS_ON);
-    g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
-        RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-    g2.setRenderingHint(RenderingHints.KEY_RENDERING,
-        RenderingHints.VALUE_RENDER_QUALITY);
-    g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
-        RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+    g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+    g2.setRenderingHint(
+        RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+    g2.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+    g2.setRenderingHint(
+        RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
 
     // Disable double buffering
     RepaintManager rm = RepaintManager.currentManager(panel);
@@ -127,5 +120,4 @@ public class ReportExporterPlot {
 
     return result[0];
   }
-
 }

@@ -5,123 +5,116 @@ import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
 import javax.swing.JPanel;
 import javax.swing.JToolBar;
-
+import org.baratinage.ui.container.SimpleFlowPanel;
+import org.baratinage.ui.plot.PlotExporter.IExportablePlot;
 import org.jfree.chart.ChartPanel;
 import org.jfree.chart.JFreeChart;
 import org.jfree.svg.SVGGraphics2D;
-import org.baratinage.ui.container.SimpleFlowPanel;
-import org.baratinage.ui.plot.PlotExporter.IExportablePlot;
 
 public class PlotContainer extends SimpleFlowPanel implements IExportablePlot {
 
-    private IPlot plot;
-    private JFreeChart chart;
-    private SimpleFlowPanel chartPanelContainer;
-    private CustomChartPanel chartPanel;
+  private IPlot plot;
+  private JFreeChart chart;
+  private SimpleFlowPanel chartPanelContainer;
+  private CustomChartPanel chartPanel;
 
-    public final JToolBar toolsPanel;
-    private final JToolBar actionPanel;
+  public final JToolBar toolsPanel;
+  private final JToolBar actionPanel;
 
-    public PlotContainer() {
-        this(true);
+  public PlotContainer() {
+    this(true);
+  }
+
+  public PlotContainer(IPlot plot) {
+    this(plot, true);
+  }
+
+  public PlotContainer(IPlot plot, boolean toolbar) {
+    this(toolbar);
+    setPlot(plot);
+  }
+
+  public PlotContainer(boolean toolbar) {
+    super(true);
+
+    SimpleFlowPanel topPanel = new SimpleFlowPanel();
+    topPanel.setPadding(10);
+
+    if (toolbar) {
+      addChild(topPanel, false);
     }
 
-    public PlotContainer(IPlot plot) {
-        this(plot, true);
-    }
+    chartPanelContainer = new SimpleFlowPanel();
+    addChild(chartPanelContainer, true);
 
-    public PlotContainer(IPlot plot, boolean toolbar) {
-        this(toolbar);
-        setPlot(plot);
-    }
+    toolsPanel = new JToolBar();
+    actionPanel = PlotExporter.buildExportToolBar(this);
 
-    public PlotContainer(boolean toolbar) {
-        super(true);
+    topPanel.addChild(toolsPanel, false);
+    topPanel.addExtensor();
+    topPanel.addChild(actionPanel, false);
+  }
 
-        SimpleFlowPanel topPanel = new SimpleFlowPanel();
-        topPanel.setPadding(10);
+  public void setPlot(IPlot plot) {
+    this.plot = plot;
+    chart = plot.getChart();
 
-        if (toolbar) {
-            addChild(topPanel, false);
-        }
+    chartPanel = new CustomChartPanel(plot);
 
-        chartPanelContainer = new SimpleFlowPanel();
-        addChild(chartPanelContainer, true);
+    chartPanel.setPopupMenu(PlotExporter.buildExportPopupMenu(this));
 
-        toolsPanel = new JToolBar();
-        actionPanel = PlotExporter.buildExportToolBar(this);
+    chartPanel.restoreAutoBounds();
 
-        topPanel.addChild(toolsPanel, false);
-        topPanel.addExtensor();
-        topPanel.addChild(actionPanel, false);
-    }
+    chartPanelContainer.removeAll();
+    chartPanelContainer.addChild(chartPanel, true);
+  }
 
-    public void setPlot(IPlot plot) {
-        this.plot = plot;
-        chart = plot.getChart();
+  public ChartPanel getChartPanel() {
+    return chartPanel;
+  }
 
-        chartPanel = new CustomChartPanel(plot);
+  public IPlot getPlot() {
+    return plot;
+  }
 
-        chartPanel.setPopupMenu(PlotExporter.buildExportPopupMenu(this));
+  @Override
+  public IExportablePlot getCopy() {
+    return new PlotContainer(plot.getCopy());
+  }
 
-        chartPanel.restoreAutoBounds();
+  @Override
+  public JPanel getPanel() {
+    return this;
+  }
 
-        chartPanelContainer.removeAll();
-        chartPanelContainer.addChild(chartPanel, true);
+  @Override
+  public String getSvgString() {
+    Dimension dim = getSize();
+    return getSvgString(dim);
+  }
 
-    }
+  @Override
+  public String getSvgString(Dimension dim) {
+    SVGGraphics2D svg2d = new SVGGraphics2D(dim.width, dim.height);
+    chart.draw(svg2d, new Rectangle2D.Double(0, 0, dim.width, dim.height));
+    String svgElement = svg2d.getSVGElement();
+    return svgElement;
+  }
 
-    public ChartPanel getChartPanel() {
-        return chartPanel;
-    }
+  @Override
+  public BufferedImage getBufferedImage() {
+    int scale = 2;
+    Dimension d = getSize();
+    return getBufferedImage(d, scale);
+  }
 
-    public IPlot getPlot() {
-        return plot;
-    }
+  @Override
+  public BufferedImage getBufferedImage(Dimension dim, int scale) {
+    return PlotExporter.buildImgFromChart(chart, dim.width, dim.height, scale, scale);
+  }
 
-    @Override
-    public IExportablePlot getCopy() {
-        return new PlotContainer(plot.getCopy());
-    }
-
-    @Override
-    public JPanel getPanel() {
-        return this;
-    }
-
-    @Override
-    public String getSvgString() {
-        Dimension dim = getSize();
-        return getSvgString(dim);
-    }
-
-    @Override
-    public String getSvgString(Dimension dim) {
-        SVGGraphics2D svg2d = new SVGGraphics2D(dim.width, dim.height);
-        chart.draw(svg2d, new Rectangle2D.Double(0, 0, dim.width, dim.height));
-        String svgElement = svg2d.getSVGElement();
-        return svgElement;
-    }
-
-    @Override
-    public BufferedImage getBufferedImage() {
-        int scale = 2;
-        Dimension d = getSize();
-        return getBufferedImage(d, scale);
-    }
-
-    @Override
-    public BufferedImage getBufferedImage(Dimension dim, int scale) {
-        return PlotExporter.buildImgFromChart(
-                chart,
-                dim.width,
-                dim.height,
-                scale,
-                scale);
-    }
-
-    @Override
-    public boolean isPlotValid() {
-        return chart != null;
-    }
+  @Override
+  public boolean isPlotValid() {
+    return chart != null;
+  }
 }

@@ -3,10 +3,8 @@ package org.baratinage.ui.baratin.rating_curve;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-
 import javax.swing.JLabel;
 import javax.swing.JToggleButton;
-
 import org.baratinage.AppSetup;
 import org.baratinage.jbam.CalibrationDataResiduals;
 import org.baratinage.jbam.CalibrationDataResiduals.InputDataResiduals;
@@ -33,8 +31,7 @@ public class RatingCurveResiduals extends SimpleFlowPanel {
 
   private boolean gaugingsHaveTime = false;
 
-  private static record PlotRecord(Plot plot, PlotPoints points) {
-  };
+  private static record PlotRecord(Plot plot, PlotPoints points) {}
 
   private final HashMap<String, PlotRecord> plots = new HashMap<>();
 
@@ -62,10 +59,12 @@ public class RatingCurveResiduals extends SimpleFlowPanel {
 
     JLabel xAxisLabel = new JLabel();
 
-    T.t(this, () -> {
-      xAxisLabel.setText(T.text("x_axis"));
-      setCombobox(gaugingsHaveTime);
-    });
+    T.t(
+        this,
+        () -> {
+          xAxisLabel.setText(T.text("x_axis"));
+          setCombobox(gaugingsHaveTime);
+        });
 
     SimpleFlowPanel bottomToolbar = new SimpleFlowPanel();
     bottomToolbar.setGap(5);
@@ -115,9 +114,12 @@ public class RatingCurveResiduals extends SimpleFlowPanel {
       relative_residuals[k] = absolute_residuals[k] / reference_discharge[k] * 100;
     }
 
-    PlotPoints indexPoints = new PlotPoints(
-        "residuals", Arr.makeArray(1, stage.length, stage.length), relative_residuals,
-        AppSetup.COLORS.GAUGING);
+    PlotPoints indexPoints =
+        new PlotPoints(
+            "residuals",
+            Arr.makeArray(1, stage.length, stage.length),
+            relative_residuals,
+            AppSetup.COLORS.GAUGING);
     Plot indexPlot = new Plot(true);
     indexPlot.addXYItem(zeroLine);
     indexPlot.addXYItem(indexPoints);
@@ -126,31 +128,26 @@ public class RatingCurveResiduals extends SimpleFlowPanel {
     PlotPoints datetimePoints = null;
     if (gaugingsHaveTime) {
       double[] dt = DateTime.dateTimeDoubleToSecondsDouble(gaugingsDateTime);
-      datetimePoints = new PlotPoints(
-          "residuals", dt, relative_residuals,
-          AppSetup.COLORS.GAUGING);
+      datetimePoints = new PlotPoints("residuals", dt, relative_residuals, AppSetup.COLORS.GAUGING);
       timePlot = new Plot(true, true);
       timePlot.addXYItem(zeroLine);
       timePlot.addXYItem(datetimePoints);
     }
 
-    PlotPoints simDischargePoints = new PlotPoints(
-        "residuals", res.simValues(), relative_residuals,
-        AppSetup.COLORS.GAUGING);
+    PlotPoints simDischargePoints =
+        new PlotPoints("residuals", res.simValues(), relative_residuals, AppSetup.COLORS.GAUGING);
     Plot simQPlot = new Plot();
     simQPlot.addXYItem(zeroLine);
     simQPlot.addXYItem(simDischargePoints);
 
-    PlotPoints obsDischargePoints = new PlotPoints(
-        "residuals", res.obsValues(), relative_residuals,
-        AppSetup.COLORS.GAUGING);
+    PlotPoints obsDischargePoints =
+        new PlotPoints("residuals", res.obsValues(), relative_residuals, AppSetup.COLORS.GAUGING);
     Plot obsQPlot = new Plot();
     obsQPlot.addXYItem(zeroLine);
     obsQPlot.addXYItem(obsDischargePoints);
 
-    PlotPoints stagePoints = new PlotPoints(
-        "residuals", stage, relative_residuals,
-        AppSetup.COLORS.GAUGING);
+    PlotPoints stagePoints =
+        new PlotPoints("residuals", stage, relative_residuals, AppSetup.COLORS.GAUGING);
     Plot stagePlot = new Plot();
     stagePlot.addXYItem(zeroLine);
     stagePlot.addXYItem(stagePoints);
@@ -208,14 +205,15 @@ public class RatingCurveResiduals extends SimpleFlowPanel {
   private void setPlot() {
 
     int selectedIndex = xAxisCombobox.getSelectedIndex();
-    PlotRecord pr = switch (selectedIndex) {
-      case 0 -> plots.get("index");
-      case 1 -> gaugingsHaveTime ? plots.get("time") : plots.get("obsQ");
-      case 2 -> gaugingsHaveTime ? plots.get("obsQ") : plots.get("simQ");
-      case 3 -> gaugingsHaveTime ? plots.get("simQ") : plots.get("stage");
-      case 4 -> plots.get("stage");
-      default -> plots.get("simQ");
-    };
+    PlotRecord pr =
+        switch (selectedIndex) {
+          case 0 -> plots.get("index");
+          case 1 -> gaugingsHaveTime ? plots.get("time") : plots.get("obsQ");
+          case 2 -> gaugingsHaveTime ? plots.get("obsQ") : plots.get("simQ");
+          case 3 -> gaugingsHaveTime ? plots.get("simQ") : plots.get("stage");
+          case 4 -> plots.get("stage");
+          default -> plots.get("simQ");
+        };
 
     if (pr == null) {
       return;
@@ -245,5 +243,4 @@ public class RatingCurveResiduals extends SimpleFlowPanel {
     }
     xAxisCombobox.setSelectedItem(selectedIndex, true);
   }
-
 }

@@ -5,12 +5,11 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * Class that stores a value of some type A.
- * Any change to the value triggers listeners that may be attached.
- * 
- * This is typically useful when a value can change for different
- * reason and when the change should propagate to other users of
- * the value.
+ * Class that stores a value of some type A. Any change to the value triggers listeners that may be
+ * attached.
+ *
+ * <p>This is typically useful when a value can change for different reason and when the change
+ * should propagate to other users of the value.
  */
 public class ReactiveValue<A> {
   private A value;
@@ -57,5 +56,4 @@ public class ReactiveValue<A> {
     }
     doNotFireListeners = false;
   }
-
 }

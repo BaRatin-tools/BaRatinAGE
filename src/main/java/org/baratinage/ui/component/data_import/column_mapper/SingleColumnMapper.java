@@ -5,9 +5,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
-
 import javax.swing.JLabel;
-
 import org.baratinage.ui.component.SimpleComboBox;
 import org.baratinage.ui.component.data_import.IDataTableColumn;
 import org.baratinage.ui.container.SimpleFlowPanel;
@@ -87,7 +85,9 @@ public abstract class SingleColumnMapper<A> extends SimpleFlowPanel implements I
 
   public String[] getUnparsedColumn() {
     int index = getIndex();
-    return data == null || data.size() == 0 || index < 0 || index >= data.size() ? null : data.get(index);
+    return data == null || data.size() == 0 || index < 0 || index >= data.size()
+        ? null
+        : data.get(index);
   }
 
   public int getRowCount() {
@@ -100,7 +100,6 @@ public abstract class SingleColumnMapper<A> extends SimpleFlowPanel implements I
   @Override
   public boolean isMissing(int colIndex, int rowIndex) {
     return getMissingIndices().contains(rowIndex);
-
   }
 
   @Override
@@ -129,5 +128,4 @@ public abstract class SingleColumnMapper<A> extends SimpleFlowPanel implements I
       return "";
     }
   }
-
 }

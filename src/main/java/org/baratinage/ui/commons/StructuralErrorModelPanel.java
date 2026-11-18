@@ -2,156 +2,154 @@ package org.baratinage.ui.commons;
 
 import java.util.ArrayList;
 import java.util.List;
-
 import javax.swing.JLabel;
 import javax.swing.event.ChangeEvent;
 import javax.swing.event.ChangeListener;
-
 import org.baratinage.jbam.DistributionType;
 import org.baratinage.jbam.Parameter;
+import org.baratinage.translation.T;
 import org.baratinage.ui.component.SimpleSep;
 import org.baratinage.ui.container.SimpleGridPanel;
 import org.baratinage.utils.ConsoleLogger;
-import org.baratinage.translation.T;
-
 import org.json.JSONArray;
 
 public class StructuralErrorModelPanel extends SimpleGridPanel implements ChangeListener {
 
-    public final List<ParameterPriorDist> parameters;
+  public final List<ParameterPriorDist> parameters;
 
-    public StructuralErrorModelPanel() {
+  public StructuralErrorModelPanel() {
 
-        setPadding(5);
-        setGaps(5);
+    setPadding(5);
+    setGaps(5);
 
-        setColumns(7);
-        setColumn(4, SimpleGridPanel.grow(2));
-        setColumn(5, SimpleGridPanel.grow(1));
+    setColumns(7);
+    setColumn(4, SimpleGridPanel.grow(2));
+    setColumn(5, SimpleGridPanel.grow(1));
 
-        JLabel initialGuessLabel = new JLabel();
-        initialGuessLabel.setText("Valeure initiale");
+    JLabel initialGuessLabel = new JLabel();
+    initialGuessLabel.setText("Valeure initiale");
 
-        JLabel distributionLabel = new JLabel();
-        distributionLabel.setText("Distribution");
+    JLabel distributionLabel = new JLabel();
+    distributionLabel.setText("Distribution");
 
-        JLabel distributionParametersLabel = new JLabel();
-        distributionParametersLabel.setText("Paramètres de la distribution");
+    JLabel distributionParametersLabel = new JLabel();
+    distributionParametersLabel.setText("Paramètres de la distribution");
 
-        add(distributionLabel, SimpleGridPanel.cell(3, 0));
-        add(distributionParametersLabel, SimpleGridPanel.cell(4, 0));
-        add(initialGuessLabel, SimpleGridPanel.cell(5, 0));
+    add(distributionLabel, SimpleGridPanel.cell(3, 0));
+    add(distributionParametersLabel, SimpleGridPanel.cell(4, 0));
+    add(initialGuessLabel, SimpleGridPanel.cell(5, 0));
 
-        add(new SimpleSep(), SimpleGridPanel.cell(3, 1));
-        add(new SimpleSep(), SimpleGridPanel.cell(4, 1));
-        add(new SimpleSep(), SimpleGridPanel.cell(5, 1));
-        add(new SimpleSep(), SimpleGridPanel.cell(6, 1));
+    add(new SimpleSep(), SimpleGridPanel.cell(3, 1));
+    add(new SimpleSep(), SimpleGridPanel.cell(4, 1));
+    add(new SimpleSep(), SimpleGridPanel.cell(5, 1));
+    add(new SimpleSep(), SimpleGridPanel.cell(6, 1));
 
-        T.t(this, initialGuessLabel, false, "initial_guess");
-        T.t(this, distributionLabel, false, "distribution");
-        T.t(this, distributionParametersLabel, false, "distribution_parameters");
+    T.t(this, initialGuessLabel, false, "initial_guess");
+    T.t(this, distributionLabel, false, "distribution");
+    T.t(this, distributionParametersLabel, false, "distribution_parameters");
 
-        parameters = new ArrayList<>();
+    parameters = new ArrayList<>();
+  }
 
+  public void addParameter(String symbol, String unit, double initialGuess) {
+    addParameter(symbol, unit, DistributionType.UNIFORM, initialGuess, 0, 10000);
+  }
+
+  public void addParameter(
+      String symbol,
+      String unit,
+      DistributionType distribution,
+      double initialGuess,
+      double... parameterValues) {
+
+    List<DistributionType> validDistributions = new ArrayList<>();
+    validDistributions.add(DistributionType.GAUSSIAN);
+    validDistributions.add(DistributionType.LOG_NORMAL);
+    validDistributions.add(DistributionType.UNIFORM);
+    validDistributions.add(DistributionType.EXPONENTIAL);
+    validDistributions.add(DistributionType.TRANGLE);
+    validDistributions.add(DistributionType.FLAT);
+    validDistributions.add(DistributionType.FLAT_POSITIVE);
+
+    ParameterPriorDist gamma = new ParameterPriorDist("gamma_" + parameters.size());
+    gamma.setSupportedDistribution(validDistributions);
+    gamma.autoInitialValueBtn.setSelected(false);
+    gamma.setNameLabel("");
+    gamma.setSymbolUnitLabels(symbol, unit);
+    gamma.setLock(true);
+
+    gamma.setDistributionType(DistributionType.UNIFORM);
+
+    int nPars = parameterValues.length;
+    Double[] nonPrimitiveParamValues = new Double[nPars];
+    for (int k = 0; k < nPars; k++) {
+      nonPrimitiveParamValues[k] = parameterValues[k];
     }
+    gamma.setDistributionParameters(nonPrimitiveParamValues);
+    gamma.setInitialGuess(initialGuess);
 
-    public void addParameter(String symbol, String unit, double initialGuess) {
-        addParameter(symbol, unit, DistributionType.UNIFORM, initialGuess, 0, 10000);
+    addParameter(gamma);
+  }
+
+  private void addParameter(ParameterPriorDist parameter) {
+    // WARNING: current implementation does not support variable parameter
+    parameter.addToGrid(this, parameters.size() + 2);
+    parameter.addChangeListener(this);
+    parameters.add(parameter);
+    T.updateHierarchy(this, parameter);
+  }
+
+  public Parameter[] getParameters() {
+    int nPar = parameters.size();
+    Parameter[] pars = new Parameter[nPar];
+    for (int k = 0; k < nPar; k++) {
+      pars[k] = parameters.get(k).getParameter();
     }
+    return pars;
+  }
 
-    public void addParameter(String symbol, String unit, DistributionType distribution, double initialGuess,
-            double... parameterValues) {
-
-        List<DistributionType> validDistributions = new ArrayList<>();
-        validDistributions.add(DistributionType.GAUSSIAN);
-        validDistributions.add(DistributionType.LOG_NORMAL);
-        validDistributions.add(DistributionType.UNIFORM);
-        validDistributions.add(DistributionType.EXPONENTIAL);
-        validDistributions.add(DistributionType.TRANGLE);
-        validDistributions.add(DistributionType.FLAT);
-        validDistributions.add(DistributionType.FLAT_POSITIVE);
-
-        ParameterPriorDist gamma = new ParameterPriorDist("gamma_" + parameters.size());
-        gamma.setSupportedDistribution(validDistributions);
-        gamma.autoInitialValueBtn.setSelected(false);
-        gamma.setNameLabel("");
-        gamma.setSymbolUnitLabels(symbol, unit);
-        gamma.setLock(true);
-
-        gamma.setDistributionType(DistributionType.UNIFORM);
-
-        int nPars = parameterValues.length;
-        Double[] nonPrimitiveParamValues = new Double[nPars];
-        for (int k = 0; k < nPars; k++) {
-            nonPrimitiveParamValues[k] = parameterValues[k];
-        }
-        gamma.setDistributionParameters(nonPrimitiveParamValues);
-        gamma.setInitialGuess(initialGuess);
-
-        addParameter(gamma);
-
+  public JSONArray toJSON() {
+    JSONArray json = new JSONArray();
+    int nPar = parameters.size();
+    for (int k = 0; k < nPar; k++) {
+      json.put(k, parameters.get(k).toJSON());
     }
+    return json;
+  }
 
-    private void addParameter(ParameterPriorDist parameter) {
-        // WARNING: current implementation does not support variable parameter
-        parameter.addToGrid(this, parameters.size() + 2);
-        parameter.addChangeListener(this);
-        parameters.add(parameter);
-        T.updateHierarchy(this, parameter);
+  public void fromJSON(JSONArray json) {
+    int nPar = json.length();
+    // parameters.clear();
+    for (int k = 0; k < nPar; k++) {
+      // ParameterPriorDist ppd = new ParameterPriorDist("gamma_" + k);
+      // ppd.fromJSON(json.getJSONObject(k));
+      // addParameter(ppd);
+      if (k < parameters.size()) {
+        parameters.get(k).fromJSON(json.getJSONObject(k));
+      } else {
+        ConsoleLogger.error("number of parameters not matching!");
+      }
     }
+  }
 
-    public Parameter[] getParameters() {
-        int nPar = parameters.size();
-        Parameter[] pars = new Parameter[nPar];
-        for (int k = 0; k < nPar; k++) {
-            pars[k] = parameters.get(k).getParameter();
-        }
-        return pars;
+  private final List<ChangeListener> changeListeners = new ArrayList<>();
+
+  public void addChangeListener(ChangeListener l) {
+    changeListeners.add(l);
+  }
+
+  public void removeChangeListener(ChangeListener l) {
+    changeListeners.remove(l);
+  }
+
+  public void fireChangeListeners() {
+    for (ChangeListener l : changeListeners) {
+      l.stateChanged(new ChangeEvent(this));
     }
+  }
 
-    public JSONArray toJSON() {
-        JSONArray json = new JSONArray();
-        int nPar = parameters.size();
-        for (int k = 0; k < nPar; k++) {
-            json.put(k, parameters.get(k).toJSON());
-        }
-        return json;
-    }
-
-    public void fromJSON(JSONArray json) {
-        int nPar = json.length();
-        // parameters.clear();
-        for (int k = 0; k < nPar; k++) {
-            // ParameterPriorDist ppd = new ParameterPriorDist("gamma_" + k);
-            // ppd.fromJSON(json.getJSONObject(k));
-            // addParameter(ppd);
-            if (k < parameters.size()) {
-                parameters.get(k).fromJSON(json.getJSONObject(k));
-            } else {
-                ConsoleLogger.error("number of parameters not matching!");
-            }
-        }
-    }
-
-    private final List<ChangeListener> changeListeners = new ArrayList<>();
-
-    public void addChangeListener(ChangeListener l) {
-        changeListeners.add(l);
-    }
-
-    public void removeChangeListener(ChangeListener l) {
-        changeListeners.remove(l);
-    }
-
-    public void fireChangeListeners() {
-        for (ChangeListener l : changeListeners) {
-            l.stateChanged(new ChangeEvent(this));
-        }
-    }
-
-    @Override
-    public void stateChanged(ChangeEvent e) {
-        fireChangeListeners();
-    }
-
+  @Override
+  public void stateChanged(ChangeEvent e) {
+    fireChangeListeners();
+  }
 }

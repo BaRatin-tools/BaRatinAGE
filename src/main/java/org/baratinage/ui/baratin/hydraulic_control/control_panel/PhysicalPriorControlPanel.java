@@ -13,5 +13,4 @@ public abstract class PhysicalPriorControlPanel extends PriorControlPanel {
   protected abstract ParameterPriorDistSimplified getExponent();
 
   protected abstract Double[] toAMeanAndStd();
-
 }

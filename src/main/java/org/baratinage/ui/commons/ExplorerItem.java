@@ -5,37 +5,37 @@ import javax.swing.tree.DefaultMutableTreeNode;
 
 public class ExplorerItem extends DefaultMutableTreeNode {
 
-    public final String id;
-    public String label;
-    public Icon icon;
-    public final ExplorerItem parentItem;
+  public final String id;
+  public String label;
+  public Icon icon;
+  public final ExplorerItem parentItem;
 
-    public ExplorerItem(String id, String label, Icon icon, ExplorerItem parentItem) {
-        this.id = id;
-        this.label = label;
-        this.icon = icon;
-        this.parentItem = parentItem;
-    }
+  public ExplorerItem(String id, String label, Icon icon, ExplorerItem parentItem) {
+    this.id = id;
+    this.label = label;
+    this.icon = icon;
+    this.parentItem = parentItem;
+  }
 
-    public ExplorerItem(String id, String label) {
-        this(id, label, null, null);
-    }
+  public ExplorerItem(String id, String label) {
+    this(id, label, null, null);
+  }
 
-    public ExplorerItem(String id, String label, Icon icon) {
-        this(id, label, icon, null);
-    }
+  public ExplorerItem(String id, String label, Icon icon) {
+    this(id, label, icon, null);
+  }
 
-    public ExplorerItem[] getChildrenExplorerItems() {
-        int n = getChildCount();
-        ExplorerItem[] children = new ExplorerItem[n];
-        for (int k = 0; k < n; k++) {
-            children[k] = (ExplorerItem) getChildAt(k);
-        }
-        return children;
+  public ExplorerItem[] getChildrenExplorerItems() {
+    int n = getChildCount();
+    ExplorerItem[] children = new ExplorerItem[n];
+    for (int k = 0; k < n; k++) {
+      children[k] = (ExplorerItem) getChildAt(k);
     }
+    return children;
+  }
 
-    @Override
-    public String toString() {
-        return this.label;
-    }
+  @Override
+  public String toString() {
+    return this.label;
+  }
 }

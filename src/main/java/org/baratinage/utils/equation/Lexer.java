@@ -13,8 +13,7 @@ public class Lexer {
       pos++;
     }
 
-    if (pos >= input.length())
-      return new Token(TokenType.EOF, "");
+    if (pos >= input.length()) return new Token(TokenType.EOF, "");
 
     char c = input.charAt(pos);
 
@@ -71,8 +70,8 @@ public class Lexer {
     // Identifiers (variables / functions)
     if (Character.isLetter(c)) {
       int start = pos;
-      while (pos < input.length() &&
-          (Character.isLetterOrDigit(input.charAt(pos)) || input.charAt(pos) == '_')) {
+      while (pos < input.length()
+          && (Character.isLetterOrDigit(input.charAt(pos)) || input.charAt(pos) == '_')) {
         pos++;
       }
       return new Token(TokenType.IDENTIFIER, input.substring(start, pos));

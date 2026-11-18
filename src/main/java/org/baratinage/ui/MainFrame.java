@@ -1,11 +1,19 @@
 package org.baratinage.ui;
 
+import java.awt.Dimension;
+import java.awt.event.ActionEvent;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
+import java.awt.event.KeyEvent;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
+import java.io.File;
+import java.nio.file.Path;
 import javax.swing.AbstractAction;
+import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JRootPane;
-import javax.swing.JComponent;
 import javax.swing.KeyStroke;
-
 import org.baratinage.AppSetup;
 import org.baratinage.project_importer.BaratinageV2Importer;
 import org.baratinage.translation.T;
@@ -21,16 +29,6 @@ import org.baratinage.ui.container.SimpleFlowPanel;
 import org.baratinage.utils.ConsoleLogger;
 import org.baratinage.utils.Misc;
 import org.baratinage.utils.perf.TimedActions;
-
-import java.awt.Dimension;
-import java.awt.event.ActionEvent;
-import java.awt.event.ComponentAdapter;
-import java.awt.event.ComponentEvent;
-import java.awt.event.KeyEvent;
-import java.awt.event.WindowAdapter;
-import java.awt.event.WindowEvent;
-import java.io.File;
-import java.nio.file.Path;
 
 public class MainFrame extends JFrame {
 
@@ -66,49 +64,52 @@ public class MainFrame extends JFrame {
     mainToolBars = new MainToolbars();
     topPanel.addChild(mainToolBars, false);
 
-    addComponentListener(new ComponentAdapter() {
-      public void componentResized(ComponentEvent e) {
-        // Dimension dim = MainFrame.this.getSize();
-      }
+    addComponentListener(
+        new ComponentAdapter() {
+          public void componentResized(ComponentEvent e) {
+            // Dimension dim = MainFrame.this.getSize();
+          }
 
-      public void componentMoved(ComponentEvent e) {
-        // Point loc = MainFrame.this.getLocation();
-      }
-    });
+          public void componentMoved(ComponentEvent e) {
+            // Point loc = MainFrame.this.getLocation();
+          }
+        });
 
     setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
 
-    addWindowListener(new WindowAdapter() {
-      @Override
-      public void windowClosing(WindowEvent e) {
-        MainFrame.this.close();
-      }
-    });
+    addWindowListener(
+        new WindowAdapter() {
+          @Override
+          public void windowClosing(WindowEvent e) {
+            MainFrame.this.close();
+          }
+        });
 
-    addComponentListener(new ComponentAdapter() {
-      private static void updateIcons() {
-        TimedActions.debounce(
-            "rebuild_icons_if_needed",
-            AppSetup.CONFIG.DEBOUNCED_DELAY_MS,
-            () -> {
-              if (!SvgIcon.scalesHaveChanged()) {
-                return;
-              }
-              AppSetup.ICONS.updateAllIcons();
-              SvgIcon.memorizeCurrentScales();
-            });
-      }
+    addComponentListener(
+        new ComponentAdapter() {
+          private static void updateIcons() {
+            TimedActions.debounce(
+                "rebuild_icons_if_needed",
+                AppSetup.CONFIG.DEBOUNCED_DELAY_MS,
+                () -> {
+                  if (!SvgIcon.scalesHaveChanged()) {
+                    return;
+                  }
+                  AppSetup.ICONS.updateAllIcons();
+                  SvgIcon.memorizeCurrentScales();
+                });
+          }
 
-      public void componentResized(ComponentEvent e) {
-        updateIcons();
-      }
+          public void componentResized(ComponentEvent e) {
+            updateIcons();
+          }
 
-      public void componentMoved(ComponentEvent e) {
-        updateIcons();
-      }
-    });
+          public void componentMoved(ComponentEvent e) {
+            updateIcons();
+          }
+        });
 
-    addWindowStateListener((e) -> {
+    addWindowStateListener(e -> {
       if (MainFrame.this.getExtendedState() == JFrame.MAXIMIZED_BOTH) {
         ConsoleLogger.log("maximized window");
       } else if (MainFrame.this.getExtendedState() == JFrame.NORMAL) {
@@ -148,14 +149,17 @@ public class MainFrame extends JFrame {
     JRootPane rootPane = getRootPane();
     KeyStroke aKeyStroke = KeyStroke.getKeyStroke(KeyEvent.VK_F12, 0);
     rootPane.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(aKeyStroke, "toggle_debug_menu");
-    rootPane.getActionMap().put("toggle_debug_menu", new AbstractAction() {
+    rootPane
+        .getActionMap()
+        .put(
+            "toggle_debug_menu",
+            new AbstractAction() {
 
-      @Override
-      public void actionPerformed(ActionEvent e) {
-        mainMenuBar.toggleDebugMenu();
-      }
-
-    });
+              @Override
+              public void actionPerformed(ActionEvent e) {
+                mainMenuBar.toggleDebugMenu();
+              }
+            });
   }
 
   public void setCurrentProject(BamProject project) {
@@ -192,7 +196,8 @@ public class MainFrame extends JFrame {
   private boolean isClosingConfirmed() {
     if (currentProject != null) {
       if (currentProject.checkUnsavedChange()) {
-        ConfirmSaveDialog confirmSaveDialog = new ConfirmSaveDialog(AppSetup.MAIN_FRAME, currentProject);
+        ConfirmSaveDialog confirmSaveDialog =
+            new ConfirmSaveDialog(AppSetup.MAIN_FRAME, currentProject);
         confirmSaveDialog.setVisible(true);
         switch (confirmSaveDialog.getResult()) {
           case SAVE:
@@ -240,11 +245,9 @@ public class MainFrame extends JFrame {
 
   public void loadProject() {
     if (isClosingConfirmed()) {
-      File f = CommonDialog.openFileDialog(
-          null,
-          new CommonDialog.CustomFileFilter(
-              T.text("baratinage_file"),
-              "bam", "BAM"));
+      File f =
+          CommonDialog.openFileDialog(
+              null, new CommonDialog.CustomFileFilter(T.text("baratinage_file"), "bam", "BAM"));
 
       if (f == null) {
         ConsoleLogger.error("loading project failed! Selected file is null.");
@@ -260,14 +263,15 @@ public class MainFrame extends JFrame {
     if (projectFilePath != null) {
       BamProjectLoader.loadProject(
           projectFilePath,
-          (bamProject) -> {
+          bamProject -> {
             bamProject.setProjectPath(projectFilePath);
             bamProject.setLastSavedConfig();
             setCurrentProject(bamProject);
           },
           () -> {
             CommonDialog.errorDialog(T.text("error_opening_project"));
-          }, () -> {
+          },
+          () -> {
             ConsoleLogger.log("Project load canceled");
           });
     }
@@ -281,16 +285,17 @@ public class MainFrame extends JFrame {
 
   public void importV2Project() {
     if (isClosingConfirmed()) {
-      File f = CommonDialog.openFileDialog(T.text("import_v2_project"),
-          new CommonDialog.CustomFileFilter(
-              T.text("bar_zip_file_format"),
-              "bar.zip", "BAR.ZIP"));
+      File f =
+          CommonDialog.openFileDialog(
+              T.text("import_v2_project"),
+              new CommonDialog.CustomFileFilter(
+                  T.text("bar_zip_file_format"), "bar.zip", "BAR.ZIP"));
       if (f != null) {
         BaratinageV2Importer projConver = new BaratinageV2Importer();
         try {
           projConver.importProject(
               f.getAbsolutePath(),
-              (project) -> {
+              project -> {
                 ConsoleLogger.log(project);
                 AppSetup.MAIN_FRAME.setCurrentProject(project);
               });

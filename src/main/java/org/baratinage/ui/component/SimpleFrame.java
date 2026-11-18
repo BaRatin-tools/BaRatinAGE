@@ -6,11 +6,9 @@ import java.awt.Point;
 import java.awt.Window;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
-
 import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
-
 import org.baratinage.AppSetup;
 import org.baratinage.translation.T;
 
@@ -27,19 +25,17 @@ public class SimpleFrame extends JFrame {
       if (w != null) {
         Point p = w.getLocation();
         Dimension d = w.getSize();
-        setLocation(
-            new Point(
-                p.x + d.width / 2 - width / 2,
-                p.y + d.height / 2 - height / 2));
+        setLocation(new Point(p.x + d.width / 2 - width / 2, p.y + d.height / 2 - height / 2));
       }
     }
 
-    addWindowListener(new WindowAdapter() {
-      @Override
-      public void windowClosing(WindowEvent e) {
-        T.clear(this);
-      }
-    });
+    addWindowListener(
+        new WindowAdapter() {
+          @Override
+          public void windowClosing(WindowEvent e) {
+            T.clear(this);
+          }
+        });
 
     setPreferredSize(new Dimension(width, height));
     setIconImage(AppSetup.MAIN_FRAME.getIconImage());
@@ -54,5 +50,4 @@ public class SimpleFrame extends JFrame {
     pack();
     setVisible(true);
   }
-
 }

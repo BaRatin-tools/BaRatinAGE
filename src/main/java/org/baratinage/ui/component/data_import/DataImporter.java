@@ -3,10 +3,8 @@ package org.baratinage.ui.component.data_import;
 import java.awt.Dimension;
 import java.util.List;
 import java.util.Set;
-
 import javax.swing.JButton;
 import javax.swing.JDialog;
-
 import org.baratinage.AppSetup;
 import org.baratinage.translation.T;
 import org.baratinage.ui.commons.AbstractDataset;
@@ -91,22 +89,23 @@ public abstract class DataImporter extends SimpleFlowPanel {
       }
       buildDataset();
     });
-
   }
 
-  protected abstract void applyInputFileChange(List<String[]> data, String[] headers, String missingValue);
+  protected abstract void applyInputFileChange(
+      List<String[]> data, String[] headers, String missingValue);
 
   protected abstract void buildDataset();
 
   public abstract AbstractDataset getDataset();
 
   protected static String buildErrorMessage(Set<Integer> invalidIndices) {
-    String msg = invalidIndices == null || invalidIndices.size() == 0 ? T.text("invalid_column_import_config")
-        : T.text("invalid_column_invalid_rows",
-            invalidIndices.size(),
-            Misc.createIntegerStringList(
-                invalidIndices.stream().map(i -> i + 1).toList(),
-                5));
+    String msg =
+        invalidIndices == null || invalidIndices.size() == 0
+            ? T.text("invalid_column_import_config")
+            : T.text(
+                "invalid_column_invalid_rows",
+                invalidIndices.size(),
+                Misc.createIntegerStringList(invalidIndices.stream().map(i -> i + 1).toList(), 5));
     return msg;
   }
 
@@ -124,5 +123,4 @@ public abstract class DataImporter extends SimpleFlowPanel {
     dialog.setVisible(true);
     dialog.dispose();
   }
-
 }

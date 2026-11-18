@@ -2,7 +2,6 @@ package org.baratinage.report_exporter.item_exporters;
 
 import java.util.ArrayList;
 import java.util.List;
-
 import org.baratinage.report_exporter.IReportExporterItem;
 import org.baratinage.report_exporter.MD;
 import org.baratinage.report_exporter.ReportExporterPlot;
@@ -35,28 +34,35 @@ public class RatingCurveREI implements IReportExporterItem {
     md.add(MD.h(4, T.text("parent_components")));
 
     BamItem hcParent = bamItem.hydrauConfParent.getCurrentBamItem();
-    md.add("**%s** : _%s_\n".formatted(
-        T.text(bamItem.hydrauConfParent.TYPE.id),
-        hcParent == null ? "" : hcParent.bamItemNameField.getText()));
+    md.add(
+        "**%s** : _%s_\n"
+            .formatted(
+                T.text(bamItem.hydrauConfParent.TYPE.id),
+                hcParent == null ? "" : hcParent.bamItemNameField.getText()));
 
     BamItem gParent = bamItem.gaugingsParent.getCurrentBamItem();
-    md.add("**%s** : _%s_\n".formatted(
-        T.text(bamItem.gaugingsParent.TYPE.id),
-        gParent == null ? "" : gParent.bamItemNameField.getText()));
+    md.add(
+        "**%s** : _%s_\n"
+            .formatted(
+                T.text(bamItem.gaugingsParent.TYPE.id),
+                gParent == null ? "" : gParent.bamItemNameField.getText()));
 
     BamItem seParent = bamItem.structErrorParent.getCurrentBamItem();
-    md.add("**%s** : _%s_\n".formatted(
-        T.text(bamItem.structErrorParent.TYPE.id),
-        seParent == null ? "" : seParent.bamItemNameField.getText()));
+    md.add(
+        "**%s** : _%s_\n"
+            .formatted(
+                T.text(bamItem.structErrorParent.TYPE.id),
+                seParent == null ? "" : seParent.bamItemNameField.getText()));
 
     // --------------------------------------------------------------
     // main rc plot
     md.add(MD.h(4, T.text("chart")));
 
-    ReportExporterPlot rcPlot = new ReportExporterPlot(
-        "%s_rc_plot".formatted(Misc.sanitizeName(name)),
-        T.text("rating_curve"),
-        bamItem.resultsPanel.ratingCurvePlot.plotContainer);
+    ReportExporterPlot rcPlot =
+        new ReportExporterPlot(
+            "%s_rc_plot".formatted(Misc.sanitizeName(name)),
+            T.text("rating_curve"),
+            bamItem.resultsPanel.ratingCurvePlot.plotContainer);
     plots.add(rcPlot);
     md.add(rcPlot.getMarkdownPNG("assets"));
 
@@ -66,10 +72,11 @@ public class RatingCurveREI implements IReportExporterItem {
 
     md.add(MD.code("", bamItem.resultsPanel.rcEquation.getEquationString()));
 
-    ReportExporterPlot eqPlot = new ReportExporterPlot(
-        "%s_eq_plot".formatted(Misc.sanitizeName(name)),
-        T.text("equation"),
-        bamItem.resultsPanel.rcEquation.niceEqLbl);
+    ReportExporterPlot eqPlot =
+        new ReportExporterPlot(
+            "%s_eq_plot".formatted(Misc.sanitizeName(name)),
+            T.text("equation"),
+            bamItem.resultsPanel.rcEquation.niceEqLbl);
     plots.add(eqPlot);
     md.add(eqPlot.getMarkdownPNG("assets"));
 
@@ -77,10 +84,11 @@ public class RatingCurveREI implements IReportExporterItem {
     // densities
     md.add(MD.h(4, T.text("parameter_densities")));
 
-    ReportExporterPlot densityPlot = new ReportExporterPlot(
-        "%s_density_plot".formatted(Misc.sanitizeName(name)),
-        T.text("posterior_density"),
-        bamItem.resultsPanel.paramDensityPlots.getPlot());
+    ReportExporterPlot densityPlot =
+        new ReportExporterPlot(
+            "%s_density_plot".formatted(Misc.sanitizeName(name)),
+            T.text("posterior_density"),
+            bamItem.resultsPanel.paramDensityPlots.getPlot());
     plots.add(densityPlot);
     md.add(densityPlot.getMarkdownPNG("assets"));
 
@@ -95,15 +103,15 @@ public class RatingCurveREI implements IReportExporterItem {
     // traces
     md.add(MD.h(4, T.text("mcmc_results")));
 
-    ReportExporterPlot tracePlot = new ReportExporterPlot(
-        "%s_mcmc_results_plot".formatted(Misc.sanitizeName(name)),
-        T.text("mcmc_results"),
-        bamItem.resultsPanel.mcmcResultPanel.paramTracePlots.getPlot());
+    ReportExporterPlot tracePlot =
+        new ReportExporterPlot(
+            "%s_mcmc_results_plot".formatted(Misc.sanitizeName(name)),
+            T.text("mcmc_results"),
+            bamItem.resultsPanel.mcmcResultPanel.paramTracePlots.getPlot());
     plots.add(tracePlot);
     md.add(tracePlot.getMarkdownPNG("assets"));
 
     mdStr = String.join("\n", md);
-
   }
 
   @Override
@@ -115,5 +123,4 @@ public class RatingCurveREI implements IReportExporterItem {
   public List<ReportExporterPlot> getImages() {
     return plots;
   }
-
 }

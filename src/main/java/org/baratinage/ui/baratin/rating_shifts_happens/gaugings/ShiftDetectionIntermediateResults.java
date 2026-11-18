@@ -2,7 +2,6 @@ package org.baratinage.ui.baratin.rating_shifts_happens.gaugings;
 
 import java.util.HashMap;
 import java.util.List;
-
 import org.baratinage.AppSetup;
 import org.baratinage.ui.bam.BamItemType;
 import org.baratinage.ui.commons.Explorer;
@@ -63,21 +62,18 @@ public class ShiftDetectionIntermediateResults extends SimpleFlowPanel {
     }
   }
 
-  private static void buildTree(
-      ShiftDetectionIteration ratingShiftDetection,
-      Explorer explorer) {
+  private static void buildTree(ShiftDetectionIteration ratingShiftDetection, Explorer explorer) {
     buildTree(ratingShiftDetection, null, explorer);
   }
 
   private static void buildTree(
-      ShiftDetectionIteration ratingShiftDetection,
-      ExplorerItem parent,
-      Explorer explorer) {
-    ExplorerItem node = new ExplorerItem(
-        ratingShiftDetection.ID,
-        ratingShiftDetection.getName(),
-        AppSetup.ICONS.getCustomAppImageIcon(BamItemType.RATING_SHIFT_HAPPENS.id + ".svg"),
-        parent);
+      ShiftDetectionIteration ratingShiftDetection, ExplorerItem parent, Explorer explorer) {
+    ExplorerItem node =
+        new ExplorerItem(
+            ratingShiftDetection.ID,
+            ratingShiftDetection.getName(),
+            AppSetup.ICONS.getCustomAppImageIcon(BamItemType.RATING_SHIFT_HAPPENS.id + ".svg"),
+            parent);
     explorer.appendItem(node);
     List<ShiftDetectionIteration> children = ratingShiftDetection.getChildren();
 

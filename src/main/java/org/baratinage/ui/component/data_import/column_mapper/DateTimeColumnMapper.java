@@ -7,12 +7,10 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
-
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.event.ChangeEvent;
 import javax.swing.event.ChangeListener;
-
 import org.baratinage.AppSetup;
 import org.baratinage.translation.T;
 import org.baratinage.ui.component.SimpleComboBox;
@@ -44,6 +42,7 @@ public class DateTimeColumnMapper extends BorderedSimpleFlowPanel implements IDa
   private final IntegerColumnMapper secondField = new IntegerColumnMapper();
 
   private final String id = Misc.getTimeStampedId();
+
   // private final DataParser dataParser;
 
   // public DateTimeColumnMapper(DataParser dataParser) {
@@ -54,9 +53,10 @@ public class DateTimeColumnMapper extends BorderedSimpleFlowPanel implements IDa
 
     // *******************************************
     // connecting listeners
-    ChangeListener l = (e) -> {
-      TimedActions.debounce(id, 250, this::updateData);
-    };
+    ChangeListener l =
+        e -> {
+          TimedActions.debounce(id, 250, this::updateData);
+        };
     modeCombobox.addChangeListener(l);
     dateTimeField.combobox.addChangeListener(l);
     dateTimeFormat.addChangeListener(l);
@@ -80,32 +80,36 @@ public class DateTimeColumnMapper extends BorderedSimpleFlowPanel implements IDa
     // true, true, true, true, true, true, true,
     // "y-M-d H:m:s.SSS = 2005-7-26 14:32:09.000");
 
-    JButton dateTimeInfoButton = buildHelpButton(
-        true, true, true,
-        "y-M-d H:m:s = 2005-7-26 14:32:09",
-        "d.M.y H:m = 26.7.2005 14:32",
-        "y/M/d = 2005/07/26",
-        "y-M-d H:m:s.SSS = 2005-7-26 14:32:09.000",
-        "(ISO 8601) y-M-d'T'H:m:s.SSS'Z' = 2005-07-26T14:32:09.000Z");
+    JButton dateTimeInfoButton =
+        buildHelpButton(
+            true,
+            true,
+            true,
+            "y-M-d H:m:s = 2005-7-26 14:32:09",
+            "d.M.y H:m = 26.7.2005 14:32",
+            "y/M/d = 2005/07/26",
+            "y-M-d H:m:s.SSS = 2005-7-26 14:32:09.000",
+            "(ISO 8601) y-M-d'T'H:m:s.SSS'Z' = 2005-07-26T14:32:09.000Z");
 
     oneColPanel.addChild(dateTimeField, true);
     dateTimeFormat.setEmptyItem(null);
     dateTimeFormat.setEditable(true);
-    dateTimeFormat.setItems(new String[] {
-        "y/M/d H:m:s",
-        "y-M-d H:m:s",
-        "d/M/y H:m:s",
-        "d-M-y H:m:s",
-        "y/M/d H:m",
-        "y-M-d H:m",
-        "d/M/y H:m",
-        "d-M-y H:m",
-        "y/M/d",
-        "y-M-d",
-        "d/M/y",
-        "d-M-y",
-        "y-M-d'T'H:m:s.SSS'Z'",
-    });
+    dateTimeFormat.setItems(
+        new String[] {
+          "y/M/d H:m:s",
+          "y-M-d H:m:s",
+          "d/M/y H:m:s",
+          "d-M-y H:m:s",
+          "y/M/d H:m",
+          "y-M-d H:m",
+          "d/M/y H:m",
+          "d-M-y H:m",
+          "y/M/d",
+          "y-M-d",
+          "d/M/y",
+          "d-M-y",
+          "y-M-d'T'H:m:s.SSS'Z'",
+        });
     oneColPanel.addChild(dateTimeFormat, true);
     oneColPanel.addChild(dateTimeInfoButton, false);
 
@@ -120,15 +124,9 @@ public class DateTimeColumnMapper extends BorderedSimpleFlowPanel implements IDa
     T.t(this, dateLabel, false, "date");
     dateFormat.setEmptyItem(null);
     dateFormat.setEditable(true);
-    dateFormat.setItems(new String[] {
-        "y/M/d",
-        "y-M-d",
-        "d/M/y",
-        "d-M-y"
-    });
-    JButton dateInfoButton = buildHelpButton(
-        true, false, false,
-        "y-M-d = 2005-07-26", "d/M/y = 26/07/2005");
+    dateFormat.setItems(new String[] {"y/M/d", "y-M-d", "d/M/y", "d-M-y"});
+    JButton dateInfoButton =
+        buildHelpButton(true, false, false, "y-M-d = 2005-07-26", "d/M/y = 26/07/2005");
 
     datePanel.addChild(dateLabel, false);
     datePanel.addChild(dateField, true);
@@ -141,13 +139,11 @@ public class DateTimeColumnMapper extends BorderedSimpleFlowPanel implements IDa
     T.t(this, timeLabel, false, "time_only");
     timeFormat.setEmptyItem(null);
     timeFormat.setEditable(true);
-    timeFormat.setItems(new String[] {
-        "H:m:s",
-        "H:m",
-    });
-    JButton timeInfoButton = buildHelpButton(
-        false, true, false,
-        "H:m:s = 14:32:09", "H:m= 14:32");
+    timeFormat.setItems(
+        new String[] {
+          "H:m:s", "H:m",
+        });
+    JButton timeInfoButton = buildHelpButton(false, true, false, "H:m:s = 14:32:09", "H:m= 14:32");
     timePanel.addChild(timeLabel, false);
     timePanel.addChild(timeField, true);
     timePanel.addChild(timeFormat, true);
@@ -209,14 +205,17 @@ public class DateTimeColumnMapper extends BorderedSimpleFlowPanel implements IDa
     headingPanel.addChild(modeCombobox, true);
 
     modeCombobox.setEmptyItem(null);
-    T.t(this, () -> {
-      modeCombobox.resetItems(new String[] {
-          T.text("date_time_one_col"),
-          T.text("date_time_two_col"),
-          T.text("date_time_six_col")
-      });
-    });
-    modeCombobox.addChangeListener((e) -> {
+    T.t(
+        this,
+        () -> {
+          modeCombobox.resetItems(
+              new String[] {
+                T.text("date_time_one_col"),
+                T.text("date_time_two_col"),
+                T.text("date_time_six_col")
+              });
+        });
+    modeCombobox.addChangeListener(e -> {
       removeAll();
       addChild(headingPanel, false);
       int index = modeCombobox.getSelectedIndex();
@@ -258,7 +257,8 @@ public class DateTimeColumnMapper extends BorderedSimpleFlowPanel implements IDa
     timeFormat.setCurrentText(json.getString("timeString"));
   }
 
-  private static final DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+  private static final DateTimeFormatter formatter =
+      DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
   private List<String[]> data;
   private String mv;
@@ -326,7 +326,8 @@ public class DateTimeColumnMapper extends BorderedSimpleFlowPanel implements IDa
         return;
       }
 
-      String format = String.format("%s %s", dateFormatStr, timeVectorStr == null ? "HH:mm:ss" : timeFormatStr);
+      String format =
+          String.format("%s %s", dateFormatStr, timeVectorStr == null ? "HH:mm:ss" : timeFormatStr);
 
       Function<String, LocalDateTime> converter = buildDateTimeConverter(format);
 
@@ -383,7 +384,6 @@ public class DateTimeColumnMapper extends BorderedSimpleFlowPanel implements IDa
       if (H == null) {
         for (int k = 0; k < n; k++) {
           unparsed[k] = y[k] + "-" + M[k] + "-" + d[k] + " 00:00:00";
-
         }
       } else if (m == null) {
         for (int k = 0; k < n; k++) {
@@ -450,10 +450,7 @@ public class DateTimeColumnMapper extends BorderedSimpleFlowPanel implements IDa
       boolean H = hourField.getIndex() >= 0;
       boolean m = minuteField.getIndex() >= 0;
       boolean s = secondField.getIndex() >= 0;
-      return (y & M & d) |
-          (y & M & d & H) |
-          (y & M & d & H & m) |
-          (y & M & d & H & m & s);
+      return (y & M & d) | (y & M & d & H) | (y & M & d & H & m) | (y & M & d & H & m & s);
     }
   }
 
@@ -508,10 +505,7 @@ public class DateTimeColumnMapper extends BorderedSimpleFlowPanel implements IDa
   }
 
   private JButton buildHelpButton(
-      boolean date,
-      boolean time,
-      boolean fractionofsecond,
-      String... examples) {
+      boolean date, boolean time, boolean fractionofsecond, String... examples) {
     JButton btn = new JButton();
     btn.setIcon(AppSetup.ICONS.HELP_SMALL);
 
@@ -547,10 +541,7 @@ public class DateTimeColumnMapper extends BorderedSimpleFlowPanel implements IDa
   }
 
   private static String buildDateTimeHelpStringPiece(
-      String code,
-      String meanning,
-      String range,
-      boolean comma) {
+      String code, String meanning, String range, boolean comma) {
     String piece = String.format("%s = %s", code, meanning);
     if (range != null) {
       piece += String.format(" (%s)", range);
@@ -589,13 +580,17 @@ public class DateTimeColumnMapper extends BorderedSimpleFlowPanel implements IDa
     } else if (mode == 1) {
 
       if (dateField.getIndex() == colIndex) {
-        return isInvalid(colIndex, rowIndex) ? unparsed[rowIndex] : formatter.format(parsed[rowIndex]);
+        return isInvalid(colIndex, rowIndex)
+            ? unparsed[rowIndex]
+            : formatter.format(parsed[rowIndex]);
       } else {
         return "";
       }
     } else {
       if (yearField.getIndex() == colIndex) {
-        return isInvalid(colIndex, rowIndex) ? unparsed[rowIndex] : formatter.format(parsed[rowIndex]);
+        return isInvalid(colIndex, rowIndex)
+            ? unparsed[rowIndex]
+            : formatter.format(parsed[rowIndex]);
       } else {
         return "";
       }
@@ -620,8 +615,6 @@ public class DateTimeColumnMapper extends BorderedSimpleFlowPanel implements IDa
         return "";
       }
       return String.format(" (%s) ", data.get(colIndex)[rowIndex]);
-
     }
   }
-
 }

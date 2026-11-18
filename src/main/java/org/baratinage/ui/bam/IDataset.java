@@ -1,17 +1,17 @@
 package org.baratinage.ui.bam;
 
 public interface IDataset {
-    public String getDatasetName();
+  public String getDatasetName();
 
-    public String[] getColumnNames();
+  public String[] getColumnNames();
 
-    public double[] getColumn(String name);
+  public double[] getColumn(String name);
 
-    public double[] getColumn(int index);
+  public double[] getColumn(int index);
 
-    public double[] getRow(int index);
+  public double[] getRow(int index);
 
-    public int getNumberOfColumns();
+  public int getNumberOfColumns();
 
-    public int getNumberOfRows();
+  public int getNumberOfRows();
 }

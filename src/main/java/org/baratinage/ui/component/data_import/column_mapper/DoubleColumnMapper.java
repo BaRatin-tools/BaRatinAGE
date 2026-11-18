@@ -57,5 +57,4 @@ public class DoubleColumnMapper extends SingleColumnMapper<Double> {
   public Set<Integer> getInvalidIndices() {
     return invalidValuesIndices;
   }
-
 }

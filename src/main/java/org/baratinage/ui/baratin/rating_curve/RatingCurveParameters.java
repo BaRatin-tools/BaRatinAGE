@@ -3,7 +3,6 @@ package org.baratinage.ui.baratin.rating_curve;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
-
 import org.baratinage.jbam.CalibrationDataResiduals;
 import org.baratinage.jbam.CalibrationResult;
 import org.baratinage.jbam.ResultColumn;
@@ -15,11 +14,10 @@ import org.baratinage.utils.ParameterSymbol;
 public class RatingCurveParameters {
 
   /**
-   * The estimated parameters of one hydraulic control. NOTE: package-private
-   * because the equation builder needs them.
+   * The estimated parameters of one hydraulic control. NOTE: package-private because the equation
+   * builder needs them.
    */
-  record Ctrl(ResultColumn a, ResultColumn c, ResultColumn k, ResultColumn b) {
-  }
+  record Ctrl(ResultColumn a, ResultColumn c, ResultColumn k, ResultColumn b) {}
 
   private final String equationString;
   private final String equationLatex;
@@ -43,23 +41,21 @@ public class RatingCurveParameters {
       controls = getBaRatin(isBAC);
       modelParameters = getModelParametersFromControls();
       // NOTE: for BaRatinBAC the xTra file has one extra row
-      boolean[][] controlMatrix = ControlMatrix.fromXtra(
-          calibrationResult.calibrationConfig.model.xTra,
-          isBAC);
-      RatingCurveEquationBuilder.Equations equations = RatingCurveEquationBuilder.fromControls(controls, controlMatrix);
+      boolean[][] controlMatrix =
+          ControlMatrix.fromXtra(calibrationResult.calibrationConfig.model.xTra, isBAC);
+      RatingCurveEquationBuilder.Equations equations =
+          RatingCurveEquationBuilder.fromControls(controls, controlMatrix);
       equationString = equations.text();
       equationLatex = equations.latex();
     } else {
       controls = null;
-      modelParameters = getResultColumns(
-          ResultColumn.KIND.ESTIMATED,
-          ResultColumn.KIND.SYNTHETIC,
-          ResultColumn.KIND.DERIVED);
+      modelParameters =
+          getResultColumns(
+              ResultColumn.KIND.ESTIMATED, ResultColumn.KIND.SYNTHETIC, ResultColumn.KIND.DERIVED);
       // only text file models define their equation in the xTra file
       if (modelId.equals("TextFile")) {
         equationString = getTextFileEquation(calibrationResult);
-        equationLatex = RatingCurveEquationBuilder.latexFromFormula(
-            equationString);
+        equationLatex = RatingCurveEquationBuilder.latexFromFormula(equationString);
       } else {
         equationString = "";
         equationLatex = null;
@@ -71,7 +67,8 @@ public class RatingCurveParameters {
     List<ResultColumn> gammas = getResultColumns(ResultColumn.KIND.GAMMA);
     gammaParameters = new ArrayList<>();
     for (ResultColumn g : gammas) {
-      gammaParameters.add(g.withSymbol(ParameterSymbol.of(g.symbol.base(), g.symbol.subscripts().get(1))));
+      gammaParameters.add(
+          g.withSymbol(ParameterSymbol.of(g.symbol.base(), g.symbol.subscripts().get(1))));
     }
   }
 
@@ -79,10 +76,8 @@ public class RatingCurveParameters {
     List<Ctrl> controls = new ArrayList<>();
     int nCtrl = calibrationResult.calibrationConfig.model.parameters.length / 3;
     for (int i = 0; i < nCtrl; i++) {
-      ResultColumn a = calibrationResult.getResultColumn(
-          String.format("a_%d", i));
-      ResultColumn c = calibrationResult.getResultColumn(
-          String.format("c_%d", i));
+      ResultColumn a = calibrationResult.getResultColumn(String.format("a_%d", i));
+      ResultColumn c = calibrationResult.getResultColumn(String.format("c_%d", i));
       ResultColumn k;
       ResultColumn b;
       if (isBAC) {
@@ -128,12 +123,11 @@ public class RatingCurveParameters {
     return gammaParameters;
   }
 
-  private static String getTextFileEquation(
-      CalibrationResult calibrationResult) {
+  private static String getTextFileEquation(CalibrationResult calibrationResult) {
     // for text file models, the equation is the sixth item of the xTra file
     // (see QFHModelDefinition.getXtra)
-    ConfigFile xTraConfig = ConfigFile.parseConfigFileString(
-        calibrationResult.calibrationConfig.model.xTra);
+    ConfigFile xTraConfig =
+        ConfigFile.parseConfigFileString(calibrationResult.calibrationConfig.model.xTra);
     return xTraConfig.getString(5);
   }
 
@@ -156,13 +150,13 @@ public class RatingCurveParameters {
           // this is for BaRatinBAC where k parameters are derived.
           double[] q = Calc.percentiles(k.samples, false, 0.5, 0.025, 0.975);
           central = q[0];
-          env = new double[] { q[1], q[2] };
+          env = new double[] {q[1], q[2]};
         }
       } else {
         central = k.getMaxpost();
         env = k.get95interval();
       }
-      transitions.add(new double[] { central, env[0], env[1] });
+      transitions.add(new double[] {central, env[0], env[1]});
     }
     return transitions;
   }
@@ -172,8 +166,7 @@ public class RatingCurveParameters {
       return calibrationResult.resultColumns;
     } else {
       Set<ResultColumn.KIND> filterSet = Set.of(filters);
-      return calibrationResult.resultColumns
-          .stream()
+      return calibrationResult.resultColumns.stream()
           .filter(rc -> filterSet.contains(rc.kind))
           .toList();
     }

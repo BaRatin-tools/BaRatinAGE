@@ -9,7 +9,6 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
-
 import javax.swing.JPanel;
 
 public class SimpleGridPanel extends JPanel {
@@ -210,14 +209,8 @@ public class SimpleGridPanel extends JPanel {
     int totalColGap = Math.max(0, columns.size() - 1) * columnGap;
     int totalRowGap = Math.max(0, rows.size() - 1) * rowGap;
 
-    int[] colWidths = computeTrackSizes(
-        columns,
-        availW - totalColGap,
-        true);
-    int[] rowHeights = computeTrackSizes(
-        rows,
-        availH - totalRowGap,
-        false);
+    int[] colWidths = computeTrackSizes(columns, availW - totalColGap, true);
+    int[] rowHeights = computeTrackSizes(rows, availH - totalRowGap, false);
 
     int[] colX = prefixSum(colWidths, columnGap, in.left + padding.left);
     int[] rowY = prefixSum(rowHeights, rowGap, in.top + padding.top);
@@ -327,13 +320,21 @@ public class SimpleGridPanel extends JPanel {
       }
     }
 
-    int totalWidth = Arrays.stream(colWidths).sum()
-        + columnGap * Math.max(0, colCount - 1)
-        + in.left + in.right + padding.left + padding.right;
+    int totalWidth =
+        Arrays.stream(colWidths).sum()
+            + columnGap * Math.max(0, colCount - 1)
+            + in.left
+            + in.right
+            + padding.left
+            + padding.right;
 
-    int totalHeight = Arrays.stream(rowHeights).sum()
-        + rowGap * Math.max(0, rowCount - 1)
-        + in.top + in.bottom + padding.top + padding.bottom;
+    int totalHeight =
+        Arrays.stream(rowHeights).sum()
+            + rowGap * Math.max(0, rowCount - 1)
+            + in.top
+            + in.bottom
+            + padding.top
+            + padding.bottom;
 
     return new Dimension(totalWidth, totalHeight);
   }
@@ -368,7 +369,7 @@ public class SimpleGridPanel extends JPanel {
     }
 
     // Find first empty cell
-    for (int r = 0;; r++) {
+    for (int r = 0; ; r++) {
       if (r >= rowCount) {
         occupied = growOccupied(occupied, rowCount + 1, colCount, rowCount);
         rowCount++;
@@ -384,11 +385,7 @@ public class SimpleGridPanel extends JPanel {
   }
 
   private static List<Track> setAndFill(
-      List<Track> tracks,
-      Track newTrack,
-      int index,
-      int span,
-      Track defaultTrack) {
+      List<Track> tracks, Track newTrack, int index, int span, Track defaultTrack) {
     for (int k = 0; k < index; k++) {
       if (k >= tracks.size()) {
         tracks.add(defaultTrack);
@@ -406,12 +403,7 @@ public class SimpleGridPanel extends JPanel {
     return tracks;
   }
 
-  private void distributeExtra(
-      int[] sizes,
-      List<Track> tracks,
-      int start,
-      int count,
-      int extra) {
+  private void distributeExtra(int[] sizes, List<Track> tracks, int start, int count, int extra) {
     // Prefer AUTO and GROW tracks, avoid FIXED if possible
     List<Integer> targets = new ArrayList<>();
     for (int i = 0; i < count; i++) {
@@ -469,8 +461,8 @@ public class SimpleGridPanel extends JPanel {
         int max = 0;
         for (Map.Entry<Component, CellConstraints> e : constraintMap.entrySet()) {
           CellConstraints cc = e.getValue();
-          if ((horizontal && cc.col == i && cc.colSpan == 1) ||
-              (!horizontal && cc.row == i && cc.rowSpan == 1)) {
+          if ((horizontal && cc.col == i && cc.colSpan == 1)
+              || (!horizontal && cc.row == i && cc.rowSpan == 1)) {
             Dimension d = e.getKey().getPreferredSize();
             max = Math.max(max, horizontal ? d.width : d.height);
           }
@@ -548,7 +540,9 @@ public class SimpleGridPanel extends JPanel {
   }
 
   enum TrackType {
-    FIXED, AUTO, GROW
+    FIXED,
+    AUTO,
+    GROW
   }
 
   public enum Align {

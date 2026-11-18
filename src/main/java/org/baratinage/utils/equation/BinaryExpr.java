@@ -35,8 +35,7 @@ public class BinaryExpr extends Expr {
     } else if (op.equals("*")) {
       result = left.toLatex(precedence()) + " " + right.toLatex(precedence());
     } else if (op.equals("^")) {
-      result = left.toLatex(precedence()) +
-          "^{" + right.toLatex(0) + "}";
+      result = left.toLatex(precedence()) + "^{" + right.toLatex(0) + "}";
     } else {
       String l = left.toLatex(precedence());
       String r = right.toLatex(precedence() + (op.equals("-") ? 1 : 0));
@@ -48,5 +47,4 @@ public class BinaryExpr extends Expr {
     }
     return result;
   }
-
 }

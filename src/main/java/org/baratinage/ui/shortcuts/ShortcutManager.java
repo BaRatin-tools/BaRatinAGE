@@ -12,12 +12,10 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
-
 import javax.swing.JComponent;
 import javax.swing.JMenuItem;
 import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
-
 import org.baratinage.AppSetup;
 import org.baratinage.utils.ConsoleLogger;
 import org.baratinage.utils.fs.ReadFile;
@@ -48,76 +46,55 @@ public class ShortcutManager {
     contextStack.push(this); // global context is defined with the ShortcutManager
     KeyboardFocusManager.getCurrentKeyboardFocusManager()
         .addKeyEventDispatcher(event -> {
-          if (event.getID() != KeyEvent.KEY_PRESSED)
-            return false;
+          if (event.getID() != KeyEvent.KEY_PRESSED) return false;
           Shortcut pressed = Shortcut.of(event.getKeyCode(), event.getModifiersEx());
           return tryDispatch(pressed);
         });
 
-    registerBinding("global.open_project", false,
-        Shortcut.of("O", true, false, false));
-    registerBinding("global.create_baratin_project", false,
-        Shortcut.of("N", true, false, false));
-    registerBinding("global.save_project", false,
-        Shortcut.of("S", true, false, false));
-    registerBinding("global.save_project_as", false,
-        Shortcut.of("S", true, true, false));
-    registerBinding("global.close_project", false,
-        Shortcut.of("W", true, false, false));
-    registerBinding("global.import_v2_project", false,
-        Shortcut.of("I", true, false, false));
-    registerBinding("global.export_report", false,
-        Shortcut.of("E", true, false, false));
-    registerBinding("global.exit", false,
-        Shortcut.of("F4", false, false, true));
-    registerBinding("global.help", false,
-        Shortcut.of("F1", false, false, false));
+    registerBinding("global.open_project", false, Shortcut.of("O", true, false, false));
+    registerBinding("global.create_baratin_project", false, Shortcut.of("N", true, false, false));
+    registerBinding("global.save_project", false, Shortcut.of("S", true, false, false));
+    registerBinding("global.save_project_as", false, Shortcut.of("S", true, true, false));
+    registerBinding("global.close_project", false, Shortcut.of("W", true, false, false));
+    registerBinding("global.import_v2_project", false, Shortcut.of("I", true, false, false));
+    registerBinding("global.export_report", false, Shortcut.of("E", true, false, false));
+    registerBinding("global.exit", false, Shortcut.of("F4", false, false, true));
+    registerBinding("global.help", false, Shortcut.of("F1", false, false, false));
 
-    registerBinding("global.create_hydraulic_config", true,
-        Shortcut.of("C", true, true, false));
-    registerBinding("global.create_gaugings", true,
-        Shortcut.of("G", true, true, false));
-    registerBinding("global.create_rating_curve", true,
-        Shortcut.of("R", true, true, false));
-    registerBinding("global.create_limnigraph", true,
-        Shortcut.of("H", true, true, false));
-    registerBinding("global.create_hydrograph", true,
-        Shortcut.of("Q", true, true, false));
+    registerBinding("global.create_hydraulic_config", true, Shortcut.of("C", true, true, false));
+    registerBinding("global.create_gaugings", true, Shortcut.of("G", true, true, false));
+    registerBinding("global.create_rating_curve", true, Shortcut.of("R", true, true, false));
+    registerBinding("global.create_limnigraph", true, Shortcut.of("H", true, true, false));
+    registerBinding("global.create_hydrograph", true, Shortcut.of("Q", true, true, false));
 
-    registerBinding("explorer.duplicate", true,
-        Shortcut.of("D", true, false, false));
-    registerBinding("explorer.delete", true,
-        Shortcut.of("DEL", false, false, false));
+    registerBinding("explorer.duplicate", true, Shortcut.of("D", true, false, false));
+    registerBinding("explorer.delete", true, Shortcut.of("DEL", false, false, false));
 
     registerBinding(
-        "rc_comparator.toggle_item_display",
-        true,
-        Shortcut.of("D", false, false, true));
+        "rc_comparator.toggle_item_display", true, Shortcut.of("D", false, false, true));
     registerBinding(
-        "rc_comparator.toggle_item_lgd_display",
-        true,
-        Shortcut.of("L", false, false, true));
-
+        "rc_comparator.toggle_item_lgd_display", true, Shortcut.of("L", false, false, true));
   }
 
   /**
    * Handles swithing context using a focusable element
-   * 
+   *
    * @param component a focusable JComponenent
-   * @param ctx       an arbitrary object defining the context
+   * @param ctx an arbitrary object defining the context
    */
   public void setFocusDepedentContext(JComponent component, Object ctx) {
-    component.addFocusListener(new FocusAdapter() {
-      @Override
-      public void focusGained(FocusEvent e) {
-        pushContext(ctx == null ? this : ctx);
-      }
+    component.addFocusListener(
+        new FocusAdapter() {
+          @Override
+          public void focusGained(FocusEvent e) {
+            pushContext(ctx == null ? this : ctx);
+          }
 
-      @Override
-      public void focusLost(FocusEvent e) {
-        popContext(ctx == null ? this : ctx);
-      }
-    });
+          @Override
+          public void focusLost(FocusEvent e) {
+            popContext(ctx == null ? this : ctx);
+          }
+        });
   }
 
   private void pushContext(Object ctx) {
@@ -172,15 +149,14 @@ public class ShortcutManager {
     }
     Runnable action = runnables.get(ctx == null ? this : ctx);
     if (action == null) {
-      ConsoleLogger.warn("No action found for binding with id '%s' in the provided context".formatted(binding.id));
+      ConsoleLogger.warn(
+          "No action found for binding with id '%s' in the provided context".formatted(binding.id));
       return null; // should not happend
     }
     return action;
   }
 
-  /**
-   * Walk the context stack top-down and fire the first matching action (if any).
-   */
+  /** Walk the context stack top-down and fire the first matching action (if any). */
   private boolean tryDispatch(Shortcut pressed) {
     if (!AppSetup.MAIN_FRAME.isFocused()) {
       return false;
@@ -206,20 +182,22 @@ public class ShortcutManager {
   }
 
   /**
-   * helper function to create a menu item which suppress default key binding
-   * response to let the shortcut manager be the unique response handler
-   * 
-   * @param id      action id
+   * helper function to create a menu item which suppress default key binding response to let the
+   * shortcut manager be the unique response handler
+   *
+   * @param id action id
    * @param context context
    * @return a configured JMenuItem
    */
   public JMenuItem createMenuItem(String bindingId, Object context) {
-    JMenuItem item = new JMenuItem() {
-      @Override
-      protected boolean processKeyBinding(KeyStroke ks, KeyEvent e, int condition, boolean pressed) {
-        return false;
-      }
-    };
+    JMenuItem item =
+        new JMenuItem() {
+          @Override
+          protected boolean processKeyBinding(
+              KeyStroke ks, KeyEvent e, int condition, boolean pressed) {
+            return false;
+          }
+        };
     Binding binding = getBinding(bindingId);
     if (binding == null) {
       return item;
@@ -287,5 +265,4 @@ public class ShortcutManager {
     }
     return configuration.toString(4);
   }
-
 }

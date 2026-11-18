@@ -1,9 +1,15 @@
 package org.baratinage.report_exporter;
 
+import java.awt.Desktop;
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.function.Function;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JScrollPane;
-
 import org.baratinage.AppSetup;
 import org.baratinage.report_exporter.item_exporters.GaugingsREI;
 import org.baratinage.report_exporter.item_exporters.HydraulicConfigurationREI;
@@ -34,14 +40,6 @@ import org.baratinage.ui.component.SimpleTextAreaField;
 import org.baratinage.ui.container.SimpleFlowPanel;
 import org.baratinage.utils.ConsoleLogger;
 
-import java.io.File;
-import java.io.IOException;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.function.Function;
-import java.awt.Desktop;
-
 public class ReportExporter {
 
   private final ReportExportWriter reportWriter;
@@ -68,7 +66,6 @@ public class ReportExporter {
     topPanel.addChild(buildProjectComponentPicker(), 1);
     topPanel.addChild(buildActionsPanel(), 1);
     dialog.setContent(topPanel);
-
   }
 
   private void updateReport() {
@@ -79,85 +76,68 @@ public class ReportExporter {
     reportWriter.lines.add(MD.h(1, project.getProjectName()));
 
     // hydraulic config
-    List<IReportExporterItem> hydraulicConfigItems = this.getReportExplorerItems(
-        BamItemType.HYDRAULIC_CONFIG,
-        (bamItem) -> new HydraulicConfigurationREI((HydraulicConfiguration) bamItem));
+    List<IReportExporterItem> hydraulicConfigItems =
+        this.getReportExplorerItems(
+            BamItemType.HYDRAULIC_CONFIG,
+            bamItem -> new HydraulicConfigurationREI((HydraulicConfiguration) bamItem));
     ReportExporter.updateReportExportWriter(
-        reportWriter,
-        hydraulicConfigItems,
-        BamItemType.HYDRAULIC_CONFIG);
+        reportWriter, hydraulicConfigItems, BamItemType.HYDRAULIC_CONFIG);
 
     // gaugings
-    List<IReportExporterItem> gaugingsItems = this.getReportExplorerItems(
-        BamItemType.GAUGINGS,
-        (bamItem) -> new GaugingsREI((Gaugings) bamItem));
-    ReportExporter.updateReportExportWriter(
-        reportWriter,
-        gaugingsItems,
-        BamItemType.GAUGINGS);
+    List<IReportExporterItem> gaugingsItems =
+        this.getReportExplorerItems(
+            BamItemType.GAUGINGS, bamItem -> new GaugingsREI((Gaugings) bamItem));
+    ReportExporter.updateReportExportWriter(reportWriter, gaugingsItems, BamItemType.GAUGINGS);
 
     // structural errors
-    List<IReportExporterItem> structuralErrorItems = this.getReportExplorerItems(
-        BamItemType.STRUCTURAL_ERROR,
-        (bamItem) -> new StructuralErrorREI((StructuralErrorModelBamItem) bamItem));
+    List<IReportExporterItem> structuralErrorItems =
+        this.getReportExplorerItems(
+            BamItemType.STRUCTURAL_ERROR,
+            bamItem -> new StructuralErrorREI((StructuralErrorModelBamItem) bamItem));
     ReportExporter.updateReportExportWriter(
-        reportWriter,
-        structuralErrorItems,
-        BamItemType.STRUCTURAL_ERROR);
+        reportWriter, structuralErrorItems, BamItemType.STRUCTURAL_ERROR);
 
     // rating curve
-    List<IReportExporterItem> ratingCurveItems = this.getReportExplorerItems(
-        BamItemType.RATING_CURVE,
-        (bamItem) -> new RatingCurveREI((RatingCurve) bamItem));
+    List<IReportExporterItem> ratingCurveItems =
+        this.getReportExplorerItems(
+            BamItemType.RATING_CURVE, bamItem -> new RatingCurveREI((RatingCurve) bamItem));
     ReportExporter.updateReportExportWriter(
-        reportWriter,
-        ratingCurveItems,
-        BamItemType.RATING_CURVE);
+        reportWriter, ratingCurveItems, BamItemType.RATING_CURVE);
 
     // limnigraph
-    List<IReportExporterItem> limnigraphItems = this.getReportExplorerItems(
-        BamItemType.LIMNIGRAPH,
-        (bamItem) -> new LimnigraphREI((Limnigraph) bamItem));
-    ReportExporter.updateReportExportWriter(
-        reportWriter,
-        limnigraphItems,
-        BamItemType.LIMNIGRAPH);
+    List<IReportExporterItem> limnigraphItems =
+        this.getReportExplorerItems(
+            BamItemType.LIMNIGRAPH, bamItem -> new LimnigraphREI((Limnigraph) bamItem));
+    ReportExporter.updateReportExportWriter(reportWriter, limnigraphItems, BamItemType.LIMNIGRAPH);
 
     // hydrograph
-    List<IReportExporterItem> hydrographItems = this.getReportExplorerItems(
-        BamItemType.HYDROGRAPH,
-        (bamItem) -> new HydrographREI((Hydrograph) bamItem));
-    ReportExporter.updateReportExportWriter(
-        reportWriter,
-        hydrographItems,
-        BamItemType.HYDROGRAPH);
+    List<IReportExporterItem> hydrographItems =
+        this.getReportExplorerItems(
+            BamItemType.HYDROGRAPH, bamItem -> new HydrographREI((Hydrograph) bamItem));
+    ReportExporter.updateReportExportWriter(reportWriter, hydrographItems, BamItemType.HYDROGRAPH);
 
     // rating curve comparator
-    List<IReportExporterItem> rcCompareItems = this.getReportExplorerItems(
-        BamItemType.COMPARING_RATING_CURVES,
-        (bamItem) -> new RatingCurveComparatorREI((RatingCurveCompare) bamItem));
+    List<IReportExporterItem> rcCompareItems =
+        this.getReportExplorerItems(
+            BamItemType.COMPARING_RATING_CURVES,
+            bamItem -> new RatingCurveComparatorREI((RatingCurveCompare) bamItem));
     ReportExporter.updateReportExportWriter(
-        reportWriter,
-        rcCompareItems,
-        BamItemType.COMPARING_RATING_CURVES);
+        reportWriter, rcCompareItems, BamItemType.COMPARING_RATING_CURVES);
 
     // rating shift detector
-    List<IReportExporterItem> rcShiftDetectorItems = this.getReportExplorerItems(
-        BamItemType.RATING_SHIFT_HAPPENS,
-        (bamItem) -> new RatingShiftDetectorREI((RatingShiftHappens) bamItem));
+    List<IReportExporterItem> rcShiftDetectorItems =
+        this.getReportExplorerItems(
+            BamItemType.RATING_SHIFT_HAPPENS,
+            bamItem -> new RatingShiftDetectorREI((RatingShiftHappens) bamItem));
     ReportExporter.updateReportExportWriter(
-        reportWriter,
-        rcShiftDetectorItems,
-        BamItemType.RATING_SHIFT_HAPPENS);
+        reportWriter, rcShiftDetectorItems, BamItemType.RATING_SHIFT_HAPPENS);
 
     // update markdown text field;
     mdTextField.setText(String.join("\n", reportWriter.getMarkdown()));
   }
 
   private static ReportExportWriter updateReportExportWriter(
-      ReportExportWriter rew,
-      List<IReportExporterItem> items,
-      BamItemType itemType) {
+      ReportExportWriter rew, List<IReportExporterItem> items, BamItemType itemType) {
 
     if (items.size() > 0) {
       rew.lines.add(MD.h(2, T.text(itemType.id)));
@@ -171,8 +151,7 @@ public class ReportExporter {
   }
 
   private List<IReportExporterItem> getReportExplorerItems(
-      BamItemType itemType,
-      Function<BamItem, IReportExporterItem> builder) {
+      BamItemType itemType, Function<BamItem, IReportExporterItem> builder) {
     BamItemList bamItems = project.BAM_ITEMS.filterByType(itemType);
 
     List<IReportExporterItem> items = new ArrayList<>();
@@ -300,11 +279,9 @@ public class ReportExporter {
     JButton exportDOCXButton = new JButton();
     exportDOCXButton.setText(T.text("export_to_docx"));
     exportDOCXButton.addActionListener(l -> {
-      File selectedFile = CommonDialog.saveFileDialog(
-          "",
-          null,
-          new CommonDialog.CustomFileFilter(
-              T.text("docx_format"), "docx"));
+      File selectedFile =
+          CommonDialog.saveFileDialog(
+              "", null, new CommonDialog.CustomFileFilter(T.text("docx_format"), "docx"));
       if (selectedFile == null) {
         return;
       }
@@ -327,8 +304,7 @@ public class ReportExporter {
   }
 
   private static void openDirectory(File dir) {
-    if (Desktop.isDesktopSupported() &&
-        Desktop.getDesktop().isSupported(Desktop.Action.OPEN)) {
+    if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.OPEN)) {
       try {
         Desktop.getDesktop().open(dir);
       } catch (IOException e) {
@@ -354,5 +330,4 @@ public class ReportExporter {
   public void showDialog() {
     dialog.openDialog();
   }
-
 }

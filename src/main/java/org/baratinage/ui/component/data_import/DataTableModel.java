@@ -2,13 +2,11 @@ package org.baratinage.ui.component.data_import;
 
 import java.util.ArrayList;
 import java.util.List;
-
 import javax.swing.table.AbstractTableModel;
 
 public class DataTableModel extends AbstractTableModel {
 
-  public record NamedColumn(String name, String[] values) {
-  }
+  public record NamedColumn(String name, String[] values) {}
 
   public final List<NamedColumn> data = new ArrayList<>();
 
@@ -49,5 +47,4 @@ public class DataTableModel extends AbstractTableModel {
   public String getColumnName(int columnIndex) {
     return data.get(columnIndex).name();
   }
-
 }

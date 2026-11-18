@@ -5,7 +5,6 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
-
 import org.baratinage.jbam.ResultColumn;
 import org.baratinage.ui.baratin.gaugings.GaugingsDataset;
 import org.baratinage.ui.baratin.rating_shifts_happens.BamSegmentation;
@@ -28,9 +27,7 @@ public class ShiftDetectionResults {
   public final ShiftDetectionGaugings gaugings;
   public final ShiftDetectionIntermediateResults intermediateResults;
 
-  public ShiftDetectionResults(
-      ShiftDetectionIteration rcShiftsDetectionRun,
-      boolean local) {
+  public ShiftDetectionResults(ShiftDetectionIteration rcShiftsDetectionRun, boolean local) {
 
     // **************************************************************
     // get all shifts in the proper order
@@ -47,12 +44,15 @@ public class ShiftDetectionResults {
         shiftsUnordered.add(p);
       }
     }
-    List<ResultColumn> shiftsOrdered = shiftsUnordered.stream().sorted((p1, p2) -> {
-      return p1.getMaxpost() > p2.getMaxpost() ? 1 : -1;
-    }).toList();
+    List<ResultColumn> shiftsOrdered =
+        shiftsUnordered.stream()
+            .sorted((p1, p2) -> {
+              return p1.getMaxpost() > p2.getMaxpost() ? 1 : -1;
+            })
+            .toList();
 
-    double optimBinWidth = PlotBar.computeOptimalBinwidth(
-        shiftsOrdered.stream().map(p -> p.samples).toList(), 50);
+    double optimBinWidth =
+        PlotBar.computeOptimalBinwidth(shiftsOrdered.stream().map(p -> p.samples).toList(), 50);
 
     Color[] palette = ColorPalette.getColors(shiftsOrdered.size() + 1, ColorPalette.VIRIDIS);
 
@@ -63,42 +63,27 @@ public class ShiftDetectionResults {
       double maxpost = p.getMaxpost();
       LocalDateTime date = DateTime.doubleToDateTime(maxpost);
       double[] u95 = p.get95interval();
-      LocalDateTime[] u95date = new LocalDateTime[] {
-          DateTime.doubleToDateTime(u95[0]),
-          DateTime.doubleToDateTime(u95[1])
-      };
+      LocalDateTime[] u95date =
+          new LocalDateTime[] {
+            DateTime.doubleToDateTime(u95[0]), DateTime.doubleToDateTime(u95[1])
+          };
       String dateStr = dateFormatter.format(date);
-      PlotInfiniteLine line = new PlotInfiniteLine(
-          dateStr,
-          maxpost * 1000,
-          palette[k],
-          4);
-      String u95dateStr = "[%s, %s]".formatted(
-          dateFormatter.format(u95date[0]),
-          dateFormatter.format(u95date[1]));
-      PlotInfiniteBand band = new PlotInfiniteBand(
-          u95dateStr,
-          Double.POSITIVE_INFINITY,
-          u95[0] * 1000,
-          u95[1] * 1000);
+      PlotInfiniteLine line = new PlotInfiniteLine(dateStr, maxpost * 1000, palette[k], 4);
+      String u95dateStr =
+          "[%s, %s]".formatted(dateFormatter.format(u95date[0]), dateFormatter.format(u95date[1]));
+      PlotInfiniteBand band =
+          new PlotInfiniteBand(u95dateStr, Double.POSITIVE_INFINITY, u95[0] * 1000, u95[1] * 1000);
 
       double[][] densities = PlotBar.densityEstimate(p.samples, optimBinWidth);
-      PlotBar dist = new PlotBar(
-          dateStr,
-          DateTime.dateTimeDoubleToSecondsDouble(densities[0]),
-          densities[1],
-          palette[k],
-          0.7f);
+      PlotBar dist =
+          new PlotBar(
+              dateStr,
+              DateTime.dateTimeDoubleToSecondsDouble(densities[0]),
+              densities[1],
+              palette[k],
+              0.7f);
 
-      shifts.add(new ResultShift(
-          date,
-          u95date,
-          p,
-          dateStr,
-          palette[k],
-          line,
-          band,
-          dist));
+      shifts.add(new ResultShift(date, u95date, p, dateStr, palette[k], line, band, dist));
     }
 
     // **************************************************************
@@ -115,18 +100,28 @@ public class ShiftDetectionResults {
     ResultShift endShift = null;
     for (int k = 0; k < shifts.size(); k++) {
       endShift = shifts.get(k);
-      GaugingsDataset dataset = buildGaugingDataset(
-          time, stage, stageStd, discharge, dischargeStd,
-          startShift == null ? -Double.MAX_VALUE : startShift.parameter().getMaxpost(),
-          endShift.parameter().getMaxpost());
+      GaugingsDataset dataset =
+          buildGaugingDataset(
+              time,
+              stage,
+              stageStd,
+              discharge,
+              dischargeStd,
+              startShift == null ? -Double.MAX_VALUE : startShift.parameter().getMaxpost(),
+              endShift.parameter().getMaxpost());
       Color color = palette[k];
       periods.add(buildResultPeriod(dataset, startShift, endShift, color));
       startShift = endShift;
     }
-    GaugingsDataset dataset = buildGaugingDataset(
-        time, stage, stageStd, discharge, dischargeStd,
-        startShift == null ? -Double.MAX_VALUE : startShift.parameter().getMaxpost(),
-        Double.MAX_VALUE);
+    GaugingsDataset dataset =
+        buildGaugingDataset(
+            time,
+            stage,
+            stageStd,
+            discharge,
+            dischargeStd,
+            startShift == null ? -Double.MAX_VALUE : startShift.parameter().getMaxpost(),
+            Double.MAX_VALUE);
     Color color = palette[shifts.size()];
     periods.add(buildResultPeriod(dataset, startShift, null, color));
 
@@ -151,10 +146,7 @@ public class ShiftDetectionResults {
   }
 
   private static ResultPeriod buildResultPeriod(
-      GaugingsDataset dataset,
-      ResultShift startShift,
-      ResultShift endShift,
-      Color color) {
+      GaugingsDataset dataset, ResultShift startShift, ResultShift endShift, Color color) {
     PlotPoints Qh = dataset.getPlotPoints(GaugingsDataset.PlotType.Qh);
     PlotPoints hQ = dataset.getPlotPoints(GaugingsDataset.PlotType.hQ);
     PlotPoints Qt = dataset.getPlotPoints(GaugingsDataset.PlotType.Qt);
@@ -168,15 +160,7 @@ public class ShiftDetectionResults {
     Qt.setPaint(color);
     ht.setPaint(color);
     return new ResultPeriod(
-        startShift,
-        endShift,
-        dataset,
-        dataset.getName(),
-        color,
-        Qh,
-        hQ,
-        Qt,
-        ht);
+        startShift, endShift, dataset, dataset.getName(), color, Qh, hQ, Qt, ht);
   }
 
   private static GaugingsDataset buildGaugingDataset(
@@ -232,12 +216,14 @@ public class ShiftDetectionResults {
 
     String name = "";
 
-    String endTimeString = endTime == Double.MAX_VALUE
-        ? dateFormatter.format(DateTime.doubleToDateTime(time[time.length - 1]))
-        : dateFormatter.format(DateTime.doubleToDateTime(endTime));
-    String startTimeString = startTime == -Double.MAX_VALUE
-        ? dateFormatter.format(DateTime.doubleToDateTime(time[0]))
-        : dateFormatter.format(DateTime.doubleToDateTime(startTime));
+    String endTimeString =
+        endTime == Double.MAX_VALUE
+            ? dateFormatter.format(DateTime.doubleToDateTime(time[time.length - 1]))
+            : dateFormatter.format(DateTime.doubleToDateTime(endTime));
+    String startTimeString =
+        startTime == -Double.MAX_VALUE
+            ? dateFormatter.format(DateTime.doubleToDateTime(time[0]))
+            : dateFormatter.format(DateTime.doubleToDateTime(startTime));
     if ((startTime == -Double.MAX_VALUE && endTime == Double.MAX_VALUE)
         || (startTime != -Double.MAX_VALUE && endTime != Double.MAX_VALUE)) {
       name = String.format("%s - %s", startTimeString, endTimeString);
@@ -247,14 +233,7 @@ public class ShiftDetectionResults {
       name = String.format("> %s", dateFormatter.format(DateTime.doubleToDateTime(startTime)));
     }
 
-    return GaugingsDataset.buildGaugingsDataset(
-        name,
-        h,
-        q,
-        qupercent,
-        active,
-        t,
-        huabsolute);
+    return GaugingsDataset.buildGaugingsDataset(name, h, q, qupercent, active, t, huabsolute);
   }
 
   public static record ResultPeriod(
@@ -266,8 +245,7 @@ public class ShiftDetectionResults {
       PlotPoints QhPoints,
       PlotPoints hQPoints,
       PlotPoints QtPoints,
-      PlotPoints htPoints) {
-  }
+      PlotPoints htPoints) {}
 
   public static record ResultShift(
       LocalDateTime date,
@@ -277,8 +255,5 @@ public class ShiftDetectionResults {
       Color color,
       PlotInfiniteLine line,
       PlotInfiniteBand band,
-      PlotBar distribution) {
-
-  }
-
+      PlotBar distribution) {}
 }

@@ -1,10 +1,8 @@
 package org.baratinage.ui.baratin.gaugings;
 
 import java.time.LocalDateTime;
-
 import javax.swing.JToggleButton;
 import javax.swing.event.TableModelEvent;
-
 import org.baratinage.AppSetup;
 import org.baratinage.translation.T;
 import org.baratinage.ui.component.DataTable;
@@ -44,9 +42,11 @@ public class GaugingsTable extends DataTable {
       }
     });
 
-    T.t(this, () -> {
-      editableGaugingsToggle.setToolTipText(T.text("make_gaugings_editable"));
-    });
+    T.t(
+        this,
+        () -> {
+          editableGaugingsToggle.setToolTipText(T.text("make_gaugings_editable"));
+        });
 
     toolsPanel.add(editableGaugingsToggle);
   }
@@ -109,22 +109,24 @@ public class GaugingsTable extends DataTable {
     setColumnNumberPrecision(i + 2, 1, false);
 
     T.clear(table);
-    T.t(table, () -> {
-      int offset = 0;
-      if (dateTime != null) {
-        setHeader(0, T.text("date_time"));
-        offset++;
-      }
-      setHeader(0 + offset, T.text("stage"));
-      if (hasStageUncertainty) {
-        offset++;
-        setHeader(0 + offset, T.text("stage_uncertainty_absolute"));
-      }
-      setHeader(1 + offset, T.text("discharge"));
-      setHeader(2 + offset, T.text("discharge_uncertainty_percent"));
-      setHeader(3 + offset, T.text("active_gauging"));
-      updateHeader();
-    });
+    T.t(
+        table,
+        () -> {
+          int offset = 0;
+          if (dateTime != null) {
+            setHeader(0, T.text("date_time"));
+            offset++;
+          }
+          setHeader(0 + offset, T.text("stage"));
+          if (hasStageUncertainty) {
+            offset++;
+            setHeader(0 + offset, T.text("stage_uncertainty_absolute"));
+          }
+          setHeader(1 + offset, T.text("discharge"));
+          setHeader(2 + offset, T.text("discharge_uncertainty_percent"));
+          setHeader(3 + offset, T.text("active_gauging"));
+          updateHeader();
+        });
   }
 
   public void updateTable(GaugingsDataset gaugingDataset) {

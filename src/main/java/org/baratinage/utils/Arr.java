@@ -3,9 +3,7 @@ package org.baratinage.utils;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/**
- * Lightweight helpers for manipulating primitive arrays and simple collections.
- */
+/** Lightweight helpers for manipulating primitive arrays and simple collections. */
 public class Arr {
 
   /** Remove elements at the given indices from a double array. */
@@ -21,7 +19,8 @@ public class Arr {
   }
 
   /** Remove elements at the given indices from a LocalDateTime array. */
-  public static LocalDateTime[] removeElements(LocalDateTime[] array, List<Integer> indicesToRemove) {
+  public static LocalDateTime[] removeElements(
+      LocalDateTime[] array, List<Integer> indicesToRemove) {
     LocalDateTime[] newArray = new LocalDateTime[array.length - indicesToRemove.size()];
     int newIndex = 0;
     for (int i = 0; i < array.length; i++) {
@@ -97,10 +96,7 @@ public class Arr {
     return reordered;
   }
 
-  /**
-   * Create a linearly spaced array between low and high (inclusive) with n
-   * points.
-   */
+  /** Create a linearly spaced array between low and high (inclusive) with n points. */
   public static double[] makeArray(double low, double high, int n) {
     double step = (high - low) / ((double) n - 1);
     double[] grid = new double[n];
@@ -159,5 +155,4 @@ public class Arr {
     }
     return tgt;
   }
-
 }

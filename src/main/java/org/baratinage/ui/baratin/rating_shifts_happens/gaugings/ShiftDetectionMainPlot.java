@@ -2,10 +2,8 @@ package org.baratinage.ui.baratin.rating_shifts_happens.gaugings;
 
 import java.awt.Color;
 import java.util.List;
-
 import javax.swing.JRadioButton;
 import javax.swing.JToggleButton;
-
 import org.baratinage.AppSetup;
 import org.baratinage.translation.T;
 import org.baratinage.ui.baratin.rating_curve.RatingCurvePlotToolsPanel;
@@ -40,9 +38,7 @@ public class ShiftDetectionMainPlot extends SimpleFlowPanel {
 
   public PlotContainer mainPlot;
 
-  public ShiftDetectionMainPlot(
-      List<ResultShift> shifts,
-      List<ResultPeriod> periods) {
+  public ShiftDetectionMainPlot(List<ResultShift> shifts, List<ResultPeriod> periods) {
     super(false);
 
     this.palette = ColorPalette.VIRIDIS;
@@ -71,10 +67,12 @@ public class ShiftDetectionMainPlot extends SimpleFlowPanel {
     JRadioButton stageBtn = radioDischargeOrStage.addOption("h", T.text("stage"), "h");
     JRadioButton dischargeBtn = radioDischargeOrStage.addOption("q", T.text("discharge"), "q");
 
-    T.t(this, () -> {
-      stageBtn.setText(T.text("stage"));
-      dischargeBtn.setText(T.text("discharge"));
-    });
+    T.t(
+        this,
+        () -> {
+          stageBtn.setText(T.text("stage"));
+          dischargeBtn.setText(T.text("discharge"));
+        });
 
     toolsPanel.add(stageBtn);
     toolsPanel.add(dischargeBtn);
@@ -169,40 +167,40 @@ public class ShiftDetectionMainPlot extends SimpleFlowPanel {
     plotEditor.addEditablePlot("mainPlot", isDischargePlot ? dischargePlot : stagePlot);
     plotEditor.addEditablePlot("shiftPlot", shiftsPlot);
 
-    plotEditor.getEditablePlot("mainPlot").setYAxisLabel(
-        isDischargePlot
-            ? "%s [m3/s]".formatted(T.text("discharge"))
-            : "%s [m]".formatted(T.text("stage")));
+    plotEditor
+        .getEditablePlot("mainPlot")
+        .setYAxisLabel(
+            isDischargePlot
+                ? "%s [m3/s]".formatted(T.text("discharge"))
+                : "%s [m]".formatted(T.text("stage")));
 
     for (int k = 0; k < shiftBars.size(); k++) {
-      EditablePlotItem epi = plotEditor.addEditablePlotItem("shift_bar_" + k,
-          shiftBars.get(k).getLabel(),
-          shiftBars.get(k));
+      EditablePlotItem epi =
+          plotEditor.addEditablePlotItem(
+              "shift_bar_" + k, shiftBars.get(k).getLabel(), shiftBars.get(k));
       epi.setShowLegend(false);
     }
     for (int k = 0; k < shiftLines.size(); k++) {
-      EditablePlotItem epi = plotEditor.addEditablePlotItem("shift_line_" + k,
-          shiftLines.get(k).getLabel(),
-          shiftLines.get(k));
+      EditablePlotItem epi =
+          plotEditor.addEditablePlotItem(
+              "shift_line_" + k, shiftLines.get(k).getLabel(), shiftLines.get(k));
       epi.setShowLegend(false);
     }
     for (int k = 0; k < shiftBands.size(); k++) {
-      EditablePlotItem epi = plotEditor.addEditablePlotItem("shift_band_" + k,
-          shiftBands.get(k).getLabel(),
-          shiftBands.get(k));
+      EditablePlotItem epi =
+          plotEditor.addEditablePlotItem(
+              "shift_band_" + k, shiftBands.get(k).getLabel(), shiftBands.get(k));
       epi.setShowLegend(true);
     }
     for (int k = 0; k < ht.size(); k++) {
       EditablePlotItem gaugingsEpi = new EditablePlotItem(ht.get(k));
       gaugingsEpi.addSibling(Qt.get(k));
       gaugingsEpi.setShowLegend(false);
-      EditablePlotItem epi = plotEditor.addEditablePlotItem("gaugings" + k,
-          ht.get(k).getLabel(),
-          gaugingsEpi);
+      EditablePlotItem epi =
+          plotEditor.addEditablePlotItem("gaugings" + k, ht.get(k).getLabel(), gaugingsEpi);
       epi.setShowLegend(false);
     }
     plotEditor.updateEditor();
     stackedPlot.updatePlots();
-
   }
 }

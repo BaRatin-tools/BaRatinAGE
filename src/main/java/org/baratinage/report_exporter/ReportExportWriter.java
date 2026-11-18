@@ -7,13 +7,11 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
-
 import org.baratinage.AppSetup;
 import org.baratinage.ui.plot.PlotExporter;
 import org.baratinage.utils.ConsoleLogger;
 import org.baratinage.utils.fs.DirUtils;
 import org.baratinage.utils.fs.WriteFile;
-
 import org.commonmark.Extension;
 import org.commonmark.ext.gfm.tables.TablesExtension;
 import org.commonmark.node.Node;
@@ -22,17 +20,14 @@ import org.commonmark.renderer.html.HtmlRenderer;
 
 public class ReportExportWriter {
 
-  static public final Path REPORT_TEMP_DIR = Path.of(AppSetup.PATH_APP_TEMP_DIR, "reports");
-  static public final Path ASSETS_DIR = Path.of("assets");
-  static final private Path mdCSSPath = Path.of(AppSetup.PATH_RESSOURCES_DIR, "md.css");
+  public static final Path REPORT_TEMP_DIR = Path.of(AppSetup.PATH_APP_TEMP_DIR, "reports");
+  public static final Path ASSETS_DIR = Path.of("assets");
+  private static final Path mdCSSPath = Path.of(AppSetup.PATH_RESSOURCES_DIR, "md.css");
 
-  static final private List<Extension> extensions = List.of(TablesExtension.create());
-  static final private Parser parser = Parser.builder()
-      .extensions(extensions)
-      .build();
-  static final private HtmlRenderer renderer = HtmlRenderer.builder()
-      .extensions(extensions)
-      .build();
+  private static final List<Extension> extensions = List.of(TablesExtension.create());
+  private static final Parser parser = Parser.builder().extensions(extensions).build();
+  private static final HtmlRenderer renderer =
+      HtmlRenderer.builder().extensions(extensions).build();
 
   // private String md;
   private String id;
@@ -58,15 +53,9 @@ public class ReportExportWriter {
     Path assetPath = targetDir.resolve(ASSETS_DIR);
     DirUtils.createDir(assetPath.toString());
     for (ReportExporterPlot img : images) {
-      PlotExporter.saveToSvg(img.svg,
-          assetPath
-              .resolve("%s.svg".formatted(img.id))
-              .toString());
-      PlotExporter.saveToPng(img.png, assetPath
-          .resolve("%s.png".formatted(img.id))
-          .toString());
+      PlotExporter.saveToSvg(img.svg, assetPath.resolve("%s.svg".formatted(img.id)).toString());
+      PlotExporter.saveToPng(img.png, assetPath.resolve("%s.png".formatted(img.id)).toString());
     }
-
   }
 
   public void writeImages() {
@@ -120,7 +109,8 @@ public class ReportExportWriter {
   }
 
   private static String wrapHTML(String html, String name) {
-    String template = """
+    String template =
+        """
         <!DOCTYPE html>
         <html lang="en">
         <head>
@@ -141,10 +131,7 @@ public class ReportExportWriter {
 
     writeImages();
 
-    Parser parser = Parser
-        .builder()
-        .extensions(List.of(TablesExtension.create()))
-        .build();
+    Parser parser = Parser.builder().extensions(List.of(TablesExtension.create())).build();
     Node document = parser.parse(getMarkdown());
 
     Path mainPath = getMainPath();
@@ -168,5 +155,4 @@ public class ReportExportWriter {
 
     return file;
   }
-
 }

@@ -3,10 +3,8 @@ package org.baratinage.ui.baratin.limnigraph;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
-
 import javax.swing.JLabel;
 import javax.swing.event.ChangeListener;
-
 import org.baratinage.AppSetup;
 import org.baratinage.translation.T;
 import org.baratinage.ui.commons.MsgPanel;
@@ -36,9 +34,7 @@ public class LimnigraphImporter extends DataImporter {
     super();
 
     dataFileReader.setFilters(
-        new CommonDialog.CustomFileFilter(
-            T.text("data_text_file"),
-            "txt", "csv", "dat"));
+        new CommonDialog.CustomFileFilter(T.text("data_text_file"), "txt", "csv", "dat"));
 
     // **************************************************************
     // Column mapping fields
@@ -96,16 +92,16 @@ public class LimnigraphImporter extends DataImporter {
     // **************************************************************
     // whenever a field is modified
 
-    ChangeListener l = (e) -> {
-      TimedActions.debounce(ID, AppSetup.CONFIG.DEBOUNCED_DELAY_MS, this::updateValidityStatus);
-    };
+    ChangeListener l =
+        e -> {
+          TimedActions.debounce(ID, AppSetup.CONFIG.DEBOUNCED_DELAY_MS, this::updateValidityStatus);
+        };
 
     dateTimeColMapper.addChangeListener(l);
     stageColMapper.combobox.addChangeListener(l);
     stageNonSysErrColMapper.combobox.addChangeListener(l);
     stageSysErrColMapper.combobox.addChangeListener(l);
     stageSysIndColMapper.combobox.addChangeListener(l);
-
   }
 
   private static double estimateDoubleMatrixTextFileSizeInKb(int numRows, int numCols) {
@@ -153,16 +149,18 @@ public class LimnigraphImporter extends DataImporter {
     boolean hColOk = stageColMapper.getIndex() >= 0 && hInvalidRows.size() == 0;
 
     Set<Integer> uNonSysInvalidRows = stageNonSysErrColMapper.getInvalidIndices();
-    boolean uNonSysOk = stageNonSysErrColMapper.getIndex() == -1
-        || (stageNonSysErrColMapper.getIndex() >= 0 && uNonSysInvalidRows.size() == 0);
+    boolean uNonSysOk =
+        stageNonSysErrColMapper.getIndex() == -1
+            || (stageNonSysErrColMapper.getIndex() >= 0 && uNonSysInvalidRows.size() == 0);
 
-    boolean uSysErrOk = !(stageSysErrColMapper.getIndex() == -1 && stageSysIndColMapper.getIndex() >= 0);
-    boolean uSysIndOk = !(stageSysIndColMapper.getIndex() == -1 && stageSysErrColMapper.getIndex() >= 0);
+    boolean uSysErrOk =
+        !(stageSysErrColMapper.getIndex() == -1 && stageSysIndColMapper.getIndex() >= 0);
+    boolean uSysIndOk =
+        !(stageSysIndColMapper.getIndex() == -1 && stageSysErrColMapper.getIndex() >= 0);
     Set<Integer> uSysErrInvalidRows = stageSysErrColMapper.getInvalidIndices();
     Set<Integer> uSysIndInvalidRows = stageSysIndColMapper.getInvalidIndices();
-    boolean uSysOk = uSysErrOk && uSysIndOk
-        && uSysErrInvalidRows.size() == 0
-        && uSysIndInvalidRows.size() == 0;
+    boolean uSysOk =
+        uSysErrOk && uSysIndOk && uSysErrInvalidRows.size() == 0 && uSysIndInvalidRows.size() == 0;
 
     dateTimeColMapper.setValidityView(tColOk);
     stageColMapper.combobox.setValidityView(hColOk);
@@ -172,39 +170,41 @@ public class LimnigraphImporter extends DataImporter {
 
     Set<Integer> lastSkippedIndices = dataFileReader.getLastSkippedIndices();
     if (lastSkippedIndices.size() > 0) {
-      errorPanel.addChild(MsgPanel.buildMsgPanel(
-          T.text("msg_incomplete_rows_skipped_during_import",
-              lastSkippedIndices.size(),
-              Misc.createIntegerStringList(
-                  lastSkippedIndices.stream().map(i -> i + 1).toList(),
-                  5)),
-          MsgPanel.TYPE.ERROR));
+      errorPanel.addChild(
+          MsgPanel.buildMsgPanel(
+              T.text(
+                  "msg_incomplete_rows_skipped_during_import",
+                  lastSkippedIndices.size(),
+                  Misc.createIntegerStringList(
+                      lastSkippedIndices.stream().map(i -> i + 1).toList(), 5)),
+              MsgPanel.TYPE.ERROR));
     }
     if (!tColOk) {
-      errorPanel.addChild(MsgPanel.buildMsgPanel(
-          T.text("date_time"),
-          buildErrorMessage(tInvalidRows), MsgPanel.TYPE.ERROR));
+      errorPanel.addChild(
+          MsgPanel.buildMsgPanel(
+              T.text("date_time"), buildErrorMessage(tInvalidRows), MsgPanel.TYPE.ERROR));
     }
     if (!hColOk) {
-      errorPanel.addChild(MsgPanel.buildMsgPanel(
-          T.text("stage"),
-          buildErrorMessage(hInvalidRows), MsgPanel.TYPE.ERROR));
+      errorPanel.addChild(
+          MsgPanel.buildMsgPanel(
+              T.text("stage"), buildErrorMessage(hInvalidRows), MsgPanel.TYPE.ERROR));
     }
     if (!uNonSysOk) {
-      errorPanel.addChild(MsgPanel.buildMsgPanel(
-          T.text("stage_non_sys_error_uncertainty"),
-          buildErrorMessage(uNonSysInvalidRows), MsgPanel.TYPE.ERROR));
+      errorPanel.addChild(
+          MsgPanel.buildMsgPanel(
+              T.text("stage_non_sys_error_uncertainty"),
+              buildErrorMessage(uNonSysInvalidRows),
+              MsgPanel.TYPE.ERROR));
     }
     if (!uSysOk) {
-      errorPanel.addChild(MsgPanel.buildMsgPanel(
-          T.text("stage_sys_error_uncertainty"),
-          buildErrorMessage(null), MsgPanel.TYPE.ERROR));
+      errorPanel.addChild(
+          MsgPanel.buildMsgPanel(
+              T.text("stage_sys_error_uncertainty"), buildErrorMessage(null), MsgPanel.TYPE.ERROR));
     }
 
     validateButton.setEnabled(tColOk && hColOk && uNonSysOk && uSysOk);
 
     dataPreview.updatePreviewTable();
-
   }
 
   @Override
@@ -243,29 +243,25 @@ public class LimnigraphImporter extends DataImporter {
     }
 
     // check size of resulting error matrices and files
-    int nCol = nonSysStd != null || sysStd != null ? AppSetup.CONFIG.N_SAMPLES_LIMNI_ERRORS.get() + 4
-        : 4;
-    double size = estimateDoubleMatrixTextFileSizeInKb(stage.length, nCol) / 2; // I devide by 2 to estimate the zip
-                                                                                // compression
+    int nCol =
+        nonSysStd != null || sysStd != null ? AppSetup.CONFIG.N_SAMPLES_LIMNI_ERRORS.get() + 4 : 4;
+    double size =
+        estimateDoubleMatrixTextFileSizeInKb(stage.length, nCol)
+            / 2; // I devide by 2 to estimate the zip
+    // compression
     if (size > 25000) {
       String sizeString = Misc.formatKilobitesSize(size);
       ConsoleLogger.warn("Large error matrix file size : " + size + "Kb (" + sizeString + ")");
       String areYouSure = T.text("are_you_sure");
-      String message = String.format("<html>%s<br>%s</html>",
-          areYouSure, T.text("large_file_size_warning", sizeString));
+      String message =
+          String.format(
+              "<html>%s<br>%s</html>", areYouSure, T.text("large_file_size_warning", sizeString));
       if (!CommonDialog.confirmDialog(message, areYouSure)) {
         dataset = null;
         return;
       }
     }
 
-    dataset = new LimnigraphDataset(
-        fileName,
-        dateTime,
-        stage,
-        nonSysStd,
-        sysStd,
-        sysInd);
+    dataset = new LimnigraphDataset(fileName, dateTime, stage, nonSysStd, sysStd, sysInd);
   }
-
 }

@@ -2,7 +2,6 @@ package org.baratinage.report_exporter.item_exporters;
 
 import java.util.ArrayList;
 import java.util.List;
-
 import org.baratinage.report_exporter.IReportExporterItem;
 import org.baratinage.report_exporter.MD;
 import org.baratinage.report_exporter.ReportExporterPlot;
@@ -22,10 +21,9 @@ public class GaugingsREI implements IReportExporterItem {
     String name = gaugings.bamItemNameField.getText();
     String desc = gaugings.bamItemDescriptionField.getText();
 
-    plot = new ReportExporterPlot(
-        "%s_prior_plot".formatted(Misc.sanitizeName(name)),
-        T.text("prior_rating_curve"),
-        pc);
+    plot =
+        new ReportExporterPlot(
+            "%s_prior_plot".formatted(Misc.sanitizeName(name)), T.text("prior_rating_curve"), pc);
 
     List<String> md = new ArrayList<>();
     md.add(MD.h(3, name));

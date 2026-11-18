@@ -9,5 +9,4 @@ public interface IDataTableColumn {
   public String getLabelText(int colIndex, int rowIndex);
 
   public String getSecondaryLabelText(int colIndex, int rowIndex);
-
 }

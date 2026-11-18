@@ -1,7 +1,6 @@
 package org.baratinage.jbam;
 
 import java.util.List;
-
 import org.baratinage.utils.Calc;
 import org.baratinage.utils.ParameterSymbol;
 
@@ -20,10 +19,11 @@ public class ResultColumn {
   public final Parameter parameter; // null: derived parameter or LogPost
   // public final VariableParameter parent; // null: not a variable parameter TODO
 
-  final private static String[] SUMMARY_STATISTICS_NAMES = new String[] {
-      "n", "min", "max", "range", "mean", "mediann", "q10", "q25",
-      "q75", "q90", "std", "var", "cv", "skewness", "kurtosis", "maxpost"
-  };
+  private static final String[] SUMMARY_STATISTICS_NAMES =
+      new String[] {
+        "n", "min", "max", "range", "mean", "mediann", "q10", "q25",
+        "q75", "q90", "std", "var", "cv", "skewness", "kurtosis", "maxpost"
+      };
 
   public static enum KIND {
     LOGPOST,
@@ -31,7 +31,7 @@ public class ResultColumn {
     GAMMA,
     DERIVED,
     SYNTHETIC
-  };
+  }
 
   public ResultColumn(
       KIND kind,
@@ -40,13 +40,7 @@ public class ResultColumn {
       double[] statistics,
       int maxpostIndex,
       Parameter parameter) {
-    this(kind,
-        header,
-        samples,
-        statistics,
-        maxpostIndex,
-        parameter,
-        ParameterSymbol.guess(header));
+    this(kind, header, samples, statistics, maxpostIndex, parameter, ParameterSymbol.guess(header));
   }
 
   public ResultColumn(
@@ -140,8 +134,8 @@ public class ResultColumn {
 
   @Override
   public String toString() {
-    String str = String.format("Parameter results '%s' with %d samples",
-        this.header, this.samples.length);
+    String str =
+        String.format("Parameter results '%s' with %d samples", this.header, this.samples.length);
     if (this.statistics != null) {
       String[] summaryStr = new String[this.statistics.length];
       for (int k = 0; k < this.statistics.length; k++) {

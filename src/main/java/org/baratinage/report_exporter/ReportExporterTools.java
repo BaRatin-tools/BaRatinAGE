@@ -3,13 +3,11 @@ package org.baratinage.report_exporter;
 import java.awt.Component;
 import java.util.ArrayList;
 import java.util.List;
-
 import javax.swing.JLabel;
 import javax.swing.JTable;
 import javax.swing.table.TableCellRenderer;
 import javax.swing.table.TableColumn;
 import javax.swing.table.TableModel;
-
 import org.baratinage.jbam.DistributionType;
 import org.baratinage.translation.T;
 import org.baratinage.ui.commons.ParameterPriorDist;
@@ -18,20 +16,20 @@ import org.baratinage.utils.Misc;
 
 public class ReportExporterTools {
 
-  public static List<String[]> getParPriorDistSimplifiedStringTable(List<ParameterPriorDistSimplified> parameters) {
+  public static List<String[]> getParPriorDistSimplifiedStringTable(
+      List<ParameterPriorDistSimplified> parameters) {
     if (parameters != null) {
       List<String[]> parTable = new ArrayList<>();
-      parTable.add(new String[] {
-          "", T.text("mean_value"), T.text("uncertainty_value")
-      });
+      parTable.add(new String[] {"", T.text("mean_value"), T.text("uncertainty_value")});
       for (ParameterPriorDistSimplified par : parameters) {
         Double mean = par.getMeanValue();
         Double uncertainty = par.getUncertaintyValue();
-        parTable.add(new String[] {
-            par.getNameLabel().replace("<html>", "").replace("</html>", ""),
-            mean == null ? "" : Misc.formatNumber(mean, 4, false, 0.001, 10000),
-            uncertainty == null ? "" : Misc.formatNumber(uncertainty, 4, false, 0.001, 10000),
-        });
+        parTable.add(
+            new String[] {
+              par.getNameLabel().replace("<html>", "").replace("</html>", ""),
+              mean == null ? "" : Misc.formatNumber(mean, 4, false, 0.001, 10000),
+              uncertainty == null ? "" : Misc.formatNumber(uncertainty, 4, false, 0.001, 10000),
+            });
       }
       return parTable;
     }
@@ -40,9 +38,7 @@ public class ReportExporterTools {
 
   public static List<String[]> getParPriorDistStringTable(List<ParameterPriorDist> parameters) {
     List<String[]> parTable = new ArrayList<>();
-    parTable.add(new String[] {
-        "", T.text("distribution_parameters"), T.text("initial_guess")
-    });
+    parTable.add(new String[] {"", T.text("distribution_parameters"), T.text("initial_guess")});
     for (ParameterPriorDist par : parameters) {
       DistributionType distType = par.getDistributionType();
       Double initialValue = par.getInitialGuess();
@@ -52,12 +48,14 @@ public class ReportExporterTools {
       for (Double d : distParameters) {
         distParametersStr.add(d == null ? "" : Misc.formatNumber(d, 4, false, 0.001, 10000));
       }
-      String priorDistString = T.text("dist_" + distType.bamName) + "(" + String.join(", ", distParametersStr) + ")";
-      parTable.add(new String[] {
-          par.getParameter().name == "k" ? "&kappa;" : par.getParameter().name,
-          priorDistString,
-          initialValue == null ? "" : Misc.formatNumber(initialValue, 4, false, 0.001, 10000)
-      });
+      String priorDistString =
+          T.text("dist_" + distType.bamName) + "(" + String.join(", ", distParametersStr) + ")";
+      parTable.add(
+          new String[] {
+            par.getParameter().name == "k" ? "&kappa;" : par.getParameter().name,
+            priorDistString,
+            initialValue == null ? "" : Misc.formatNumber(initialValue, 4, false, 0.001, 10000)
+          });
     }
     return parTable;
   }
@@ -95,5 +93,4 @@ public class ReportExporterTools {
     }
     return rows;
   }
-
 }

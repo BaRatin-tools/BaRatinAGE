@@ -2,7 +2,6 @@ package org.baratinage.ui.baratin.rating_shifts_happens;
 
 import javax.swing.ImageIcon;
 import javax.swing.JLabel;
-
 import org.baratinage.translation.T;
 import org.baratinage.ui.baratin.rating_shifts_happens.gaugings.ShiftDetectionOverall;
 import org.baratinage.ui.baratin.rating_shifts_happens.gaugings.ShiftDetectionResults;
@@ -45,23 +44,25 @@ public class RatingShiftsHappensResults extends SimpleFlowPanel {
       updateResults();
     });
 
-    T.t(this, () -> {
-      if (mainResTab != null) {
-        mainResTab.setText(T.text("periods_and_shifts"));
-      }
-      if (tableResTab != null) {
-        tableResTab.setText(T.text("parameter_summary_table"));
-      }
-      if (gaugingsTab != null) {
-        gaugingsTab.setText(T.text("gaugings"));
-      }
-      if (detailsTab != null) {
-        detailsTab.setText(T.text("intermediate_results"));
-      }
-      if (colorPaletteLabel != null) {
-        colorPaletteLabel.setText(T.text("color_palette"));
-      }
-    });
+    T.t(
+        this,
+        () -> {
+          if (mainResTab != null) {
+            mainResTab.setText(T.text("periods_and_shifts"));
+          }
+          if (tableResTab != null) {
+            tableResTab.setText(T.text("parameter_summary_table"));
+          }
+          if (gaugingsTab != null) {
+            gaugingsTab.setText(T.text("gaugings"));
+          }
+          if (detailsTab != null) {
+            detailsTab.setText(T.text("intermediate_results"));
+          }
+          if (colorPaletteLabel != null) {
+            colorPaletteLabel.setText(T.text("color_palette"));
+          }
+        });
   }
 
   public void updateResults() {
@@ -72,14 +73,11 @@ public class RatingShiftsHappensResults extends SimpleFlowPanel {
     ColorPalette palette = ColorPalette.getPaletteFromString(colorPaletteStr);
     results.setPalette(palette);
     results.updateResults();
-
   }
 
   public void setGaugingsBasedDetectionResults(ShiftDetectionOverall shiftDetectionOverall) {
     TabContainer tabContainer = new TabContainer();
-    results = new ShiftDetectionResults(
-        shiftDetectionOverall.getRootRatingShiftDetection(),
-        false);
+    results = new ShiftDetectionResults(shiftDetectionOverall.getRootRatingShiftDetection(), false);
 
     // Q=f(t) or h=f(t) + shifts
     mainResTab = new TitledPanel(results.mainPlot);
@@ -144,5 +142,4 @@ public class RatingShiftsHappensResults extends SimpleFlowPanel {
       colorPaletteSelector.setSelectedItem(colorPaletteIndex, true);
     }
   }
-
 }

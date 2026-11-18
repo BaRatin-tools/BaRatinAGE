@@ -4,12 +4,10 @@ import java.text.ParseException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-
-import javax.swing.JFormattedTextField.AbstractFormatter;
 import javax.swing.JButton;
+import javax.swing.JFormattedTextField.AbstractFormatter;
 import javax.swing.JLabel;
 import javax.swing.text.DefaultFormatterFactory;
-
 import org.baratinage.AppSetup;
 import org.baratinage.translation.T;
 import org.baratinage.ui.commons.MsgPanel;
@@ -64,58 +62,64 @@ public class GaugingEditor extends SimpleFlowPanel {
     deleteGaugingsButton.setEnabled(false);
 
     dateTimeField = new SimpleDateTimeField();
-    stageField = new SimpleNumberField() {
-      @Override
-      public boolean isValueValid() {
-        return true;
-      }
-    };
-    stageUncertaintyField = new SimpleNumberField() {
-      @Override
-      public boolean isValueValid() {
-        return true;
-      }
-    };
-    dischargeField = new SimpleNumberField() {
-      @Override
-      public boolean isValueValid() {
-        return true;
-      }
-    };
-    dischargeUncertaintyField = new SimpleNumberField() {
-      @Override
-      public boolean isValueValid() {
-        return true;
-      }
-    };
+    stageField =
+        new SimpleNumberField() {
+          @Override
+          public boolean isValueValid() {
+            return true;
+          }
+        };
+    stageUncertaintyField =
+        new SimpleNumberField() {
+          @Override
+          public boolean isValueValid() {
+            return true;
+          }
+        };
+    dischargeField =
+        new SimpleNumberField() {
+          @Override
+          public boolean isValueValid() {
+            return true;
+          }
+        };
+    dischargeUncertaintyField =
+        new SimpleNumberField() {
+          @Override
+          public boolean isValueValid() {
+            return true;
+          }
+        };
     stateField = new SimpleCheckbox();
 
-    DefaultFormatterFactory emptyValueFormatterFactory = new DefaultFormatterFactory(new AbstractFormatter() {
-      @Override
-      public Object stringToValue(String text) throws ParseException {
-        if ("-".equals(text) || text == null || text.trim().isEmpty()) {
-          return null;
-        }
-        return text;
-      }
+    DefaultFormatterFactory emptyValueFormatterFactory =
+        new DefaultFormatterFactory(
+            new AbstractFormatter() {
+              @Override
+              public Object stringToValue(String text) throws ParseException {
+                if ("-".equals(text) || text == null || text.trim().isEmpty()) {
+                  return null;
+                }
+                return text;
+              }
 
-      @Override
-      public String valueToString(Object value) throws ParseException {
-        return (value == null) ? "-" : value.toString();
-      }
-    });
+              @Override
+              public String valueToString(Object value) throws ParseException {
+                return (value == null) ? "-" : value.toString();
+              }
+            });
 
     stageField.setFormatterFactory(emptyValueFormatterFactory);
     stageUncertaintyField.setFormatterFactory(emptyValueFormatterFactory);
     dischargeField.setFormatterFactory(emptyValueFormatterFactory);
     dischargeUncertaintyField.setFormatterFactory(emptyValueFormatterFactory);
 
-    dateTimeField.addChangeListener((e) -> handleFieldChange());
-    stageField.addChangeListener((e) -> handleFieldChange());
-    stageUncertaintyField.addChangeListener((e) -> handleFieldChange());
-    dischargeField.addChangeListener((e) -> handleFieldChange());
-    dischargeUncertaintyField.addChangeListener((e) -> handleFieldChange());
-    stateField.addItemListener((e) -> handleFieldChange());
+    dateTimeField.addChangeListener(e -> handleFieldChange());
+    stageField.addChangeListener(e -> handleFieldChange());
+    stageUncertaintyField.addChangeListener(e -> handleFieldChange());
+    dischargeField.addChangeListener(e -> handleFieldChange());
+    dischargeUncertaintyField.addChangeListener(e -> handleFieldChange());
+    stateField.addItemListener(e -> handleFieldChange());
 
     T.t(this, newGaugingButton, false, "new_gauging");
     T.t(this, deleteGaugingsButton, false, "delete_gaugings");
@@ -126,7 +130,11 @@ public class GaugingEditor extends SimpleFlowPanel {
     T.t(this, stateField, false, "active_gauging");
 
     T.t(this, dischargeUncertaintyLabel, false, "discharge_uncertainty_percent");
-    T.t(this, multiSelectionWarningMsg.message, false, "changes_will_affect_all_selected_gaugings_warning");
+    T.t(
+        this,
+        multiSelectionWarningMsg.message,
+        false,
+        "changes_will_affect_all_selected_gaugings_warning");
   }
 
   private void handleFieldChange() {
@@ -238,13 +246,8 @@ public class GaugingEditor extends SimpleFlowPanel {
     }
   }
 
-  private static GaugingData updateGauging(GaugingData g,
-      LocalDateTime ldt,
-      Double h,
-      Double uh,
-      Double Q,
-      Double uQ,
-      Boolean active) {
+  private static GaugingData updateGauging(
+      GaugingData g, LocalDateTime ldt, Double h, Double uh, Double Q, Double uQ, Boolean active) {
     if (ldt != null) {
       g.dataTime = ldt;
     }
@@ -320,5 +323,4 @@ public class GaugingEditor extends SimpleFlowPanel {
       }
     }
   }
-
 }

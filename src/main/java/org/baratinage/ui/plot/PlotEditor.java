@@ -5,11 +5,9 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-
 import javax.swing.Icon;
 import javax.swing.JButton;
 import javax.swing.JScrollPane;
-
 import org.baratinage.translation.T;
 import org.baratinage.ui.component.SimpleDialog;
 import org.baratinage.ui.component.SimpleList;
@@ -58,7 +56,7 @@ public class PlotEditor extends SimpleFlowPanel {
     });
 
     resetPlotButton = new JButton();
-    resetPlotButton.addActionListener((e) -> {
+    resetPlotButton.addActionListener(e -> {
       if (defaultPlotConfig != null) {
         fromJSON(defaultPlotConfig);
       }
@@ -157,7 +155,8 @@ public class PlotEditor extends SimpleFlowPanel {
     return editablePlots.containsKey(id) ? editablePlots.get(id) : null;
   }
 
-  public EditablePlotItem addEditablePlotItem(String id, String title, EditablePlotItem editablePlotItem) {
+  public EditablePlotItem addEditablePlotItem(
+      String id, String title, EditablePlotItem editablePlotItem) {
     editablePlotItem.addChangeListener(l -> {
       for (EditablePlot ep : editablePlots.values()) {
         ep.plot.update();
@@ -235,21 +234,20 @@ public class PlotEditor extends SimpleFlowPanel {
       String btnLbl = T.text("plot_axis_and_legend");
       String plotName = ep.getPlotName();
       openPlotEditorBtn.setText(
-          editablePlots.size() > 1 ? "%s (%s)".formatted(btnLbl, plotName == null ? k : plotName) : btnLbl);
+          editablePlots.size() > 1
+              ? "%s (%s)".formatted(btnLbl, plotName == null ? k : plotName)
+              : btnLbl);
       openPlotEditorBtn.addActionListener(l -> {
-        SimpleDialog d = SimpleDialog.buildInfoDialog(
-            this,
-            T.text("plot_axis_and_legend"),
-            new JScrollPane(ep.getEditionPanel()));
+        SimpleDialog d =
+            SimpleDialog.buildInfoDialog(
+                this, T.text("plot_axis_and_legend"), new JScrollPane(ep.getEditionPanel()));
         d.setSize(400, 700);
         d.openDialog();
       });
       plotPanel.addChild(openPlotEditorBtn, false);
 
       globalEditionPanel.addChild(plotPanel, false);
-
     }
-
   }
 
   public JSONObject toJSON() {
@@ -335,6 +333,5 @@ public class PlotEditor extends SimpleFlowPanel {
     }
 
     updateEditor();
-
   }
 }

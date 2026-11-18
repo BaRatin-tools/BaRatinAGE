@@ -2,7 +2,6 @@ package org.baratinage.report_exporter.item_exporters;
 
 import java.util.ArrayList;
 import java.util.List;
-
 import org.baratinage.report_exporter.IReportExporterItem;
 import org.baratinage.report_exporter.MD;
 import org.baratinage.report_exporter.ReportExporterPlot;
@@ -30,19 +29,20 @@ public class RatingCurveComparatorREI implements IReportExporterItem {
 
     // bamItem.ratingCurveParent.getBa
     BamItem rcOne = bamItem.rcOne.getCurrentBamItem();
-    md.add("**%s** : _%s_\n".formatted(
-        T.text("rc_n", 1),
-        rcOne == null ? "" : rcOne.bamItemNameField.getText()));
+    md.add(
+        "**%s** : _%s_\n"
+            .formatted(T.text("rc_n", 1), rcOne == null ? "" : rcOne.bamItemNameField.getText()));
 
     BamItem rcTwo = bamItem.rcTwo.getCurrentBamItem();
-    md.add("**%s** : _%s_\n".formatted(
-        T.text("rc_n", 2),
-        rcTwo == null ? "" : rcTwo.bamItemNameField.getText()));
+    md.add(
+        "**%s** : _%s_\n"
+            .formatted(T.text("rc_n", 2), rcTwo == null ? "" : rcTwo.bamItemNameField.getText()));
 
-    plot = new ReportExporterPlot(
-        "%s_rc_compare_plot".formatted(Misc.sanitizeName(name)),
-        T.text("comparing_rating_curves"),
-        bamItem.plotContainer);
+    plot =
+        new ReportExporterPlot(
+            "%s_rc_compare_plot".formatted(Misc.sanitizeName(name)),
+            T.text("comparing_rating_curves"),
+            bamItem.plotContainer);
 
     md.add(plot.getMarkdownPNG("assets"));
 
@@ -62,5 +62,4 @@ public class RatingCurveComparatorREI implements IReportExporterItem {
     }
     return plots;
   }
-
 }

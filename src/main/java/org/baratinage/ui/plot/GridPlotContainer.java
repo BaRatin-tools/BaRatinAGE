@@ -11,10 +11,8 @@ import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.List;
-
 import javax.swing.JPanel;
 import javax.swing.JToolBar;
-
 import org.baratinage.ui.container.SimpleFlowPanel;
 import org.baratinage.ui.plot.PlotExporter.IExportablePlot;
 import org.jfree.chart.ChartPanel;
@@ -77,7 +75,6 @@ public class GridPlotContainer extends SimpleFlowPanel implements IExportablePlo
 
     addChild(topPanel, false);
     addChild(gridPlotPanel, true);
-
   }
 
   public void addPlot(IPlot plot) {
@@ -105,7 +102,6 @@ public class GridPlotContainer extends SimpleFlowPanel implements IExportablePlo
     gridPlotPanel.add(panel);
     gridPlotPanel.revalidate();
     gridPlotPanel.repaint();
-
   }
 
   private class GridPlotLayout implements LayoutManager {
@@ -129,9 +125,7 @@ public class GridPlotContainer extends SimpleFlowPanel implements IExportablePlo
 
     @Override
     public Dimension preferredLayoutSize(Container parent) {
-      return new Dimension(
-          cols * minCellSize.width,
-          rows * minCellSize.height);
+      return new Dimension(cols * minCellSize.width, rows * minCellSize.height);
     }
 
     @Override
@@ -140,12 +134,10 @@ public class GridPlotContainer extends SimpleFlowPanel implements IExportablePlo
     }
 
     @Override
-    public void addLayoutComponent(String name, Component comp) {
-    }
+    public void addLayoutComponent(String name, Component comp) {}
 
     @Override
-    public void removeLayoutComponent(Component comp) {
-    }
+    public void removeLayoutComponent(Component comp) {}
   }
 
   private Dimension computeCellSize(Dimension available) {
@@ -240,15 +232,7 @@ public class GridPlotContainer extends SimpleFlowPanel implements IExportablePlo
           try {
             gChild.translate(c * cell.width, r * cell.height);
 
-            chart.draw(
-                gChild,
-                new Rectangle2D.Double(
-                    0,
-                    0,
-                    cell.width,
-                    cell.height),
-                null,
-                null);
+            chart.draw(gChild, new Rectangle2D.Double(0, 0, cell.width, cell.height), null, null);
           } finally {
             gChild.dispose();
           }
@@ -287,9 +271,7 @@ public class GridPlotContainer extends SimpleFlowPanel implements IExportablePlo
         Graphics2D gChild = (Graphics2D) g2.create();
         try {
           gChild.translate(c * cell.width, r * cell.height);
-          chart.draw(
-              gChild,
-              new Rectangle(0, 0, cell.width, cell.height));
+          chart.draw(gChild, new Rectangle(0, 0, cell.width, cell.height));
         } finally {
           gChild.dispose();
         }

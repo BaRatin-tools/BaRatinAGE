@@ -21,10 +21,8 @@ public class NumberExpr extends Expr {
 
   @Override
   public String toLatex(int parentPrecedence) {
-    if (Double.isNaN(value))
-      return "NaN";
-    if (Double.isInfinite(value))
-      return value > 0 ? "\\infty" : "-\\infty";
+    if (Double.isNaN(value)) return "NaN";
+    if (Double.isInfinite(value)) return value > 0 ? "\\infty" : "-\\infty";
 
     BigDecimal bd = BigDecimal.valueOf(value).stripTrailingZeros();
 

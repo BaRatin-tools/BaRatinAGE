@@ -1,13 +1,11 @@
 package org.baratinage.ui.component;
 
 import java.awt.Dimension;
-
 import javax.swing.JButton;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.UIManager;
-
 import org.baratinage.AppSetup;
 import org.baratinage.translation.T;
 import org.baratinage.ui.bam.BamProject;
@@ -17,8 +15,11 @@ import org.baratinage.ui.container.SimpleFlowPanel;
 public class ConfirmSaveDialog extends JDialog {
 
   public enum Result {
-    SAVE, SAVE_AS, DO_NO_SAVE, CANCEL
-  };
+    SAVE,
+    SAVE_AS,
+    DO_NO_SAVE,
+    CANCEL
+  }
 
   private Result result = Result.CANCEL;
 
@@ -53,7 +54,10 @@ public class ConfirmSaveDialog extends JDialog {
 
     saveBtn.addActionListener(l -> {
       result = Result.SAVE;
-      BamProjectSaver.saveProject(progressFrame, currentProject, false,
+      BamProjectSaver.saveProject(
+          progressFrame,
+          currentProject,
+          false,
           () -> {
             dispose();
           },
@@ -61,7 +65,10 @@ public class ConfirmSaveDialog extends JDialog {
     });
     saveAsBtn.addActionListener(l -> {
       result = Result.SAVE_AS;
-      BamProjectSaver.saveProject(progressFrame, currentProject, true,
+      BamProjectSaver.saveProject(
+          progressFrame,
+          currentProject,
+          true,
           () -> {
             dispose();
           },
@@ -80,7 +87,6 @@ public class ConfirmSaveDialog extends JDialog {
     setContentPane(dialogPanel);
     pack();
     setLocationRelativeTo(AppSetup.MAIN_FRAME);
-
   }
 
   public Result getResult() {

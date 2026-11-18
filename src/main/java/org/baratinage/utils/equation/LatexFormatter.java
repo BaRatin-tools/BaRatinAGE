@@ -47,9 +47,7 @@ public class LatexFormatter {
     return sb.toString();
   }
 
-  private List<LatexLine> formatExprLines(Expr expr,
-      String alignPrefix,
-      boolean allowBreak) {
+  private List<LatexLine> formatExprLines(Expr expr, String alignPrefix, boolean allowBreak) {
 
     String inline = expr.toLatex(0);
     if (inline.length() <= maxWidth || !allowBreak) {
@@ -57,8 +55,7 @@ public class LatexFormatter {
     }
 
     // Break sums at any depth
-    if (expr instanceof BinaryExpr b &&
-        (b.op.equals("+") || b.op.equals("-"))) {
+    if (expr instanceof BinaryExpr b && (b.op.equals("+") || b.op.equals("-"))) {
 
       List<LatexLine> leftLines = formatExprLines(b.left, alignPrefix, true);
 
@@ -69,9 +66,7 @@ public class LatexFormatter {
 
       // First right line gets operator
       LatexLine firstRight = rightLines.get(0);
-      result.add(new LatexLine(
-          alignPrefix,
-          b.op + " " + firstRight.content));
+      result.add(new LatexLine(alignPrefix, b.op + " " + firstRight.content));
 
       // Remaining right lines
       for (int i = 1; i < rightLines.size(); i++) {
@@ -100,5 +95,4 @@ public class LatexFormatter {
     sb.append("\\end{aligned}");
     return sb.toString();
   }
-
 }

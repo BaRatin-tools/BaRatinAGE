@@ -47,7 +47,8 @@ public class MD {
 
     mdTbl.append("|");
     for (int i = 0; i < nCol; i++) {
-      mdTbl.append(hasHeaders ? tableCell(rows.get(0)[i], widths.get(i)) : " ".repeat(widths.get(i) + 2));
+      mdTbl.append(
+          hasHeaders ? tableCell(rows.get(0)[i], widths.get(i)) : " ".repeat(widths.get(i) + 2));
       mdTbl.append("|");
     }
     mdTbl.append("\n");
@@ -115,5 +116,4 @@ public class MD {
     }
     return mdTbl.toString();
   }
-
 }

@@ -32,5 +32,4 @@ public class StringColumnMapper extends SingleColumnMapper<String> {
   public Set<Integer> getInvalidIndices() {
     return invalidValuesIndices;
   }
-
 }

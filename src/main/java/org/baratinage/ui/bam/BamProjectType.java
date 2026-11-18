@@ -1,12 +1,11 @@
 package org.baratinage.ui.bam;
 
 public enum BamProjectType {
-    BARATIN("baratin");
+  BARATIN("baratin");
 
-    public final String id;
+  public final String id;
 
-    BamProjectType(String id) {
-        this.id = id;
-    }
-
+  BamProjectType(String id) {
+    this.id = id;
+  }
 }

@@ -5,13 +5,10 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
-
 import javax.swing.JFormattedTextField;
 import javax.swing.event.ChangeEvent;
 import javax.swing.event.ChangeListener;
-
 import org.baratinage.ui.container.SimpleFlowPanel;
-
 import raven.datetime.DatePicker;
 import raven.datetime.TimePicker;
 
@@ -39,7 +36,6 @@ public class SimpleDateTimeField extends SimpleFlowPanel {
     timePicker.addTimeSelectionListener(e -> {
       fireChangeListeners();
     });
-
   }
 
   public void clearDateTime() {
@@ -54,7 +50,6 @@ public class SimpleDateTimeField extends SimpleFlowPanel {
     }
     datePicker.setSelectedDate(dateTime.toLocalDate());
     timePicker.setSelectedTime(dateTime.toLocalTime());
-
   }
 
   public LocalDateTime getDateTime() {

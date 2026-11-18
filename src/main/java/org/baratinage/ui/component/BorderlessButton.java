@@ -1,7 +1,6 @@
 package org.baratinage.ui.component;
 
 import java.awt.Cursor;
-
 import javax.swing.JButton;
 
 public class BorderlessButton extends JButton {

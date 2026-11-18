@@ -3,7 +3,6 @@ package org.baratinage.ui.component.data_import;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.util.List;
-
 import javax.swing.BorderFactory;
 import javax.swing.JLabel;
 import javax.swing.JScrollPane;
@@ -11,7 +10,6 @@ import javax.swing.JTable;
 import javax.swing.table.AbstractTableModel;
 import javax.swing.table.TableCellRenderer;
 import javax.swing.table.TableColumn;
-
 import org.baratinage.translation.T;
 import org.baratinage.ui.component.SimpleIntegerField;
 import org.baratinage.ui.container.SimpleFlowPanel;
@@ -41,19 +39,21 @@ public class DataPreview extends SimpleFlowPanel {
     scrollpane.setBorder(BorderFactory.createEmptyBorder());
 
     /** having row numbers */
-    JTable rowTable = new JTable(new AbstractTableModel() {
-      public int getRowCount() {
-        return dataTable.getRowCount();
-      }
+    JTable rowTable =
+        new JTable(
+            new AbstractTableModel() {
+              public int getRowCount() {
+                return dataTable.getRowCount();
+              }
 
-      public int getColumnCount() {
-        return 1;
-      }
+              public int getColumnCount() {
+                return 1;
+              }
 
-      public Object getValueAt(int row, int col) {
-        return row + 1;
-      }
-    });
+              public Object getValueAt(int row, int col) {
+                return row + 1;
+              }
+            });
     rowTable.setPreferredScrollableViewportSize(new Dimension(80, 0));
     rowTable.setRowHeight(dataTable.getRowHeight());
     rowTable.setEnabled(false);
@@ -69,7 +69,7 @@ public class DataPreview extends SimpleFlowPanel {
     T.t(this, nRowPreloadLabel, false, "n_rows_to_preload");
     SimpleIntegerField nRowPreloadField = new SimpleIntegerField(5, Integer.MAX_VALUE, 1);
     nRowPreloadField.setValue(dataTableModel.nDisplay);
-    nRowPreloadField.addChangeListener((e) -> {
+    nRowPreloadField.addChangeListener(e -> {
       dataTableModel.nDisplay = nRowPreloadField.getIntValue();
       updatePreviewTable();
     });

@@ -71,8 +71,7 @@ public class EquationParser {
           if (current.type != TokenType.RPAREN) {
             do {
               args.add(parse());
-              if (current.type == TokenType.COMMA)
-                consume(TokenType.COMMA);
+              if (current.type == TokenType.COMMA) consume(TokenType.COMMA);
             } while (current.type != TokenType.RPAREN);
           }
 
@@ -97,7 +96,5 @@ public class EquationParser {
 
       default -> throw new RuntimeException("Unexpected token: " + tok.type);
     }
-
   }
-
 }

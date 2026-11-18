@@ -2,13 +2,11 @@ package org.baratinage.ui.commons.variable_parameter;
 
 import java.util.ArrayList;
 import java.util.List;
-
 import javax.swing.Icon;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.event.ChangeEvent;
 import javax.swing.event.ChangeListener;
-
 import org.baratinage.AppSetup;
 import org.baratinage.translation.T;
 import org.baratinage.ui.component.CommonDialog;
@@ -19,8 +17,7 @@ import org.baratinage.ui.container.SimpleFlowPanel;
 
 public class PeriodSetsPanel extends SimpleFlowPanel implements PeriodSetsSource {
 
-  private static final Icon periodSetIcon = AppSetup.ICONS
-      .getCustomAppImageIcon("period_set.svg");
+  private static final Icon periodSetIcon = AppSetup.ICONS.getCustomAppImageIcon("period_set.svg");
 
   private final SimpleList<PeriodSet> periodSetList;
   private final SimpleFlowPanel periodSetConfigPanel;
@@ -57,9 +54,11 @@ public class PeriodSetsPanel extends SimpleFlowPanel implements PeriodSetsSource
     addChild(periodSetConfigPanel, true);
 
     T.updateHierarchy(this, periodSetConfigPanel);
-    T.t(this, () -> {
-      addBtn.setText(T.html("add"));
-    });
+    T.t(
+        this,
+        () -> {
+          addBtn.setText(T.html("add"));
+        });
   }
 
   private void updateConfigPanel() {
@@ -143,5 +142,4 @@ public class PeriodSetsPanel extends SimpleFlowPanel implements PeriodSetsSource
   public List<PeriodSet> getPeriodSets() {
     return periodSetList.getAllObjects();
   }
-
 }

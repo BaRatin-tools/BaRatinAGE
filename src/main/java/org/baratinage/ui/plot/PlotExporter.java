@@ -19,14 +19,12 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JMenuItem;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.JToolBar;
-
 import org.baratinage.AppSetup;
 import org.baratinage.translation.T;
 import org.baratinage.ui.component.CommonDialog;
@@ -56,27 +54,27 @@ public class PlotExporter {
 
     JButton btnWindowPlot = new JButton();
     btnWindowPlot.setIcon(AppSetup.ICONS.EXTERNAL);
-    btnWindowPlot.addActionListener((e) -> {
+    btnWindowPlot.addActionListener(e -> {
       windowPlot(plot);
     });
 
     JButton btnSaveAsSvg = new JButton();
     btnSaveAsSvg.setIcon(AppSetup.ICONS.SAVE);
     btnSaveAsSvg.setText("SVG");
-    btnSaveAsSvg.addActionListener((e) -> {
+    btnSaveAsSvg.addActionListener(e -> {
       saveAsSvg(plot);
     });
 
     JButton btnSaveAsPng = new JButton();
     btnSaveAsPng.setIcon(AppSetup.ICONS.SAVE);
     btnSaveAsPng.setText("PNG");
-    btnSaveAsPng.addActionListener((e) -> {
+    btnSaveAsPng.addActionListener(e -> {
       saveAsPng(plot);
     });
 
     JButton btnCopyToClipboard = new JButton();
     btnCopyToClipboard.setIcon(AppSetup.ICONS.COPY);
-    btnCopyToClipboard.addActionListener((e) -> {
+    btnCopyToClipboard.addActionListener(e -> {
       copyToClipboard(plot.getBufferedImage());
     });
 
@@ -86,14 +84,16 @@ public class PlotExporter {
     toolbar.add(btnSaveAsPng);
     toolbar.add(btnCopyToClipboard);
 
-    T.t(plot, () -> {
-      btnWindowPlot.setToolTipText(T.text("window_plot"));
-      btnSaveAsSvg.setText("SVG");
-      btnSaveAsSvg.setToolTipText(T.text("to_svg"));
-      btnSaveAsPng.setText("PNG");
-      btnSaveAsPng.setToolTipText(T.text("to_png"));
-      btnCopyToClipboard.setToolTipText(T.text("to_clipboard"));
-    });
+    T.t(
+        plot,
+        () -> {
+          btnWindowPlot.setToolTipText(T.text("window_plot"));
+          btnSaveAsSvg.setText("SVG");
+          btnSaveAsSvg.setToolTipText(T.text("to_svg"));
+          btnSaveAsPng.setText("PNG");
+          btnSaveAsPng.setToolTipText(T.text("to_png"));
+          btnCopyToClipboard.setToolTipText(T.text("to_clipboard"));
+        });
 
     return toolbar;
   }
@@ -103,48 +103,46 @@ public class PlotExporter {
     JPopupMenu popupMenu = new JPopupMenu();
     JMenuItem menuWindowPlot = new JMenuItem();
     menuWindowPlot.setIcon(AppSetup.ICONS.EXTERNAL);
-    menuWindowPlot.addActionListener((e) -> {
+    menuWindowPlot.addActionListener(e -> {
       windowPlot(plot);
     });
     popupMenu.add(menuWindowPlot);
 
     JMenuItem menuSaveSvg = new JMenuItem();
     menuSaveSvg.setIcon(AppSetup.ICONS.SAVE);
-    menuSaveSvg.addActionListener((e) -> {
+    menuSaveSvg.addActionListener(e -> {
       saveAsSvg(plot);
     });
     popupMenu.add(menuSaveSvg);
 
     JMenuItem menuSavePng = new JMenuItem();
     menuSavePng.setIcon(AppSetup.ICONS.SAVE);
-    menuSavePng.addActionListener((e) -> {
+    menuSavePng.addActionListener(e -> {
       saveAsPng(plot);
     });
     popupMenu.add(menuSavePng);
 
     JMenuItem menuCopyClipboard = new JMenuItem();
     menuCopyClipboard.setIcon(AppSetup.ICONS.COPY);
-    menuCopyClipboard.addActionListener((e) -> {
+    menuCopyClipboard.addActionListener(e -> {
       copyToClipboard(plot.getBufferedImage());
     });
     popupMenu.add(menuCopyClipboard);
 
-    T.t(plot, () -> {
-      menuWindowPlot.setText(T.text("window_plot"));
-      menuSaveSvg.setText(T.text("to_svg"));
-      menuSavePng.setText(T.text("to_png"));
-      menuCopyClipboard.setText(T.text("to_clipboard"));
-    });
+    T.t(
+        plot,
+        () -> {
+          menuWindowPlot.setText(T.text("window_plot"));
+          menuSaveSvg.setText(T.text("to_svg"));
+          menuSavePng.setText(T.text("to_png"));
+          menuCopyClipboard.setText(T.text("to_clipboard"));
+        });
 
     return popupMenu;
   }
 
   public static BufferedImage buildImgFromChart(
-      JFreeChart chart,
-      int width,
-      int height,
-      int widthScaleFactor,
-      int heightScaleFactor) {
+      JFreeChart chart, int width, int height, int widthScaleFactor, int heightScaleFactor) {
     double desiredWidth = width * widthScaleFactor;
     double desiredHeight = height * heightScaleFactor;
     double defaultWidth = width;
@@ -158,20 +156,18 @@ public class PlotExporter {
     double scaleX = desiredWidth / defaultWidth;
     double scaleY = desiredHeight / defaultHeight;
 
-    BufferedImage image = new BufferedImage((int) desiredWidth,
-        (int) desiredHeight, BufferedImage.TYPE_INT_RGB);
+    BufferedImage image =
+        new BufferedImage((int) desiredWidth, (int) desiredHeight, BufferedImage.TYPE_INT_RGB);
     Graphics2D g2 = image.createGraphics();
 
     if (scale) {
       AffineTransform saved = g2.getTransform();
       g2.transform(AffineTransform.getScaleInstance(scaleX, scaleY));
-      chart.draw(g2, new Rectangle2D.Double(0, 0, defaultWidth,
-          defaultHeight), null, null);
+      chart.draw(g2, new Rectangle2D.Double(0, 0, defaultWidth, defaultHeight), null, null);
       g2.setTransform(saved);
       g2.dispose();
     } else {
-      chart.draw(g2, new Rectangle2D.Double(0, 0, defaultWidth,
-          defaultHeight), null, null);
+      chart.draw(g2, new Rectangle2D.Double(0, 0, defaultWidth, defaultHeight), null, null);
     }
 
     return image;
@@ -183,12 +179,13 @@ public class PlotExporter {
     JFrame f = new JFrame();
     f.add(ep.getPanel());
 
-    f.addWindowListener(new WindowAdapter() {
-      @Override
-      public void windowClosing(WindowEvent e) {
-        T.clear(f);
-      }
-    });
+    f.addWindowListener(
+        new WindowAdapter() {
+          @Override
+          public void windowClosing(WindowEvent e) {
+            T.clear(f);
+          }
+        });
 
     f.setPreferredSize(new Dimension(1000, 500));
     f.setIconImage(AppSetup.MAIN_FRAME.getIconImage());
@@ -199,10 +196,9 @@ public class PlotExporter {
 
   private static void saveAsSvg(IExportablePlot plot) {
     String svgString = plot.getSvgString();
-    File f = CommonDialog.saveFileDialog(
-        "",
-        T.text("to_png"),
-        new CommonDialog.CustomFileFilter(T.text("svg_format"), "svg"));
+    File f =
+        CommonDialog.saveFileDialog(
+            "", T.text("to_png"), new CommonDialog.CustomFileFilter(T.text("svg_format"), "svg"));
     if (f == null) {
       ConsoleLogger.error("cannot save to SVG, selected file is null.");
       return;
@@ -212,10 +208,9 @@ public class PlotExporter {
 
   private static void saveAsPng(IExportablePlot plot) {
     BufferedImage img = plot.getBufferedImage();
-    File f = CommonDialog.saveFileDialog(
-        "",
-        T.text("to_png"),
-        new CommonDialog.CustomFileFilter(T.text("png_format"), "png"));
+    File f =
+        CommonDialog.saveFileDialog(
+            "", T.text("to_png"), new CommonDialog.CustomFileFilter(T.text("png_format"), "png"));
 
     if (f == null) {
       ConsoleLogger.error("cannot save to PNG, selected file is null.");
@@ -260,7 +255,7 @@ public class PlotExporter {
 
     @Override
     public DataFlavor[] getTransferDataFlavors() {
-      return new DataFlavor[] { DataFlavor.imageFlavor };
+      return new DataFlavor[] {DataFlavor.imageFlavor};
     }
 
     @Override
@@ -276,7 +271,5 @@ public class PlotExporter {
         throw new UnsupportedFlavorException(flavor);
       }
     }
-
   }
-
 }

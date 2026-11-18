@@ -2,7 +2,6 @@ package org.baratinage.report_exporter.item_exporters;
 
 import java.util.ArrayList;
 import java.util.List;
-
 import org.baratinage.report_exporter.IReportExporterItem;
 import org.baratinage.report_exporter.MD;
 import org.baratinage.report_exporter.ReportExporterPlot;
@@ -47,5 +46,4 @@ public class StructuralErrorREI implements IReportExporterItem {
   public List<ReportExporterPlot> getImages() {
     return new ArrayList<>();
   }
-
 }

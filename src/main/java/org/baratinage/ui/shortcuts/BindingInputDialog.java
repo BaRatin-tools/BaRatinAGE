@@ -6,13 +6,11 @@ import java.awt.event.KeyEvent;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
-
 import javax.swing.JButton;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
-
 import org.baratinage.translation.T;
 import org.baratinage.ui.component.SimpleDialog;
 import org.baratinage.ui.container.SimpleFlowPanel;
@@ -29,10 +27,7 @@ public class BindingInputDialog extends JDialog {
     return dlg.binding;
   }
 
-  private BindingInputDialog(
-      Window owner,
-      Binding current,
-      Map<String, Binding> bindings) {
+  private BindingInputDialog(Window owner, Binding current, Map<String, Binding> bindings) {
     super(owner, T.text("shortcut_edit"), ModalityType.APPLICATION_MODAL);
 
     binding = current;
@@ -80,16 +75,18 @@ public class BindingInputDialog extends JDialog {
       }
       if (bindingsUsingSameShortcut.size() > 0) {
         SimpleDialog.buildOkCancelDialog(
-            this,
-            T.text("are_you_sure"),
-            new JLabel(
-                "<html><div style='width:200px'>%s</div></html>".formatted(T.text("shortcut_already_used"))),
-            (event) -> {
-              bindingsUsingSameShortcut.forEach(b -> b.setShortcut(null));
-              binding.setShortcut(newShortcut);
-              dispose();
-            }, (event) -> {
-            }).openDialog();
+                this,
+                T.text("are_you_sure"),
+                new JLabel(
+                    "<html><div style='width:200px'>%s</div></html>"
+                        .formatted(T.text("shortcut_already_used"))),
+                event -> {
+                  bindingsUsingSameShortcut.forEach(b -> b.setShortcut(null));
+                  binding.setShortcut(newShortcut);
+                  dispose();
+                },
+                event -> {})
+            .openDialog();
       } else {
         binding.setShortcut(newShortcut);
         dispose();
@@ -121,7 +118,6 @@ public class BindingInputDialog extends JDialog {
     pack();
     setLocationRelativeTo(owner);
 
-    SwingUtilities.invokeLater(
-        field::requestFocusInWindow);
+    SwingUtilities.invokeLater(field::requestFocusInWindow);
   }
 }

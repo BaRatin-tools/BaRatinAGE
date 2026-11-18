@@ -4,7 +4,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
-
 import org.baratinage.AppSetup;
 import org.baratinage.jbam.BaM;
 import org.baratinage.jbam.CalDataResidualConfig;
@@ -66,24 +65,23 @@ public class BamRatingCurveRun {
 
     CalibrationData calibData = getCalibrationData();
 
-    CalibrationConfig calibrationConfig = new CalibrationConfig(
-        model,
-        buildDefaultModelOutput(),
-        calibData,
-        new McmcConfig(),
-        new McmcCookingConfig(),
-        new McmcSummaryConfig(),
-        new CalDataResidualConfig());
+    CalibrationConfig calibrationConfig =
+        new CalibrationConfig(
+            model,
+            buildDefaultModelOutput(),
+            calibData,
+            new McmcConfig(),
+            new McmcCookingConfig(),
+            new McmcSummaryConfig(),
+            new CalDataResidualConfig());
 
     PredictionConfig[] predictionConfigs = getPredictions(calibData);
 
-    bam = new BamRun(
-        ID,
-        Path.of(AppSetup.PATH_BAM_WORKSPACE_DIR, ID),
-        BaM.buildBamForCalibration(
-            calibrationConfig,
-            predictionConfigs));
-
+    bam =
+        new BamRun(
+            ID,
+            Path.of(AppSetup.PATH_BAM_WORKSPACE_DIR, ID),
+            BaM.buildBamForCalibration(calibrationConfig, predictionConfigs));
   }
 
   public BamRun getBam() {
@@ -106,12 +104,13 @@ public class BamRatingCurveRun {
     Parameter gamma1 = new Parameter("gamma1", 1, defaultDist);
     Parameter gamma2 = new Parameter("gamma2", 0.1, defaultDist);
     String name = String.format("Q");
-    StructuralErrorModel sem = new StructuralErrorModel(
-        name,
-        String.format(BamFilesHelpers.CONFIG_STRUCTURAL_ERRORS, name),
-        "Linear",
-        gamma1,
-        gamma2);
+    StructuralErrorModel sem =
+        new StructuralErrorModel(
+            name,
+            String.format(BamFilesHelpers.CONFIG_STRUCTURAL_ERRORS, name),
+            "Linear",
+            gamma1,
+            gamma2);
 
     ModelOutput[] modelOuputs = new ModelOutput[1];
     modelOuputs[0] = new ModelOutput(0, sem);
@@ -126,8 +125,8 @@ public class BamRatingCurveRun {
         ID,
         BamFilesHelpers.CONFIG_CALIBRATION,
         dataFileName,
-        new UncertainData[] { input },
-        new UncertainData[] { output });
+        new UncertainData[] {input},
+        new UncertainData[] {output});
   }
 
   private PredictionConfig[] getPredictions(CalibrationData calibData) {
@@ -144,16 +143,19 @@ public class BamRatingCurveRun {
     }
 
     PredictionInput hPredInput = new PredictionInput("gauging_stage", hInput);
-    PredictionOutput QPredOutput = PredictionOutput.buildPredictionOutput(
-        "gauging_discharge", "Q", true);
+    PredictionOutput QPredOutput =
+        PredictionOutput.buildPredictionOutput("gauging_discharge", "Q", true);
 
-    PredExpSet predictionsConfig = new PredExpSet(
-        new PredExp(PredictionConfig.buildPosteriorPrediction(
-            "maxpost",
-            new PredictionInput[] { hPredInput },
-            new PredictionOutput[] { QPredOutput },
-            new PredictionState[] {},
-            true, false)));
+    PredExpSet predictionsConfig =
+        new PredExpSet(
+            new PredExp(
+                PredictionConfig.buildPosteriorPrediction(
+                    "maxpost",
+                    new PredictionInput[] {hPredInput},
+                    new PredictionOutput[] {QPredOutput},
+                    new PredictionState[] {},
+                    true,
+                    false)));
 
     return predictionsConfig.getPredictionConfigs();
   }
@@ -173,11 +175,9 @@ public class BamRatingCurveRun {
             bre.errorMessageDialog();
           } else {
             CommonDialog.errorDialog(
-                T.text("bam_run_error_unknown_error"),
-                T.text("bam_run_error_unknown_error"));
+                T.text("bam_run_error_unknown_error"), T.text("bam_run_error_unknown_error"));
           }
         });
-
   }
 
   public void cancel() {
@@ -190,26 +190,17 @@ public class BamRatingCurveRun {
   }
 
   public double[] getResiduals() {
-    return bam
-        .getCalibrationResults().calibrationDataResiduals.outputResiduals
-        .get(0)
-        .resValues();
+    return bam.getCalibrationResults().calibrationDataResiduals.outputResiduals.get(0).resValues();
   }
 
   public double[] getResidualsStd() {
     double[] uQobs = dischargeStd;
-    double[] uQsim = bam
-        .getPredictionResults()[0].outputResults
-        .get(0)
-        .env()
-        .get(6);
+    double[] uQsim = bam.getPredictionResults()[0].outputResults.get(0).env().get(6);
     // sqrt(residualsData[[1]]$uQ_sim^2+residualsData[[1]]$uQ_obs^2)
     double[] std = new double[uQobs.length];
     for (int k = 0; k < uQobs.length; k++) {
-      std[k] = Math.sqrt(Math.pow(uQobs[k], 2.0) + Math.pow(uQsim[k],
-          2.0));
+      std[k] = Math.sqrt(Math.pow(uQobs[k], 2.0) + Math.pow(uQsim[k], 2.0));
     }
     return std;
   }
-
 }

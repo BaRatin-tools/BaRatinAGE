@@ -2,7 +2,6 @@ package org.baratinage.report_exporter.item_exporters;
 
 import java.util.ArrayList;
 import java.util.List;
-
 import org.baratinage.report_exporter.IReportExporterItem;
 import org.baratinage.report_exporter.MD;
 import org.baratinage.report_exporter.ReportExporterPlot;
@@ -27,10 +26,11 @@ public class LimnigraphREI implements IReportExporterItem {
       md.add(desc);
     }
 
-    plot = new ReportExporterPlot(
-        "%s_limni_plot".formatted(Misc.sanitizeName(name)),
-        T.text("limnigraph"),
-        bamItem.limniPlot.plotContainer);
+    plot =
+        new ReportExporterPlot(
+            "%s_limni_plot".formatted(Misc.sanitizeName(name)),
+            T.text("limnigraph"),
+            bamItem.limniPlot.plotContainer);
 
     md.add(plot.getMarkdownPNG("assets"));
 
@@ -50,5 +50,4 @@ public class LimnigraphREI implements IReportExporterItem {
     }
     return plots;
   }
-
 }

@@ -2,7 +2,6 @@ package org.baratinage.ui.component.data_import.column_mapper;
 
 import java.util.HashSet;
 import java.util.Set;
-
 import org.baratinage.AppSetup;
 
 public class IntegerColumnMapper extends SingleColumnMapper<Integer> {

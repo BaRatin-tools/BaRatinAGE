@@ -3,11 +3,9 @@ package org.baratinage.ui.component.data_import.column_mapper;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-
 import javax.swing.JLabel;
 import javax.swing.event.ChangeEvent;
 import javax.swing.event.ChangeListener;
-
 import org.baratinage.AppSetup;
 import org.baratinage.translation.T;
 import org.baratinage.ui.component.SimpleTextField;
@@ -109,9 +107,7 @@ public class BooleanColumnMapper extends BorderedSimpleFlowPanel implements IDat
     boolean v = parsed[rowIndex];
     return String.format(
         "<html> <span style=\"color: %s\">%s</span></html>",
-        v ? "green" : "red",
-        v ? "\u2714" : "\u2716");
-
+        v ? "green" : "red", v ? "\u2714" : "\u2716");
   }
 
   public boolean[] getParsedColumn() {
@@ -133,5 +129,4 @@ public class BooleanColumnMapper extends BorderedSimpleFlowPanel implements IDat
       l.stateChanged(new ChangeEvent(this));
     }
   }
-
 }

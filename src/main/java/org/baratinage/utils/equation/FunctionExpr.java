@@ -23,12 +23,13 @@ public class FunctionExpr extends Expr {
     return 100;
   }
 
-  private static final Map<String, String> KNOWN_FUNCS = Map.of(
-      "sqrt", "\\sqrt",
-      "tan", "\\tan",
-      "sin", "\\sin",
-      "cos", "\\cos",
-      "acos", "\\arccos");
+  private static final Map<String, String> KNOWN_FUNCS =
+      Map.of(
+          "sqrt", "\\sqrt",
+          "tan", "\\tan",
+          "sin", "\\sin",
+          "cos", "\\cos",
+          "acos", "\\arccos");
 
   @Override
   public String toLatex(int parentPrecedence) {
@@ -38,9 +39,7 @@ public class FunctionExpr extends Expr {
       return "\\sqrt{" + args.get(0).toLatex(0) + "}";
     }
 
-    String joined = args.stream()
-        .map(a -> a.toLatex(0))
-        .collect(Collectors.joining(", "));
+    String joined = args.stream().map(a -> a.toLatex(0)).collect(Collectors.joining(", "));
 
     return latexName + "\\left(" + joined + "\\right)";
   }

@@ -2,11 +2,9 @@ package org.baratinage.ui.baratin.hydraulic_control.control_panel;
 
 import java.util.ArrayList;
 import java.util.List;
-
 import javax.swing.JLabel;
 import javax.swing.event.ChangeEvent;
 import javax.swing.event.ChangeListener;
-
 import org.baratinage.jbam.Parameter;
 import org.baratinage.translation.T;
 import org.baratinage.ui.commons.ParameterPriorDist;
@@ -34,10 +32,11 @@ public abstract class PriorControlPanel extends SimpleGridPanel implements Chang
     setGaps(5, 5);
 
     equationLabel = new EquationLabel(equation);
-    add(equationLabel, SimpleGridPanel
-        .cell(0, 0)
-        .span(nColumns + 4, 1)
-        .align(SimpleGridPanel.Align.CENTER, SimpleGridPanel.Align.CENTER));
+    add(
+        equationLabel,
+        SimpleGridPanel.cell(0, 0)
+            .span(nColumns + 4, 1)
+            .align(SimpleGridPanel.Align.CENTER, SimpleGridPanel.Align.CENTER));
 
     // to fill the empty space;
 
@@ -50,7 +49,6 @@ public abstract class PriorControlPanel extends SimpleGridPanel implements Chang
       add(label, SimpleGridPanel.cell(3 + k, 1));
       add(new SimpleSep(), SimpleGridPanel.cell(3 + k, 2));
     }
-
   }
 
   protected void setHeaders(String... headers) {
@@ -156,5 +154,4 @@ public abstract class PriorControlPanel extends SimpleGridPanel implements Chang
   public void stateChanged(ChangeEvent chEvt) {
     fireChangeListeners();
   }
-
 }

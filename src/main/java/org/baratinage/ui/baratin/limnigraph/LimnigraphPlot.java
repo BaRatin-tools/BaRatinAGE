@@ -1,7 +1,6 @@
 package org.baratinage.ui.baratin.limnigraph;
 
 import javax.swing.JToggleButton;
-
 import org.baratinage.AppSetup;
 import org.baratinage.translation.T;
 import org.baratinage.ui.container.SimpleFlowPanel;
@@ -37,7 +36,6 @@ public class LimnigraphPlot extends SimpleFlowPanel {
     });
 
     plotContainer.toolsPanel.add(openPlotEditorBtn);
-
   }
 
   public void updatePlot(LimnigraphDataset limniDataset) {
@@ -99,6 +97,5 @@ public class LimnigraphPlot extends SimpleFlowPanel {
 
     plotEditor.updateEditor();
     plotEditor.saveAsDefault(false);
-
   }
 }

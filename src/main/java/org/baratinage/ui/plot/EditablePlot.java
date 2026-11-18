@@ -5,11 +5,9 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-
 import javax.swing.Icon;
 import javax.swing.JButton;
 import javax.swing.JLabel;
-
 import org.baratinage.AppSetup;
 import org.baratinage.translation.T;
 import org.baratinage.ui.component.SimpleCheckbox;
@@ -45,6 +43,7 @@ public class EditablePlot implements LegendItemSource {
   // private boolean xAxisLog = false;
   // private boolean xAxisTimeseries = false;
   private String yAxisLabel = "y axis";
+
   // private boolean yAxisLog = false;
 
   public EditablePlot(Plot plot) {
@@ -63,7 +62,6 @@ public class EditablePlot implements LegendItemSource {
     });
 
     legendItemsOrder.addSelectionChangeListeners(l -> {
-
       legendItemEditorPanel.removeAll();
 
       String id = legendItemsOrder.getSelectedObject();
@@ -80,14 +78,12 @@ public class EditablePlot implements LegendItemSource {
         remItemBtn.addActionListener(e -> {
           legendItemsOrder.removeItem(id);
           legendItemsOrder.updateUI();
-
         });
 
         JLabel titleLbl = new JLabel();
         titleLbl.setText(T.text("legend_text"));
         SimpleTextField titleField = new SimpleTextField();
-        titleField.setText(
-            id);
+        titleField.setText(id);
         titleField.addChangeListener(e -> {
           legendItemsOrder.setItemLabel(index, titleField.getText());
           legendItemsOrder.setItemValue(index, titleField.getText());
@@ -97,9 +93,7 @@ public class EditablePlot implements LegendItemSource {
         legendItemEditorPanel.addChild(remItemBtn, false);
         legendItemEditorPanel.addChild(titleLbl, false);
         legendItemEditorPanel.addChild(titleField, false);
-
       }
-
     });
   }
 

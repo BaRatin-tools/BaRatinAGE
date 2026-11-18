@@ -6,7 +6,6 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
-
 import org.baratinage.AppSetup;
 import org.baratinage.jbam.BaM;
 import org.baratinage.jbam.CalibrationResult;
@@ -16,9 +15,7 @@ import org.baratinage.jbam.utils.BamFilesHelpers;
 import org.baratinage.utils.ConsoleLogger;
 import org.baratinage.utils.fs.ReadWriteZip;
 
-/**
- * handles running BaM
- */
+/** handles running BaM */
 public class BamRun extends BaM {
 
   public static record BamRunProgress(
@@ -26,8 +23,7 @@ public class BamRun extends BaM {
       int currentStep,
       int totalSteps,
       float stepProgress,
-      float totalProgress) {
-  }
+      float totalProgress) {}
 
   public final String id;
   public final Path workspace;
@@ -51,7 +47,7 @@ public class BamRun extends BaM {
     isRunning = true;
     try {
       BamMonitoring monitoring = new BamMonitoring(this);
-      monitoring.startMonitoring((p) -> {
+      monitoring.startMonitoring(p -> {
         onProgress.accept(p);
       });
       run(workspace.toString(), onConsoleLog, false);
@@ -70,8 +66,9 @@ public class BamRun extends BaM {
   // public void executeAsync() // FIXME: to implement
 
   public boolean hasResults() {
-    return getCalibrationResults() != null
-        && runOptions.doPrediction ? getPredictionResults() != null : true;
+    return getCalibrationResults() != null && runOptions.doPrediction
+        ? getPredictionResults() != null
+        : true;
   }
 
   // ****************************************************************
@@ -79,10 +76,8 @@ public class BamRun extends BaM {
   private void updateResults() {
 
     if (runOptions.doMcmc) {
-      calibrationResult = new CalibrationResult(
-          workspace.toString(),
-          calibrationConfig,
-          runOptions);
+      calibrationResult =
+          new CalibrationResult(workspace.toString(), calibrationConfig, runOptions);
     }
 
     if (runOptions.doPrediction) {
@@ -92,7 +87,6 @@ public class BamRun extends BaM {
         predictionResults[k] = new PredictionResult(workspace.toString(), predictionConfigs[k]);
       }
     }
-
   }
 
   public String zipRun(boolean writeToFile) {
@@ -124,10 +118,8 @@ public class BamRun extends BaM {
         }
       }
       String baseDir = workspace.toString();
-      String[] filesToZipFullPath = filesToZip
-          .stream()
-          .map(f -> Path.of(baseDir, f).toString())
-          .toArray(String[]::new);
+      String[] filesToZipFullPath =
+          filesToZip.stream().map(f -> Path.of(baseDir, f).toString()).toArray(String[]::new);
       ReadWriteZip.flatZip(zipPath.toString(), filesToZipFullPath);
     }
     return zipPath.toString();
@@ -153,5 +145,4 @@ public class BamRun extends BaM {
     ReadWriteZip.unzip(zipPath.toString(), workspacePath.toString());
     return buildFromWorkspace(id, workspacePath);
   }
-
 }

@@ -2,7 +2,6 @@ package org.baratinage.ui.plot;
 
 import java.awt.Insets;
 import java.awt.geom.Rectangle2D;
-
 import org.jfree.chart.ChartPanel;
 import org.jfree.chart.ChartRenderingInfo;
 import org.jfree.chart.plot.PlotRenderingInfo;
@@ -10,12 +9,10 @@ import org.jfree.chart.ui.RectangleInsets;
 
 /**
  * A modification of the ChartPanel class:
- * 
- * modified restoreAutoBounds methods to ignore
- * dataset marked to be ignored in IPlot.
- * 
- * modified paintComponent methods to apply a fixed
- * padding to the plot
+ *
+ * <p>modified restoreAutoBounds methods to ignore dataset marked to be ignored in IPlot.
+ *
+ * <p>modified paintComponent methods to apply a fixed padding to the plot
  */
 public class CustomChartPanel extends ChartPanel {
 
@@ -88,10 +85,7 @@ public class CustomChartPanel extends ChartPanel {
 
   private static RectangleInsets getRectInsets(Insets insets) {
     return new RectangleInsets(
-        (double) insets.top,
-        (double) insets.left,
-        (double) insets.bottom,
-        (double) insets.right);
+        (double) insets.top, (double) insets.left, (double) insets.bottom, (double) insets.right);
   }
 
   private static RectangleInsets getRectInsets(Rectangle2D inner, Rectangle2D outer) {

@@ -3,9 +3,7 @@ package org.baratinage.report_exporter.item_exporters;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.List;
-
 import javax.swing.JPanel;
-
 import org.baratinage.report_exporter.IReportExporterItem;
 import org.baratinage.report_exporter.MD;
 import org.baratinage.report_exporter.ReportExporterPlot;
@@ -34,10 +32,9 @@ public class HydraulicConfigurationREI implements IReportExporterItem {
     // component plots
     PlotContainer pc = hc.priorRatingCurve.resultsPanel.ratingCurvePlot.plotContainer;
 
-    plot = new ReportExporterPlot(
-        "%s_prior_plot".formatted(Misc.sanitizeName(name)),
-        T.text("prior_rating_curve"),
-        pc);
+    plot =
+        new ReportExporterPlot(
+            "%s_prior_plot".formatted(Misc.sanitizeName(name)), T.text("prior_rating_curve"), pc);
 
     // controls matrix
     JPanel cm = hc.controlMatrix.controlCheckBoxPanel;
@@ -72,7 +69,8 @@ public class HydraulicConfigurationREI implements IReportExporterItem {
     md.add(MD.h(4, T.text("prior_parameter_specification")));
     for (int k = 0; k < controls.size(); k++) {
       md.add(MD.h(5, T.text("control_nbr", k + 1)));
-      md.add("%s: %s\n".formatted(T.text("description"), controls.get(k).descriptionField.getText()));
+      md.add(
+          "%s: %s\n".formatted(T.text("description"), controls.get(k).descriptionField.getText()));
       List<String[]> phyTable = controlsPhysicalTables.get(k);
       if (phyTable != null) {
         md.add("**%s**\n".formatted(T.text(controls.get(k).getPhysicalControlTypeKey())));
@@ -86,7 +84,6 @@ public class HydraulicConfigurationREI implements IReportExporterItem {
     md.add(plot.getMarkdownPNG("assets"));
 
     this.md = String.join("\n", md);
-
   }
 
   private static List<String[]> getPhysicalParametersTable(OneHydraulicControl control) {
@@ -115,5 +112,4 @@ public class HydraulicConfigurationREI implements IReportExporterItem {
     }
     return plots;
   }
-
 }

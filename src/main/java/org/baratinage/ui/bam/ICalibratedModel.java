@@ -4,12 +4,12 @@ import org.baratinage.jbam.CalibrationConfig;
 import org.baratinage.jbam.CalibrationResult;
 
 public interface ICalibratedModel {
-    public CalibrationConfig getCalibrationConfig();
+  public CalibrationConfig getCalibrationConfig();
 
-    public boolean isCalibrated();
+  public boolean isCalibrated();
 
-    public CalibrationResult getCalibrationResults();
+  public CalibrationResult getCalibrationResults();
 
-    // add public void runBaM()?
+  // add public void runBaM()?
 
 }

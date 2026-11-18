@@ -1,10 +1,8 @@
 package org.baratinage.ui.baratin.gaugings;
 
-import javax.swing.JToggleButton;
-
 import java.awt.Cursor;
 import java.awt.Point;
-
+import javax.swing.JToggleButton;
 import org.baratinage.AppSetup;
 import org.baratinage.translation.T;
 import org.baratinage.ui.baratin.rating_curve.RatingCurvePlotToolsPanel;
@@ -73,13 +71,8 @@ public class GaugingsPlot extends SimpleFlowPanel {
   private void updatePlotEditor(Plot plot, PlotItem activeGaugings, PlotItem inactiveGaugings) {
 
     plotEditor.addEditablePlotItem(
-        "inactive_gaugings",
-        inactiveGaugings.getLabel(),
-        inactiveGaugings);
-    plotEditor.addEditablePlotItem(
-        "active_gaugings",
-        activeGaugings.getLabel(),
-        activeGaugings);
+        "inactive_gaugings", inactiveGaugings.getLabel(), inactiveGaugings);
+    plotEditor.addEditablePlotItem("active_gaugings", activeGaugings.getLabel(), activeGaugings);
 
     if (plotEditor.getEditablePlot() == null) {
       plotEditor.saveAsDefault(true); // first draw
@@ -109,10 +102,14 @@ public class GaugingsPlot extends SimpleFlowPanel {
       return;
     }
 
-    PlotPoints activeGaugings = dataset.getPlotPoints(
-        toolsPanel.axisFlipped() ? GaugingsDataset.PlotType.hQ : GaugingsDataset.PlotType.Qh, true);
-    PlotPoints inactiveGaugings = dataset.getPlotPoints(
-        toolsPanel.axisFlipped() ? GaugingsDataset.PlotType.hQ : GaugingsDataset.PlotType.Qh, false);
+    PlotPoints activeGaugings =
+        dataset.getPlotPoints(
+            toolsPanel.axisFlipped() ? GaugingsDataset.PlotType.hQ : GaugingsDataset.PlotType.Qh,
+            true);
+    PlotPoints inactiveGaugings =
+        dataset.getPlotPoints(
+            toolsPanel.axisFlipped() ? GaugingsDataset.PlotType.hQ : GaugingsDataset.PlotType.Qh,
+            false);
 
     PointHighlight highlight = new PointHighlight(2, 20, AppSetup.COLORS.PLOT_HIGHLIGHT);
 
@@ -133,50 +130,52 @@ public class GaugingsPlot extends SimpleFlowPanel {
     double[] stage = dataset.getStageValues();
     double[] discharge = dataset.getDischargeValues();
 
-    chartPanel.addChartMouseListener(new ChartMouseListener() {
-      @Override
-      public void chartMouseMoved(ChartMouseEvent event) {
-        updateHighlight(event.getTrigger().getPoint(), false);
-      }
+    chartPanel.addChartMouseListener(
+        new ChartMouseListener() {
+          @Override
+          public void chartMouseMoved(ChartMouseEvent event) {
+            updateHighlight(event.getTrigger().getPoint(), false);
+          }
 
-      @Override
-      public void chartMouseClicked(ChartMouseEvent event) {
-        updateHighlight(event.getTrigger().getPoint(), true);
-      }
+          @Override
+          public void chartMouseClicked(ChartMouseEvent event) {
+            updateHighlight(event.getTrigger().getPoint(), true);
+          }
 
-      private void updateHighlight(Point screenPoint, boolean includeTable) {
-        double[] distances = PlotUtils.getDistancesFromPoint(
-            plotContainer,
-            toolsPanel.axisFlipped() ? discharge : stage,
-            toolsPanel.axisFlipped() ? stage : discharge,
-            screenPoint);
-        int minIndex = -1;
-        double minValue = Double.POSITIVE_INFINITY;
-        for (int k = 0; k < stage.length; k++) {
-          if (distances[k] < minValue) {
-            minValue = distances[k];
-            minIndex = k;
+          private void updateHighlight(Point screenPoint, boolean includeTable) {
+            double[] distances =
+                PlotUtils.getDistancesFromPoint(
+                    plotContainer,
+                    toolsPanel.axisFlipped() ? discharge : stage,
+                    toolsPanel.axisFlipped() ? stage : discharge,
+                    screenPoint);
+            int minIndex = -1;
+            double minValue = Double.POSITIVE_INFINITY;
+            for (int k = 0; k < stage.length; k++) {
+              if (distances[k] < minValue) {
+                minValue = distances[k];
+                minIndex = k;
+              }
+            }
+            if (minIndex >= 0 && minValue < 20) {
+              if (toolsPanel.axisFlipped()) {
+                highlight.setPosition(discharge[minIndex], stage[minIndex]);
+              } else {
+                highlight.setPosition(stage[minIndex], discharge[minIndex]);
+              }
+              highlight.setVisible(true);
+              chartPanel.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+              if (includeTable) {
+                table.selectRow(minIndex);
+              }
+              plot.update();
+            } else {
+              highlight.setVisible(false);
+              chartPanel.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
+              plot.update();
+            }
           }
-        }
-        if (minIndex >= 0 && minValue < 20) {
-          if (toolsPanel.axisFlipped()) {
-            highlight.setPosition(discharge[minIndex], stage[minIndex]);
-          } else {
-            highlight.setPosition(stage[minIndex], discharge[minIndex]);
-          }
-          highlight.setVisible(true);
-          chartPanel.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-          if (includeTable) {
-            table.selectRow(minIndex);
-          }
-          plot.update();
-        } else {
-          highlight.setVisible(false);
-          chartPanel.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
-          plot.update();
-        }
-      }
-    });
+        });
 
     T.updateHierarchy(this, plotContainer);
 
@@ -192,5 +191,4 @@ public class GaugingsPlot extends SimpleFlowPanel {
 
     updatePlotEditor(plot, activeGaugings, inactiveGaugings);
   }
-
 }

@@ -16,9 +16,7 @@ import org.baratinage.ui.container.SimpleGridPanel;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-public abstract class ChannelPriorControlPanel
-  extends PhysicalPriorControlPanel
-{
+public abstract class ChannelPriorControlPanel extends PhysicalPriorControlPanel {
 
   private boolean useManningCoefficient = false;
 
@@ -31,11 +29,7 @@ public abstract class ChannelPriorControlPanel
   private boolean doNotUpdateBtn = false;
 
   public ChannelPriorControlPanel(
-    int nColumns,
-    int nRows,
-    String equationStrickler,
-    String equationManning
-  ) {
+      int nColumns, int nRows, String equationStrickler, String equationManning) {
     super(nColumns, nRows, equationStrickler);
 
     contextMenu = new JPopupMenu();
@@ -55,9 +49,7 @@ public abstract class ChannelPriorControlPanel
     menuBtn.setIconTextGap(0);
     menuBtn.setMargin(new Insets(2, 2, 2, 2));
     menuBtn.setIcon(AppSetup.ICONS.CONFIG);
-    menuBtn.addActionListener(l ->
-      contextMenu.show(menuBtn, 0, menuBtn.getHeight())
-    );
+    menuBtn.addActionListener(l -> contextMenu.show(menuBtn, 0, menuBtn.getHeight()));
     equationLabelStrickler = equationLabel;
     equationLabelManning = new EquationLabel(equationManning);
 
@@ -68,11 +60,10 @@ public abstract class ChannelPriorControlPanel
     equationPanel.addChild(equationLabelStrickler, false);
     equationPanel.addChild(equationLabelManning, false);
     add(
-      equationPanel,
-      SimpleGridPanel.cell(0, 0)
-        .span(nColumns + 4, 1)
-        .align(SimpleGridPanel.Align.CENTER, SimpleGridPanel.Align.CENTER)
-    );
+        equationPanel,
+        SimpleGridPanel.cell(0, 0)
+            .span(nColumns + 4, 1)
+            .align(SimpleGridPanel.Align.CENTER, SimpleGridPanel.Align.CENTER));
 
     setUseManning(AppSetup.CONFIG.USE_MANNING_COEF.get());
   }
