@@ -6,8 +6,11 @@ import javax.swing.JLabel;
 import javax.swing.event.ChangeEvent;
 import javax.swing.event.ChangeListener;
 import org.baratinage.jbam.Distribution;
+import org.baratinage.jbam.DistributionType;
 import org.baratinage.ui.component.EquationLabel;
 import org.baratinage.ui.component.SimpleNumberField;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 public class ParameterPriorRow {
 
@@ -55,6 +58,54 @@ public class ParameterPriorRow {
       }
     } else {
       initialGuess.setValue(Double.NaN);
+    }
+  }
+
+  public JSONObject toJSON() {
+    JSONObject json = new JSONObject();
+
+    DistributionType distributionType = field.getDistributionType();
+    if (distributionType != null) {
+      json.put("distributionBamName", distributionType.bamName);
+
+      Double[] parameterValues = field.getParameters();
+      int nPars = parameterValues == null ? 0 : parameterValues.length;
+      JSONArray parameterValuesJSON = new JSONArray();
+      for (int k = 0; k < nPars; k++) {
+        parameterValuesJSON.put(k, parameterValues[k]);
+      }
+      json.put("distributionParameters", parameterValuesJSON);
+    }
+
+    json.put("initialGuess", initialGuess.getDoubleValue());
+    return json;
+  }
+
+  public void fromJSON(JSONObject json) {
+    if (json.has("distributionBamName")) {
+      DistributionType distributionType =
+          DistributionType.getDistribFromBamName(json.getString("distributionBamName"));
+      if (distributionType != null) {
+        field.setDistributionType(distributionType);
+      }
+    }
+
+    if (json.has("distributionParameters")) {
+      JSONArray distParametersJSON = json.getJSONArray("distributionParameters");
+      int nPars = distParametersJSON.length();
+      Double[] distParameterValues = new Double[nPars];
+      for (int k = 0; k < nPars; k++) {
+        double d = distParametersJSON.optDouble(k);
+        distParameterValues[k] = Double.isNaN(d) ? null : d;
+      }
+      field.setParameters(distParameterValues);
+    }
+
+    if (json.has("initialGuess")) {
+      Double initialGuessValue = json.optDouble("initialGuess");
+      if (initialGuessValue != null) {
+        initialGuess.setValue(initialGuessValue);
+      }
     }
   }
 

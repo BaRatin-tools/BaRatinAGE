@@ -563,6 +563,8 @@ public class ParameterPriorDist {
     json.put("isLocked", isLocked());
     json.put("autoInitialValue", autoInitialValueBtn.isSelected());
 
+    addVariableFieldsToJSON(json);
+
     return json;
   }
 
@@ -598,6 +600,81 @@ public class ParameterPriorDist {
 
     boolean autoInitialValue = json.optBoolean("autoInitialValue", false);
     autoInitialValueBtn.setSelected(autoInitialValue);
+
+    loadVariableFieldsFromJSON(json);
+  }
+
+  protected void addVariableFieldsToJSON(JSONObject json) {
+    json.put("isVariable", isVariable());
+    if (!isVariable() || currentPeriodSet == null) {
+      return;
+    }
+
+    json.put("periodSetId", currentPeriodSet.id);
+
+    int nPeriods = currentPeriodSet.getNumberOfPeriods();
+    JSONArray rowsJSON = new JSONArray();
+    for (int k = 0; k < nPeriods && k < variableSubParameters.size(); k++) {
+      rowsJSON.put(k, variableSubParameters.get(k).toJSON());
+    }
+    json.put("variableSubParameters", rowsJSON);
+  }
+
+  protected void loadVariableFieldsFromJSON(JSONObject json) {
+    boolean variable = json.optBoolean("isVariable", false);
+    if (!variable || !canBeVariable()) {
+      setAsVariable(false);
+      return;
+    }
+
+    if (periodSetsSource == null) {
+      ConsoleLogger.warn(
+          "Cannot restore variable parameter '%s': no period set source".formatted(bamName));
+      setAsVariable(false);
+      return;
+    }
+
+    String periodSetId = json.optString("periodSetId", null);
+    if (periodSetId == null) {
+      ConsoleLogger.warn(
+          "Cannot restore variable parameter '%s': missing period set id".formatted(bamName));
+      setAsVariable(false);
+      return;
+    }
+
+    PeriodSet periodSet = null;
+    for (PeriodSet ps : periodSetsSource.getPeriodSets()) {
+      if (ps.id.equals(periodSetId)) {
+        periodSet = ps;
+        break;
+      }
+    }
+    if (periodSet == null) {
+      ConsoleLogger.warn(
+          "Cannot restore variable parameter '%s': unknown period set id '%s'"
+              .formatted(bamName, periodSetId));
+      setAsVariable(false);
+      return;
+    }
+
+    // enter variable mode first, then create the period rows, and only then
+    // restore the rows. Restoring the rows last is important because entering
+    // variable mode re-aligns their distributions on the constant parameter.
+    setAsVariable(true);
+    int periodSetIndex = getPeriodSetIndex(periodSet);
+    periodSetCombobox.setSelectedItem(periodSetIndex, true);
+    setPeriodSet(periodSet);
+
+    JSONArray rowsJSON = json.optJSONArray("variableSubParameters");
+    if (rowsJSON != null) {
+      int nRows = Math.min(rowsJSON.length(), variableSubParameters.size());
+      for (int k = 0; k < nRows; k++) {
+        JSONObject rowJSON = rowsJSON.optJSONObject(k);
+        if (rowJSON != null) {
+          variableSubParameters.get(k).fromJSON(rowJSON);
+        }
+      }
+    }
   }
 
   // ************************************************************************

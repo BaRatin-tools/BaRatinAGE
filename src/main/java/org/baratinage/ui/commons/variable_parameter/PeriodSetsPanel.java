@@ -14,6 +14,8 @@ import org.baratinage.ui.component.SimpleIntegerField;
 import org.baratinage.ui.component.SimpleList;
 import org.baratinage.ui.component.SimpleTextField;
 import org.baratinage.ui.container.SimpleFlowPanel;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 public class PeriodSetsPanel extends SimpleFlowPanel implements PeriodSetsSource {
 
@@ -141,5 +143,54 @@ public class PeriodSetsPanel extends SimpleFlowPanel implements PeriodSetsSource
   @Override
   public List<PeriodSet> getPeriodSets() {
     return periodSetList.getAllObjects();
+  }
+
+  public JSONObject toJSON() {
+    JSONObject json = new JSONObject();
+
+    JSONArray itemsJSON = new JSONArray();
+    List<PeriodSet> periodSets = periodSetList.getAllObjects();
+    int n = periodSets.size();
+    for (int k = 0; k < n; k++) {
+      itemsJSON.put(k, periodSets.get(k).toJSON());
+    }
+    json.put("items", itemsJSON);
+
+    PeriodSet selected = periodSetList.getSelectedObject();
+    if (selected != null) {
+      json.put("selectedPeriodSetId", selected.id);
+    }
+
+    return json;
+  }
+
+  public void fromJSON(JSONObject json) {
+    periodSetList.clearList();
+
+    JSONArray itemsJSON = json.optJSONArray("items");
+    if (itemsJSON != null) {
+      int n = itemsJSON.length();
+      for (int k = 0; k < n; k++) {
+        JSONObject itemJSON = itemsJSON.optJSONObject(k);
+        if (itemJSON == null) {
+          continue;
+        }
+        PeriodSet ps = PeriodSet.fromJSON(itemJSON);
+        periodSetList.addItem(ps.getName(), periodSetIcon, ps);
+        updatePeriodSetLabel(ps);
+      }
+    }
+
+    String selectedId = json.optString("selectedPeriodSetId", null);
+    if (selectedId != null) {
+      for (PeriodSet ps : periodSetList.getAllObjects()) {
+        if (ps.id.equals(selectedId)) {
+          periodSetList.setSelected(ps);
+          break;
+        }
+      }
+    }
+
+    fireChangeListeners();
   }
 }

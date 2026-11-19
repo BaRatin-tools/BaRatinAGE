@@ -32,6 +32,24 @@ public class ParameterPriorDistSimplified extends ParameterPriorDist {
     protected void updateInitialGuessField() {
       // an initial guess is only meaningful for an explicit distribution
     }
+
+    @Override
+    public JSONObject toJSON() {
+      JSONObject json = new JSONObject();
+      json.put("mean", mean.getDoubleValue());
+      json.put("uncertainty", uncertainty.getDoubleValue());
+      return json;
+    }
+
+    @Override
+    public void fromJSON(JSONObject json) {
+      if (json.has("mean")) {
+        mean.setValue(json.optDouble("mean"));
+      }
+      if (json.has("uncertainty")) {
+        uncertainty.setValue(json.optDouble("uncertainty"));
+      }
+    }
   }
 
   public ParameterPriorDistSimplified() {
@@ -158,6 +176,7 @@ public class ParameterPriorDistSimplified extends ParameterPriorDist {
     json.put("mean", getMeanValue());
     json.put("uncertainty", getUncertaintyValue());
     json.put("isLocked", isLocked());
+    addVariableFieldsToJSON(json);
     return json;
   }
 
@@ -183,5 +202,6 @@ public class ParameterPriorDistSimplified extends ParameterPriorDist {
     if (json.has("isLocked")) {
       setLock(json.getBoolean("isLocked"));
     }
+    loadVariableFieldsFromJSON(json);
   }
 }

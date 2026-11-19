@@ -188,6 +188,10 @@ public class HydraulicConfiguration extends BamItem implements IModelDefinition,
     config.JSON.put("controlMatrix", controlMatrix.toJSON());
 
     // **********************************************************
+    // Period sets
+    config.JSON.put("periodSets", periodSetsPanel.toJSON());
+
+    // **********************************************************
     // Hydraulic controls
 
     config.JSON.put("hydraulicControls", hydraulicControls.toJSON());
@@ -207,7 +211,8 @@ public class HydraulicConfiguration extends BamItem implements IModelDefinition,
 
     if (config.VERSION == -1) {
       JSONObject newJson =
-          JSONFilter.filter(config.JSON, false, false, "controlMatrix", "hydraulicControls");
+          JSONFilter.filter(
+              config.JSON, false, false, "controlMatrix", "hydraulicControls", "periodSets");
       JSONObject priorRatingCurveJson =
           JSONFilter.filter(config.JSON, false, false, "stageGridConfig", "bamRunId");
 
@@ -263,6 +268,15 @@ public class HydraulicConfiguration extends BamItem implements IModelDefinition,
       controlMatrix.fromJSON(json.getJSONObject("controlMatrix"));
     } else {
       ConsoleLogger.log("missing 'controlMatrix'");
+    }
+
+    // **********************************************************
+    // Period sets (must be loaded before the hydraulic controls so that
+    // variable parameters can resolve their period set)
+    if (json.has("periodSets")) {
+      periodSetsPanel.fromJSON(json.getJSONObject("periodSets"));
+    } else {
+      ConsoleLogger.log("missing 'periodSets'");
     }
 
     // **********************************************************
