@@ -3,7 +3,7 @@ package org.baratinage.ui.baratin;
 import javax.swing.Icon;
 import javax.swing.JButton;
 import org.baratinage.AppSetup;
-import org.baratinage.jbam.Parameter;
+import org.baratinage.jbam.AbstractParameter;
 import org.baratinage.translation.T;
 import org.baratinage.ui.bam.BamConfig;
 import org.baratinage.ui.bam.BamItem;
@@ -125,7 +125,7 @@ public class HydraulicConfigurationQFH extends BamItem implements IModelDefiniti
   }
 
   @Override
-  public Parameter[] getParameters() {
+  public AbstractParameter[] getParameters() {
     return priors.getParameters();
   }
 

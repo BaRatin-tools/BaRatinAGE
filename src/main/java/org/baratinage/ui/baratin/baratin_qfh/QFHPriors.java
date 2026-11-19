@@ -10,8 +10,8 @@ import javax.swing.JScrollPane;
 import javax.swing.border.EmptyBorder;
 import javax.swing.event.ChangeEvent;
 import javax.swing.event.ChangeListener;
+import org.baratinage.jbam.AbstractParameter;
 import org.baratinage.jbam.DistributionType;
-import org.baratinage.jbam.Parameter;
 import org.baratinage.translation.T;
 import org.baratinage.ui.bam.IPriors;
 import org.baratinage.ui.baratin.baratin_qfh.QFHPreset.QFHPresetParameter;
@@ -125,13 +125,17 @@ public class QFHPriors extends JScrollPane implements IPriors, ChangeListener {
   }
 
   @Override
-  public Parameter[] getParameters() {
+  public AbstractParameter[] getParameters() {
     int n = usedParNames.size();
-    Parameter[] parameters = new Parameter[n];
+    AbstractParameter[] parameters = new AbstractParameter[n];
     int k = 0;
     for (String parName : usedParNames) {
       QFHPriorParameterDist p = priorParDists.get(parName);
-      parameters[k] = p.getParameter();
+      AbstractParameter par = p.getParameter();
+      if (par == null) {
+        return null;
+      }
+      parameters[k] = par;
       k++;
     }
     return parameters;

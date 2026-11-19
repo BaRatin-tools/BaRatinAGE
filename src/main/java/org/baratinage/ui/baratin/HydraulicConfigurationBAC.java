@@ -4,7 +4,7 @@ import javax.swing.Icon;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import org.baratinage.AppSetup;
-import org.baratinage.jbam.Parameter;
+import org.baratinage.jbam.AbstractParameter;
 import org.baratinage.translation.T;
 import org.baratinage.ui.bam.BamConfig;
 import org.baratinage.ui.bam.BamItem;
@@ -151,7 +151,7 @@ public class HydraulicConfigurationBAC extends BamItem implements IModelDefiniti
   }
 
   @Override
-  public Parameter[] getParameters() {
+  public AbstractParameter[] getParameters() {
     return hydraulicControls.getParameters();
   }
 

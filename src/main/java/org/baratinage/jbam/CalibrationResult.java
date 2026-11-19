@@ -89,6 +89,7 @@ public class CalibrationResult {
             mcmcValues.get(logPostColIndex),
             null,
             maxpostIndex,
+            null,
             null));
 
     // retrieve simple parameters and sub parameters of variable parameters
@@ -103,7 +104,8 @@ public class CalibrationResult {
                     Arr.makeDoubleArray(nSamples, p.initialGuess),
                     null,
                     maxpostIndex,
-                    p));
+                    p,
+                    null));
           } else {
             if (headerLookup.containsKey(p.name)) {
               unmatchedHeaders.remove(p.name);
@@ -115,13 +117,17 @@ public class CalibrationResult {
                       mcmcValues.get(index),
                       mcmcSummaryValues == null ? null : mcmcSummaryValues.get(index),
                       maxpostIndex,
-                      p));
+                      p,
+                      null));
             } else {
               ConsoleLogger.error(
                   "Parameter '%s' not found in MCMC results. Should not happen.".formatted(p.name));
             }
           }
-          // case VariableParameter vp: // FIXME: to implement
+          break;
+        case VariableParameter vp:
+          ConsoleLogger.log("Not implemented");
+          // TODO: to implement
       }
     }
 
@@ -151,6 +157,7 @@ public class CalibrationResult {
                   mcmcSummaryValues == null ? null : mcmcSummaryValues.get(index),
                   maxpostIndex,
                   renamedParamater,
+                  null,
                   pSymbol));
         } else {
           String msg =
@@ -174,6 +181,7 @@ public class CalibrationResult {
               // compensate lack of LogPost column in summary table
               mcmcSummaryValues == null ? null : mcmcSummaryValues.get(index - 1),
               maxpostIndex,
+              null,
               null));
     }
 

@@ -5,7 +5,7 @@ import java.util.List;
 import javax.swing.JLabel;
 import javax.swing.event.ChangeEvent;
 import javax.swing.event.ChangeListener;
-import org.baratinage.jbam.Parameter;
+import org.baratinage.jbam.AbstractParameter;
 import org.baratinage.translation.T;
 import org.baratinage.ui.commons.ParameterPriorDist;
 import org.baratinage.ui.component.EquationLabel;
@@ -89,11 +89,11 @@ public abstract class PriorControlPanel extends SimpleGridPanel implements Chang
     repaint();
   }
 
-  public Parameter[] getParameters() {
+  public AbstractParameter[] getParameters() {
     int n = parameters.size();
-    Parameter[] pars = new Parameter[n];
+    AbstractParameter[] pars = new AbstractParameter[n];
     for (int k = 0; k < n; k++) {
-      Parameter par = parameters.get(k).getParameter();
+      AbstractParameter par = parameters.get(k).getParameter();
       if (par == null) {
         return null;
       }

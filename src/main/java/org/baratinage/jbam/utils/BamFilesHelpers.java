@@ -29,6 +29,7 @@ public class BamFilesHelpers {
   public static final String CONFIG_STRUCTURAL_ERRORS = "Config_StructuralError_%s.txt";
   public static final String CONFIG_PREDICTION = "Config_Pred_%s.txt";
   public static final String CONFIG_PREDICTION_MASTER = "Config_Prediction_Master.txt";
+  public static final String CONFIG_VAR_PAR = "Config_VAR_%s.txt";
 
   public static final String RESULTS_RESIDUALS = "Results_Residuals.txt";
   public static final String RESULTS_MCMC = "Results_MCMC.txt";

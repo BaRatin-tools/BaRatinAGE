@@ -7,6 +7,7 @@ import javax.swing.event.ChangeEvent;
 import javax.swing.event.ChangeListener;
 import org.baratinage.jbam.Distribution;
 import org.baratinage.jbam.DistributionType;
+import org.baratinage.jbam.Parameter;
 import org.baratinage.ui.component.EquationLabel;
 import org.baratinage.ui.component.SimpleNumberField;
 import org.json.JSONArray;
@@ -59,6 +60,17 @@ public class ParameterPriorRow {
     } else {
       initialGuess.setValue(Double.NaN);
     }
+  }
+
+  public Parameter toParameter(String name) {
+    Distribution distribution = field.getDistribution();
+    if (distribution == null) {
+      return null;
+    }
+    if (!initialGuess.isValueValid()) {
+      return null;
+    }
+    return new Parameter(name, initialGuess.getDoubleValue(), distribution);
   }
 
   public JSONObject toJSON() {

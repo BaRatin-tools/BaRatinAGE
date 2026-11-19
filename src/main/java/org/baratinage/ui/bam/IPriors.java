@@ -1,8 +1,8 @@
 package org.baratinage.ui.bam;
 
-import org.baratinage.jbam.Parameter;
+import org.baratinage.jbam.AbstractParameter;
 
 public interface IPriors {
 
-  public Parameter[] getParameters();
+  public AbstractParameter[] getParameters();
 }

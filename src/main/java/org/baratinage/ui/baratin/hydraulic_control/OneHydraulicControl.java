@@ -12,7 +12,7 @@ import javax.swing.border.EmptyBorder;
 import javax.swing.event.ChangeEvent;
 import javax.swing.event.ChangeListener;
 import org.baratinage.AppSetup;
-import org.baratinage.jbam.Parameter;
+import org.baratinage.jbam.AbstractParameter;
 import org.baratinage.translation.T;
 import org.baratinage.ui.baratin.hydraulic_control.control_panel.ChannelParabola;
 import org.baratinage.ui.baratin.hydraulic_control.control_panel.ChannelRect;
@@ -299,7 +299,7 @@ public class OneHydraulicControl extends JScrollPane {
     }
   }
 
-  public Parameter[] getParameters() {
+  public AbstractParameter[] getParameters() {
     return kbacControlPanel.getParameters();
   }
 

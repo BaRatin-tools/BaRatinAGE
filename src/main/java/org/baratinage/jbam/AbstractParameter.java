@@ -2,7 +2,7 @@ package org.baratinage.jbam;
 
 import org.baratinage.jbam.utils.ConfigFile;
 
-public abstract sealed class AbstractParameter permits Parameter {
+public abstract sealed class AbstractParameter permits Parameter, VariableParameter {
   public final String name;
   public final double initialGuess;
 

@@ -8,8 +8,8 @@ import java.util.List;
 import javax.swing.JButton;
 import javax.swing.JProgressBar;
 import org.baratinage.AppSetup;
+import org.baratinage.jbam.AbstractParameter;
 import org.baratinage.jbam.Model;
-import org.baratinage.jbam.Parameter;
 import org.baratinage.jbam.utils.BamFilesHelpers;
 import org.baratinage.translation.T;
 import org.baratinage.ui.bam.BamConfig;
@@ -363,7 +363,7 @@ public class RatingShiftHappens extends BamItem {
     // Model
     String xTra = hc.getXtra("");
     String modelId = hc.getModelId();
-    Parameter[] parameters = hc.getParameters();
+    AbstractParameter[] parameters = hc.getParameters();
     String[] inputNames = hc.getInputNames();
     String[] outputNames = hc.getOutputNames();
     int nInputs = inputNames.length;

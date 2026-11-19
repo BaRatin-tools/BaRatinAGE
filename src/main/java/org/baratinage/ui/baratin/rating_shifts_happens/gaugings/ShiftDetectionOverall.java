@@ -165,6 +165,7 @@ public class ShiftDetectionOverall {
         null, // stats are no longer in the proper unit
         rc.maxpostIndex,
         rc.parameter,
+        null,
         ParameterSymbol.ofIndices("τ", mainIndex, secIndex));
   }
 

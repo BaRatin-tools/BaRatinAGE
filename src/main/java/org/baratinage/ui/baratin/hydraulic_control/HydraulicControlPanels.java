@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import javax.swing.event.ChangeEvent;
 import javax.swing.event.ChangeListener;
-import org.baratinage.jbam.Parameter;
+import org.baratinage.jbam.AbstractParameter;
 import org.baratinage.translation.T;
 import org.baratinage.ui.bam.BamItemType;
 import org.baratinage.ui.bam.IPriors;
@@ -102,12 +102,12 @@ public class HydraulicControlPanels extends SimpleFlowPanel implements IPriors {
   }
 
   @Override
-  public Parameter[] getParameters() {
+  public AbstractParameter[] getParameters() {
     int n = controls.size();
-    Parameter[] parameters = new Parameter[n * 3];
+    AbstractParameter[] parameters = new AbstractParameter[n * 3];
 
     for (int k = 0; k < n; k++) {
-      Parameter[] pars = controls.get(k).getParameters();
+      AbstractParameter[] pars = controls.get(k).getParameters();
       if (pars == null) {
         return null;
       }

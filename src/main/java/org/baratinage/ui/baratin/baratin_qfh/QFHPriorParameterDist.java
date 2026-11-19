@@ -1,8 +1,12 @@
 package org.baratinage.ui.baratin.baratin_qfh;
 
+import java.util.ArrayList;
+import java.util.List;
 import javax.swing.JLabel;
+import org.baratinage.jbam.AbstractParameter;
 import org.baratinage.jbam.Distribution;
 import org.baratinage.jbam.Parameter;
+import org.baratinage.jbam.VariableParameter;
 import org.baratinage.translation.T;
 import org.baratinage.ui.commons.CommonParameterDist;
 import org.baratinage.ui.commons.CommonParameterDist.CommonParameterType;
@@ -83,15 +87,30 @@ public class QFHPriorParameterDist extends ParameterPriorDist {
   }
 
   @Override
-  public Parameter getParameter() {
-    Parameter p = super.getParameter();
+  public AbstractParameter getParameter() {
+    AbstractParameter parameter = super.getParameter();
 
     // FIXME: refactor to more generic ? (e.g. part of ParameterPriorDist)
     CommonParameterType t = getSelectedParameterType();
 
-    if (p == null || t == null || !t.id.equals("angle")) {
-      return p;
+    if (parameter == null || t == null || !t.id.equals("angle")) {
+      return parameter;
     }
+    // handle degree to radian convertion
+    switch (parameter) {
+      case Parameter p:
+        return toRadian(p);
+      case VariableParameter vp:
+        List<Parameter> radSubParameters = new ArrayList<>();
+        for (Parameter p : vp.subParameters) {
+          radSubParameters.add(toRadian(p));
+        }
+        return new VariableParameter(
+            vp.name, Math.toRadians(vp.initialGuess), vp.periodDataColIndex, radSubParameters);
+    }
+  }
+
+  private static Parameter toRadian(Parameter p) {
     Distribution d = p.distribution;
     double[] convertedPar = new double[d.parameterValues.length];
     for (int k = 0; k < d.parameterValues.length; k++) {

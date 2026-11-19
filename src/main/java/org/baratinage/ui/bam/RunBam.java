@@ -10,6 +10,7 @@ import javax.swing.JButton;
 import javax.swing.JOptionPane;
 import javax.swing.SwingWorker;
 import org.baratinage.AppSetup;
+import org.baratinage.jbam.AbstractParameter;
 import org.baratinage.jbam.BaM;
 import org.baratinage.jbam.CalDataResidualConfig;
 import org.baratinage.jbam.CalibrationConfig;
@@ -20,10 +21,10 @@ import org.baratinage.jbam.McmcCookingConfig;
 import org.baratinage.jbam.McmcSummaryConfig;
 import org.baratinage.jbam.Model;
 import org.baratinage.jbam.ModelOutput;
-import org.baratinage.jbam.Parameter;
 import org.baratinage.jbam.PredictionConfig;
 import org.baratinage.jbam.StructuralErrorModel;
 import org.baratinage.jbam.UncertainData;
+import org.baratinage.jbam.VariableParameter;
 import org.baratinage.jbam.utils.BamFilesHelpers;
 import org.baratinage.jbam.utils.Monitoring;
 import org.baratinage.translation.T;
@@ -145,14 +146,22 @@ public class RunBam {
     if (bamPriors == null) {
       return false;
     }
-    Parameter[] pars = bamPriors.getParameters();
+    AbstractParameter[] pars = bamPriors.getParameters();
     if (pars == null) {
       return false;
+    }
+    for (AbstractParameter p : pars) {
+      if (p instanceof VariableParameter) {
+        if (((VariableParameter) p).periodDataColIndex < 0) {
+          return false;
+        }
+      }
     }
     int nPar = bamModelDef.getNumberOfParameters();
     if (nPar != pars.length) {
       ConsoleLogger.error(
-          "RunPanel Error: number of parameters of bamPriors doesn't match expected number of parameters");
+          "RunPanel Error: number of parameters of bamPriors doesn't match expected number of"
+              + " parameters");
       return false;
     }
     return true;
@@ -302,7 +311,7 @@ public class RunBam {
 
     String xTra = bamModelDef.getXtra(Path.of(AppSetup.PATH_BAM_WORKSPACE_DIR, id).toString());
 
-    Parameter[] parameters = bamPriors.getParameters();
+    AbstractParameter[] parameters = bamPriors.getParameters();
 
     String[] inputNames = bamModelDef.getInputNames();
     String[] outputNames = bamModelDef.getOutputNames();
@@ -341,7 +350,8 @@ public class RunBam {
     if (bamCalibData == null) {
       if (calibRun) {
         ConsoleLogger.log(
-            "RunPanel: if calibRun is true, calibration data should be specified! Using fake data instead...");
+            "RunPanel: if calibRun is true, calibration data should be specified! Using fake data"
+                + " instead...");
       }
       calibData = new EmptyCalibrationDataSet(bamModelDef).getCalibrationData();
     } else {
@@ -400,7 +410,8 @@ public class RunBam {
       } else {
         if (bamCalibratedModel == null) {
           ConsoleLogger.error(
-              "RunPanel: cannot run BaM for prediction only if no calibration results are provided!");
+              "RunPanel: cannot run BaM for prediction only if no calibration results are"
+                  + " provided!");
           return bam;
         }
         bam = BaM.buildBamForPredictions(bamCalibratedModel.getCalibrationResults(), predConfigs);

@@ -3,6 +3,7 @@ package org.baratinage.ui.bam;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
+import org.baratinage.jbam.AbstractParameter;
 import org.baratinage.jbam.Distribution;
 import org.baratinage.jbam.DistributionType;
 import org.baratinage.jbam.Parameter;
@@ -10,6 +11,7 @@ import org.baratinage.jbam.PredictionConfig;
 import org.baratinage.jbam.PredictionInput;
 import org.baratinage.jbam.PredictionOutput;
 import org.baratinage.jbam.PredictionState;
+import org.baratinage.jbam.VariableParameter;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -98,9 +100,9 @@ public class BamConfig {
 
   public static JSONObject getConfig(IPriors priors) {
     JSONArray jsonParameterArray = new JSONArray();
-    Parameter[] parameters = priors.getParameters();
+    AbstractParameter[] parameters = priors.getParameters();
     if (parameters != null) {
-      for (Parameter p : parameters) {
+      for (AbstractParameter p : parameters) {
         if (p != null) {
           jsonParameterArray.put(getConfig(p));
         }
@@ -111,11 +113,26 @@ public class BamConfig {
     return json;
   }
 
-  private static JSONObject getConfig(Parameter parameter) {
+  private static JSONObject getConfig(AbstractParameter parameter) {
     JSONObject json = new JSONObject();
     json.put("name", parameter.name);
     json.put("initalGuess", parameter.initialGuess); // FIXME: typo in key
-    json.put("distribution", getConfig(parameter.distribution));
+    switch (parameter) {
+      case Parameter p:
+        json.put("isVariable", false);
+        json.put("distribution", getConfig(p.distribution));
+        break;
+      case VariableParameter vp:
+        json.put("isVariable", true);
+        json.put("periodDataColIndex", vp.periodDataColIndex);
+        JSONArray jsonSubPar = new JSONArray();
+        for (int k = 0; k < vp.subParameters.size(); k++) {
+          jsonSubPar.put(getConfig(vp.subParameters.get(k)));
+        }
+        json.put("subParameters", jsonSubPar);
+        break;
+    }
+
     return json;
   }
 

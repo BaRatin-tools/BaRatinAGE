@@ -1,9 +1,13 @@
 package org.baratinage.ui.commons;
 
+import java.util.ArrayList;
+import java.util.List;
 import javax.swing.Icon;
+import org.baratinage.jbam.AbstractParameter;
 import org.baratinage.jbam.Distribution;
 import org.baratinage.jbam.DistributionType;
 import org.baratinage.jbam.Parameter;
+import org.baratinage.jbam.VariableParameter;
 import org.baratinage.ui.component.SimpleNumberField;
 import org.baratinage.ui.container.SimpleGridPanel;
 import org.json.JSONArray;
@@ -31,6 +35,17 @@ public class ParameterPriorDistSimplified extends ParameterPriorDist {
     @Override
     protected void updateInitialGuessField() {
       // an initial guess is only meaningful for an explicit distribution
+    }
+
+    @Override
+    public Parameter toParameter(String name) {
+      if (!mean.isValueValid() || !uncertainty.isValueValid()) {
+        return null;
+      }
+      double m = mean.getDoubleValue();
+      double s = uncertainty.getDoubleValue() / 2;
+      Distribution d = new Distribution(DistributionType.GAUSSIAN, m, s);
+      return new Parameter(name, m, d);
     }
 
     @Override
@@ -84,15 +99,28 @@ public class ParameterPriorDistSimplified extends ParameterPriorDist {
   }
 
   @Override
-  public Parameter getParameter() {
-    MeanUncertaintyRow constant = constantRow();
-    if (!constant.mean.isValueValid() || !constant.uncertainty.isValueValid()) {
-      return null;
+  public AbstractParameter getParameter() {
+    if (!isVariable()) {
+      return constantRow().toParameter(bamName);
+    } else {
+      if (currentPeriodSet == null || currentPeriodSet.getNumberOfPeriods() < 1) {
+        return null;
+      }
+      MeanUncertaintyRow firstSubPar = periodRow(0);
+      List<Parameter> subParameters = new ArrayList<>();
+      for (int k = 0; k < currentPeriodSet.getNumberOfPeriods(); k++) {
+        Parameter subParameter = periodRow(k).toParameter("");
+        if (subParameter == null) {
+          return null;
+        }
+        subParameters.add(subParameter);
+      }
+      return new VariableParameter(
+          bamName,
+          firstSubPar.mean.getDoubleValue(),
+          -1, // TODO: data column index must be known!
+          subParameters);
     }
-    double mean = constant.mean.getDoubleValue();
-    double std = constant.uncertainty.getDoubleValue() / 2;
-    Distribution d = new Distribution(DistributionType.GAUSSIAN, mean, std);
-    return new Parameter(constant.label.getText(), mean, d);
   }
 
   public Double[] getMeanValues() {

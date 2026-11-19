@@ -92,26 +92,7 @@ public class Model {
 
     AbstractParameter[] parameters = new AbstractParameter[nPar];
     for (int k = 0; k < nPar; k++) {
-
-      String distribName = configFile.getString(3 + k * 4 + 3);
-
-      if (distribName.equals("VAR")) {
-        throw new UnsupportedOperationException("'VAR' parameter are not supported");
-      } else {
-        DistributionType distType = DistributionType.getDistribFromBamName(distribName);
-        if (distType == null) {
-          throw new UnsupportedOperationException(
-              "Unknown '%s' distribution".formatted(distribName));
-        }
-        double[] distribParams = configFile.getDoubleArray(3 + k * 4 + 4);
-        Distribution distribution =
-            new Distribution(DistributionType.getDistribFromBamName(distribName), distribParams);
-        parameters[k] =
-            new Parameter(
-                configFile.getString(3 + k * 4 + 1),
-                configFile.getDouble(3 + k * 4 + 2),
-                distribution);
-      }
+      parameters[k] = readParameter(configFile, 4 + k * 4, workspace);
     }
 
     String xTraString;
@@ -125,5 +106,55 @@ public class Model {
     }
 
     return new Model(modelConfigFileName, modelId, nX, nY, parameters, xTraString, xTraFileName);
+  }
+
+  // Reads one parameter block starting at item 'index'. A parameter always
+  // occupies 4 consecutive items: name, initial guess, distribution name and
+  // either the distribution parameters or, for a VAR parameter, the name of
+  // its dedicated configuration file.
+  private static AbstractParameter readParameter(
+      ConfigFile configFile, int index, String workspace) {
+    String name = configFile.getString(index);
+    double initialGuess = configFile.getDouble(index + 1);
+    String distribName = configFile.getString(index + 2);
+
+    if (distribName.equals("VAR")) {
+      String varParFileName = configFile.getString(index + 3);
+      return readVariableParameter(workspace, name, initialGuess, varParFileName);
+    }
+
+    DistributionType distType = DistributionType.getDistribFromBamName(distribName);
+    if (distType == null) {
+      throw new UnsupportedOperationException("Unknown '%s' distribution".formatted(distribName));
+    }
+    double[] distribParams = configFile.getDoubleArray(index + 3);
+    return new Parameter(name, initialGuess, new Distribution(distType, distribParams));
+  }
+
+  // A variable parameter configuration file holds 2 header items (nVal, col)
+  // followed by nVal parameter blocks.
+  private static VariableParameter readVariableParameter(
+      String workspace, String name, double initialGuess, String varParFileName) {
+    ConfigFile varConfigFile = ConfigFile.readConfigFile(workspace, varParFileName);
+    if (varConfigFile == null) {
+      throw new IllegalStateException(
+          "Model Error: failed to read the variable parameter config file '%s'"
+              .formatted(varParFileName));
+    }
+
+    int nVal = varConfigFile.getInt(0);
+    int periodDataColIndex = varConfigFile.getInt(1);
+
+    List<Parameter> subParameters = new ArrayList<>();
+    for (int k = 0; k < nVal; k++) {
+      AbstractParameter subParameter = readParameter(varConfigFile, 2 + k * 4, workspace);
+      if (!(subParameter instanceof Parameter p)) {
+        throw new IllegalStateException(
+            "Model Error: nested variable parameters are not supported ('%s')".formatted(name));
+      }
+      subParameters.add(p);
+    }
+
+    return new VariableParameter(name, initialGuess, periodDataColIndex, subParameters);
   }
 }

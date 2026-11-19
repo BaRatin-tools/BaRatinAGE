@@ -108,6 +108,9 @@ public class StructuralErrorModelBamItem extends BamItem implements IStructuralE
       String name = "linear_model_" + k + "_" + nameSymbolUnits[k].symbol();
       String fileName = String.format(BamFilesHelpers.CONFIG_STRUCTURAL_ERRORS, name);
       Parameter[] parameters = strucErrModelPanels[k].getParameters();
+      if (parameters == null) {
+        return null;
+      }
       structErrorModels[k] = new StructuralErrorModel(name, fileName, "Linear", parameters);
     }
     return structErrorModels;

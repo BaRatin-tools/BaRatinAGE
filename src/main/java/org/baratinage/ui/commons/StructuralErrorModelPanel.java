@@ -5,6 +5,7 @@ import java.util.List;
 import javax.swing.JLabel;
 import javax.swing.event.ChangeEvent;
 import javax.swing.event.ChangeListener;
+import org.baratinage.jbam.AbstractParameter;
 import org.baratinage.jbam.DistributionType;
 import org.baratinage.jbam.Parameter;
 import org.baratinage.translation.T;
@@ -103,7 +104,14 @@ public class StructuralErrorModelPanel extends SimpleGridPanel implements Change
     int nPar = parameters.size();
     Parameter[] pars = new Parameter[nPar];
     for (int k = 0; k < nPar; k++) {
-      pars[k] = parameters.get(k).getParameter();
+      AbstractParameter parameter = parameters.get(k).getParameter();
+      if (!(parameter instanceof Parameter p)) {
+        ConsoleLogger.error(
+            "StructuralErrorModelPanel Error: parameter #%d cannot be used in a structural"
+                + " error model (null or variable parameter)".formatted(k + 1));
+        return null;
+      }
+      pars[k] = p;
     }
     return pars;
   }

@@ -17,7 +17,7 @@ public class ResultColumn {
   private Float validity = null;
 
   public final Parameter parameter; // null: derived parameter or LogPost
-  // public final VariableParameter parent; // null: not a variable parameter TODO
+  public final VariableParameter parent; // null: not a variable parameter
 
   private static final String[] SUMMARY_STATISTICS_NAMES =
       new String[] {
@@ -39,8 +39,17 @@ public class ResultColumn {
       double[] samples,
       double[] statistics,
       int maxpostIndex,
-      Parameter parameter) {
-    this(kind, header, samples, statistics, maxpostIndex, parameter, ParameterSymbol.guess(header));
+      Parameter parameter,
+      VariableParameter parent) {
+    this(
+        kind,
+        header,
+        samples,
+        statistics,
+        maxpostIndex,
+        parameter,
+        parent,
+        ParameterSymbol.guess(header));
   }
 
   public ResultColumn(
@@ -50,6 +59,7 @@ public class ResultColumn {
       double[] statistics,
       int maxpostIndex,
       Parameter parameter,
+      VariableParameter parent,
       ParameterSymbol symbol) {
     this.kind = kind;
     this.header = header;
@@ -57,6 +67,7 @@ public class ResultColumn {
     this.statistics = statistics;
     this.maxpostIndex = maxpostIndex;
     this.parameter = parameter;
+    this.parent = parent;
     this.symbol = symbol;
   }
 
@@ -129,7 +140,8 @@ public class ResultColumn {
   }
 
   public ResultColumn withSymbol(ParameterSymbol newSymbol) {
-    return new ResultColumn(kind, header, samples, statistics, maxpostIndex, parameter, newSymbol);
+    return new ResultColumn(
+        kind, header, samples, statistics, maxpostIndex, parameter, parent, newSymbol);
   }
 
   @Override

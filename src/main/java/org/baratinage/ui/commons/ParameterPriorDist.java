@@ -13,9 +13,10 @@ import javax.swing.JPopupMenu;
 import javax.swing.event.ChangeEvent;
 import javax.swing.event.ChangeListener;
 import org.baratinage.AppSetup;
-import org.baratinage.jbam.Distribution;
+import org.baratinage.jbam.AbstractParameter;
 import org.baratinage.jbam.DistributionType;
 import org.baratinage.jbam.Parameter;
+import org.baratinage.jbam.VariableParameter;
 import org.baratinage.translation.T;
 import org.baratinage.ui.commons.variable_parameter.PeriodSet;
 import org.baratinage.ui.commons.variable_parameter.PeriodSetsSource;
@@ -680,15 +681,28 @@ public class ParameterPriorDist {
   // ************************************************************************
   // parameter
 
-  public Parameter getParameter() {
-    Distribution distribution = constantParameter.field.getDistribution();
-    if (distribution == null) {
-      return null;
+  public AbstractParameter getParameter() {
+    if (!isVariable()) {
+      return constantParameter.toParameter(bamName);
+    } else {
+      if (currentPeriodSet == null || currentPeriodSet.getNumberOfPeriods() < 1) {
+        return null;
+      }
+      ParameterPriorRow firstSubPar = variableSubParameters.get(0);
+      List<Parameter> subParameters = new ArrayList<>();
+      for (int k = 0; k < currentPeriodSet.getNumberOfPeriods(); k++) {
+        Parameter subParameter = variableSubParameters.get(k).toParameter("");
+        if (subParameter == null) {
+          return null;
+        }
+        subParameters.add(subParameter);
+      }
+      return new VariableParameter(
+          bamName,
+          firstSubPar.initialGuess.getDoubleValue(),
+          -1, // TODO: data column index must be known!
+          subParameters);
     }
-    if (!constantParameter.initialGuess.isValueValid()) {
-      return null;
-    }
-    return new Parameter(bamName, constantParameter.initialGuess.getDoubleValue(), distribution);
   }
 
   /*
