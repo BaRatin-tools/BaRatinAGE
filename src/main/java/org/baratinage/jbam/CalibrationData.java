@@ -12,11 +12,19 @@ import org.baratinage.utils.fs.ReadFile;
 import org.baratinage.utils.fs.WriteFile;
 
 public class CalibrationData {
+
   public final String name;
   public final String fileName;
   public final String dataFileName;
   public final UncertainData[] inputs;
   public final UncertainData[] outputs;
+
+  /**
+   * Period index series, one column per period set, in the same order as the period sets of the
+   * priors UI. They are written as the leading columns of the data file, so the period set at index
+   * k maps to data column k + 1. This choice greatly simplifies the implementation.
+   */
+  public final List<double[]> periodIndexColumns;
 
   public CalibrationData(
       String name,
@@ -24,6 +32,16 @@ public class CalibrationData {
       String dataFileName,
       UncertainData[] inputs,
       UncertainData[] outputs) {
+    this(name, fileName, dataFileName, inputs, outputs, List.of());
+  }
+
+  public CalibrationData(
+      String name,
+      String fileName,
+      String dataFileName,
+      UncertainData[] inputs,
+      UncertainData[] outputs,
+      List<double[]> periodIndexColumns) {
     this.name = name;
     this.fileName = fileName;
     this.dataFileName = dataFileName;
@@ -41,7 +59,8 @@ public class CalibrationData {
     int nObs = inputs[0].getNumberOfValues();
     if (nObs != outputs[0].getNumberOfValues()) {
       throw new IllegalArgumentException(
-          "In  calibration data, number of elements in inputs must match the number of elements in outputs");
+          "In  calibration data, number of elements in inputs must match the number of elements in"
+              + " outputs");
     }
 
     if (Stream.of(inputs).map(i -> i.getNumberOfValues()).anyMatch(i -> i != nObs)) {
@@ -58,13 +77,23 @@ public class CalibrationData {
     }
     if (Stream.of(outputs).map(o -> o.hasMissingValuesInUncertainty()).anyMatch(mv -> mv)) {
       throw new IllegalArgumentException(
-          "In  calibration data, output variables cannot contain missing value in their uncertainties!");
+          "In  calibration data, output variables cannot contain missing value in their"
+              + " uncertainties!");
+    }
+    for (double[] column : periodIndexColumns) {
+      if (column.length != nObs) {
+        throw new IllegalArgumentException(
+            "In  calibration data, every period index column must contain one value per"
+                + " observation.");
+      }
     }
     this.inputs = inputs;
     this.outputs = outputs;
+    this.periodIndexColumns = List.copyOf(periodIndexColumns);
   }
 
   private class UncertainDataConfig {
+
     public int nCol;
     public int nRow;
     public int[] X;
@@ -106,11 +135,17 @@ public class CalibrationData {
   }
 
   public String toDataFile(String workspace) {
-
     String dataFilePath = Path.of(workspace, dataFileName).toAbsolutePath().toString();
 
     List<double[]> dataColumns = new ArrayList<>();
     List<String> headers = new ArrayList<>();
+
+    // period index columns lead the data file so that the period set at index k
+    // corresponds to data column k + 1
+    for (int k = 0; k < periodIndexColumns.size(); k++) {
+      dataColumns.add(periodIndexColumns.get(k));
+      headers.add("PERIOD_" + (k + 1));
+    }
 
     for (UncertainData i : this.inputs) {
       dataColumns.add(i.values);
@@ -156,10 +191,11 @@ public class CalibrationData {
   }
 
   public void toConfigFile(String workspace, String dataFilePath) {
+    int nPeriodColumns = periodIndexColumns.size();
 
-    UncertainDataConfig inputsDataConfig = this.getUncertainDataConfig(this.inputs, 0);
+    UncertainDataConfig inputsDataConfig = this.getUncertainDataConfig(this.inputs, nPeriodColumns);
     UncertainDataConfig outputsDataConfig =
-        this.getUncertainDataConfig(this.outputs, inputsDataConfig.nCol);
+        this.getUncertainDataConfig(this.outputs, nPeriodColumns + inputsDataConfig.nCol);
 
     ConfigFile configFile = new ConfigFile();
     configFile.addItem(
@@ -168,16 +204,19 @@ public class CalibrationData {
     configFile.addItem(
         inputsDataConfig.nRow, "Nobs, number of rows in data file (excluding header lines)");
     configFile.addItem(
-        inputsDataConfig.nCol + outputsDataConfig.nCol, "number of columns in the data file");
+        nPeriodColumns + inputsDataConfig.nCol + outputsDataConfig.nCol,
+        "number of columns in the data file");
     configFile.addItem(
         inputsDataConfig.X,
         "columns for X (observed inputs) in data file - comma-separated if several");
     configFile.addItem(
         inputsDataConfig.Xu,
-        "columns for Xu (random uncertainty in X, EXPRESSED AS A STANDARD DEVIATION - use 0 for a no-error assumption)");
+        "columns for Xu (random uncertainty in X, EXPRESSED AS A STANDARD DEVIATION - use 0 for a"
+            + " no-error assumption)");
     configFile.addItem(
         inputsDataConfig.Xb,
-        "columns for Xb (systematic uncertainty in X, EXPRESSED AS A STANDARD DEVIATION - use 0 for a no-error assumption)");
+        "columns for Xb (systematic uncertainty in X, EXPRESSED AS A STANDARD DEVIATION - use 0 for"
+            + " a no-error assumption)");
     configFile.addItem(
         inputsDataConfig.Xbi,
         "columns for Xb_indx (index of systematic errors in X - use 0 for a no-error assumption)");
@@ -186,10 +225,12 @@ public class CalibrationData {
         "columns for Y (observed outputs) in data file - comma-separated if several");
     configFile.addItem(
         outputsDataConfig.Xu,
-        "columns for Yu (uncertainty in Y, EXPRESSED AS A STANDARD DEVIATION - use 0 for a no-error assumption)");
+        "columns for Yu (uncertainty in Y, EXPRESSED AS A STANDARD DEVIATION - use 0 for a no-error"
+            + " assumption)");
     configFile.addItem(
         outputsDataConfig.Xb,
-        "columns for Yb (systematic uncertainty in Y, EXPRESSED AS A STANDARD DEVIATION - use 0 for a no-error assumption)");
+        "columns for Yb (systematic uncertainty in Y, EXPRESSED AS A STANDARD DEVIATION - use 0 for"
+            + " a no-error assumption)");
     configFile.addItem(
         outputsDataConfig.Xbi,
         "columns for Yb_indx (index of systematic errors in Y - use 0 for a no-error assumption)");
@@ -199,7 +240,6 @@ public class CalibrationData {
 
   @Override
   public String toString() {
-
     List<String> str = new ArrayList<>();
 
     str.add(String.format("CalibrationData '%s' with:", this.name));
@@ -262,7 +302,6 @@ public class CalibrationData {
               nHeaderRows - 1,
               false,
               true);
-
     } catch (IOException e) {
       ConsoleLogger.error(
           "CalibrationData Error: Failed to read data file '" + dataFilePath + "'!\n" + e);
@@ -302,7 +341,6 @@ public class CalibrationData {
     int nInputs = xColumns.length;
     UncertainData[] inputs = new UncertainData[nInputs];
     for (int k = 0; k < nInputs; k++) {
-
       String inputName = headers[xColumns[k] - 1];
       double[] values = rawData.get(xColumns[k] - 1);
 
@@ -327,7 +365,6 @@ public class CalibrationData {
     int nOutputs = yColumns.length;
     UncertainData[] outputs = new UncertainData[nOutputs];
     for (int k = 0; k < nOutputs; k++) {
-
       String outputName = headers[yColumns[k] - 1];
       double[] values = rawData.get(yColumns[k] - 1);
 
