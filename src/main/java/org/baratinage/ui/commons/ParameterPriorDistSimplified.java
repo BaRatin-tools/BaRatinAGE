@@ -10,6 +10,7 @@ import org.baratinage.jbam.Parameter;
 import org.baratinage.jbam.VariableParameter;
 import org.baratinage.ui.component.SimpleNumberField;
 import org.baratinage.ui.container.SimpleGridPanel;
+import org.baratinage.utils.ConsoleLogger;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -115,10 +116,17 @@ public class ParameterPriorDistSimplified extends ParameterPriorDist {
         }
         subParameters.add(subParameter);
       }
+      int periodSetIndex = getPeriodSetIndex(currentPeriodSet);
+      if (periodSetIndex < 0) {
+        ConsoleLogger.error(
+            "Cannot build variable parameter '%s': period set not found in the period set source"
+                .formatted(bamName));
+        return null;
+      }
       return new VariableParameter(
           bamName,
           firstSubPar.mean.getDoubleValue(),
-          -1, // TODO: data column index must be known!
+          periodSetIndex + 1, // 1-based period column (period columns lead the data file)
           subParameters);
     }
   }

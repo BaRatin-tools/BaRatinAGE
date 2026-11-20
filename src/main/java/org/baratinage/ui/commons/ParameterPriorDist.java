@@ -169,7 +169,10 @@ public class ParameterPriorDist {
   // ************************************************************************
   // period management
 
-  private int getPeriodSetIndex(PeriodSet ps) {
+  protected int getPeriodSetIndex(PeriodSet ps) {
+    if (ps == null || periodSetsSource == null) {
+      return -1;
+    }
     List<PeriodSet> periodSets = periodSetsSource.getPeriodSets();
     int index = -1;
     for (int k = 0; k < periodSets.size(); k++) {
@@ -697,10 +700,17 @@ public class ParameterPriorDist {
         }
         subParameters.add(subParameter);
       }
+      int periodSetIndex = getPeriodSetIndex(currentPeriodSet);
+      if (periodSetIndex < 0) {
+        ConsoleLogger.error(
+            "Cannot build variable parameter '%s': period set not found in the period set source"
+                .formatted(bamName));
+        return null;
+      }
       return new VariableParameter(
           bamName,
           firstSubPar.initialGuess.getDoubleValue(),
-          -1, // TODO: data column index must be known!
+          periodSetIndex + 1, // 1-based period column (period columns lead the data file)
           subParameters);
     }
   }
