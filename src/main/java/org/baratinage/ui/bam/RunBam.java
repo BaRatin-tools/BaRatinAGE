@@ -24,7 +24,6 @@ import org.baratinage.jbam.ModelOutput;
 import org.baratinage.jbam.PredictionConfig;
 import org.baratinage.jbam.StructuralErrorModel;
 import org.baratinage.jbam.UncertainData;
-import org.baratinage.jbam.VariableParameter;
 import org.baratinage.jbam.utils.BamFilesHelpers;
 import org.baratinage.jbam.utils.Monitoring;
 import org.baratinage.translation.T;
@@ -150,13 +149,6 @@ public class RunBam {
     if (pars == null) {
       return false;
     }
-    for (AbstractParameter p : pars) {
-      if (p instanceof VariableParameter) {
-        if (((VariableParameter) p).periodDataColIndex < 0) {
-          return false;
-        }
-      }
-    }
     int nPar = bamModelDef.getNumberOfParameters();
     if (nPar != pars.length) {
       ConsoleLogger.error(
@@ -257,10 +249,10 @@ public class RunBam {
   }
 
   public boolean canRunCalibration() {
-    return isBamModelDefValid()
+    return (isBamModelDefValid()
         && isBamPriorsValid()
         && isBamStructErrorValid()
-        && isBamCalibDataValid();
+        && isBamCalibDataValid());
   }
 
   public boolean canRunPriorPrediction() {
@@ -284,7 +276,6 @@ public class RunBam {
   }
 
   public boolean canRunPostPrediction() {
-
     int nInputs = -1;
     int nOutputs = -1;
     if (isBamCalibratedModelValid()) {
@@ -305,7 +296,6 @@ public class RunBam {
   }
 
   private CalibrationConfig buildCalibrationConfig(String id) {
-
     // --------------------------------------------------------------------
     // 1) model
 
@@ -377,7 +367,6 @@ public class RunBam {
   }
 
   private void run() {
-
     String runId = Misc.getTimeStampedId();
 
     BaM bam = getBaM(runId);
@@ -448,7 +437,6 @@ public class RunBam {
 
   public void runAsync(
       Consumer<String> onLog, Consumer<Float> onProgress, Runnable onDone, Runnable onError) {
-
     if (!canRun()) {
       onError.run();
       return;
@@ -470,7 +458,6 @@ public class RunBam {
 
     SwingWorker<Void, String> runningWorker =
         new SwingWorker<>() {
-
           @Override
           protected Void doInBackground() throws Exception {
             boolean success = false;
@@ -522,7 +509,6 @@ public class RunBam {
 
     SwingWorker<Void, Void> monitoringWorker =
         new SwingWorker<>() {
-
           @Override
           protected Void doInBackground() throws Exception {
             monitoring.startMonitoring();
