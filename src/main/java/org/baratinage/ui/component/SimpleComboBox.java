@@ -224,6 +224,7 @@ public class SimpleComboBox extends SimpleFlowPanel {
     }
     l.setText(text);
     revalidate();
+    repaint();
   }
 
   public int getItemCount() {
