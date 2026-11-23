@@ -342,6 +342,7 @@ public class SimpleFlowPanel extends JPanel implements Scrollable {
   @Override
   public void removeAll() {
     super.removeAll();
+    childrenConfigs.clear();
     revalidate();
     repaint();
   }
