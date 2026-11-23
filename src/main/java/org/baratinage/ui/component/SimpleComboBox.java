@@ -130,6 +130,7 @@ public class SimpleComboBox extends SimpleFlowPanel {
   }
 
   public void setItems(JLabel[] labels, boolean silent) {
+    boolean savedChangeListenersDisabled = changeListenersDisabled;
     if (silent) {
       changeListenersDisabled = true;
     }
@@ -140,16 +141,17 @@ public class SimpleComboBox extends SimpleFlowPanel {
     for (JLabel label : labels) {
       model.addElement(label);
     }
-    changeListenersDisabled = false;
+    changeListenersDisabled = savedChangeListenersDisabled;
   }
 
   public void setEmptyItem(JLabel label) {
     emptyLabel = label;
     if (model.getSize() > 0) {
+      boolean savedChangeListenersDisabled = changeListenersDisabled;
       changeListenersDisabled = true;
       model.removeElementAt(0);
       model.insertElementAt(emptyLabel, 0);
-      changeListenersDisabled = false;
+      changeListenersDisabled = savedChangeListenersDisabled;
     }
   }
 
@@ -162,12 +164,13 @@ public class SimpleComboBox extends SimpleFlowPanel {
   }
 
   public void setSelectedItem(int k, boolean silent) {
+    boolean savedChangeListenersDisabled = changeListenersDisabled;
     if (silent) {
       changeListenersDisabled = true;
     }
     if (k < 0) {
       model.setSelectedItem(emptyLabel);
-      changeListenersDisabled = false;
+      changeListenersDisabled = savedChangeListenersDisabled;
       return;
     }
     if (emptyLabel != null) {
@@ -175,7 +178,7 @@ public class SimpleComboBox extends SimpleFlowPanel {
     }
     JLabel label = model.getElementAt(k);
     model.setSelectedItem(label);
-    changeListenersDisabled = false;
+    changeListenersDisabled = savedChangeListenersDisabled;
   }
 
   public int getSelectedIndex() {
