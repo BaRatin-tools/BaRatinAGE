@@ -192,9 +192,11 @@ public class SimpleComboBox extends SimpleFlowPanel {
 
   public JLabel getSelectedItemLabel() {
     int index = getSelectedIndex();
-    if (index == -1) {
-      return null;
-    }
+    return getItemLabel(index);
+  }
+
+  public JLabel getItemLabel(int index) {
+    if (index < 0 || index >= getItemCount()) return null;
     return model.getElementAt(addEmptyLabelOffset(index));
   }
 
@@ -213,6 +215,15 @@ public class SimpleComboBox extends SimpleFlowPanel {
 
   public void setCurrentText(String text) {
     comboBox.getEditor().setItem(text);
+  }
+
+  public void setText(int at, String text) {
+    JLabel l = getItemLabel(at);
+    if (l == null) {
+      return;
+    }
+    l.setText(text);
+    revalidate();
   }
 
   public int getItemCount() {
