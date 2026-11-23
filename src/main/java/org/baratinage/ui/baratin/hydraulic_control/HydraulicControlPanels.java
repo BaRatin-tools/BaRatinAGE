@@ -8,7 +8,7 @@ import org.baratinage.jbam.AbstractParameter;
 import org.baratinage.translation.T;
 import org.baratinage.ui.bam.BamItemType;
 import org.baratinage.ui.bam.IPriors;
-import org.baratinage.ui.commons.variable_parameter.PeriodSetsSource;
+import org.baratinage.ui.commons.variable_parameter.PeriodSetsPanel;
 import org.baratinage.ui.container.SimpleFlowPanel;
 import org.baratinage.ui.container.TabContainer;
 import org.json.JSONArray;
@@ -63,7 +63,8 @@ public class HydraulicControlPanels extends SimpleFlowPanel implements IPriors {
   private void addHydraulicControl() {
     int n = controls.size() + 1;
     OneHydraulicControl ohc = new OneHydraulicControl(kMode, n);
-    ohc.setPeriodSetSource(periodSetsSource);
+    // ohc.setPeriodSets(periodSetsPanel.getPeriodSets());
+    ohc.setPeriodSetSource(periodSetsPanel);
     ohc.addChangeListener(chEvt -> {
       fireChangeListeners();
     });
@@ -92,12 +93,12 @@ public class HydraulicControlPanels extends SimpleFlowPanel implements IPriors {
     return controls;
   }
 
-  private PeriodSetsSource periodSetsSource = null;
+  private PeriodSetsPanel periodSetsPanel = null;
 
-  public void setPeriodSetSource(PeriodSetsSource periodSetsSource) {
-    this.periodSetsSource = periodSetsSource;
+  public void setPeriodSetSource(PeriodSetsPanel periodSetsPanel) {
+    this.periodSetsPanel = periodSetsPanel;
     for (OneHydraulicControl ohc : controls) {
-      ohc.setPeriodSetSource(periodSetsSource);
+      ohc.setPeriodSetSource(periodSetsPanel);
     }
   }
 

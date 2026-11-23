@@ -18,8 +18,8 @@ import org.baratinage.jbam.DistributionType;
 import org.baratinage.jbam.Parameter;
 import org.baratinage.jbam.VariableParameter;
 import org.baratinage.translation.T;
-import org.baratinage.ui.commons.variable_parameter.PeriodSet;
-import org.baratinage.ui.commons.variable_parameter.PeriodSetsSource;
+import org.baratinage.ui.commons.variable_parameter.PeriodSetsPanel;
+import org.baratinage.ui.commons.variable_parameter.SimplePeriodSetPanel;
 import org.baratinage.ui.component.BorderlessButton;
 import org.baratinage.ui.component.EquationLabel;
 import org.baratinage.ui.component.SimpleComboBox;
@@ -39,11 +39,11 @@ public class ParameterPriorDist {
   protected final ParameterPriorRow constantParameter;
 
   // variable parameter
-  protected PeriodSet currentPeriodSet = null;
-  protected ChangeListener periodSetChangeListener = l -> onPeriodSetChange();
-  protected ChangeListener periodSetsChangeListener = l -> onPeriodSetsChange();
-  protected PeriodSetsSource periodSetsSource = null;
-  protected final SimpleComboBox periodSetCombobox;
+  protected SimplePeriodSetPanel currentPeriodSet = null;
+  private final List<SimplePeriodSetPanel> allPeriodSets = new ArrayList<>();
+
+  protected PeriodSetsPanel periodSetsSource = null;
+  protected final SimpleComboBox periodSetCombobox = new SimpleComboBox();
   protected final List<ParameterPriorRow> variableSubParameters;
 
   // supported distribution types, per mode: one list for a constant parameter,
@@ -83,8 +83,6 @@ public class ParameterPriorDist {
 
     constantParameter.addChangeListener(l -> fireChangeListeners());
 
-    periodSetCombobox = new SimpleComboBox();
-
     variableSubParameters = new ArrayList<>();
 
     menuButton.setIcon(AppSetup.ICONS.MORE_DOTS);
@@ -107,7 +105,7 @@ public class ParameterPriorDist {
     variableParameterBtn.addItemListener(l -> {
       isVariable = variableParameterBtn.isSelected();
       applySupportedDistTypes();
-      fireLayoutChangeListeners();
+      onPeriodSetChange();
     });
 
     lockAllValuesBtn.addItemListener(l -> {
@@ -121,21 +119,16 @@ public class ParameterPriorDist {
     });
 
     periodSetCombobox.addChangeListener(l -> {
-      if (periodSetsSource == null) {
-        setPeriodSet(null);
-        return;
-      }
       int index = periodSetCombobox.getSelectedIndex();
       if (index == -1) {
         setPeriodSet(null);
         return;
       }
-      List<PeriodSet> periodSets = periodSetsSource.getPeriodSets();
-      if (index >= periodSets.size()) {
+      if (index >= allPeriodSets.size()) {
         setPeriodSet(null);
         return;
       }
-      setPeriodSet(periodSets.get(index));
+      setPeriodSet(allPeriodSets.get(index));
     });
 
     T.t(
@@ -169,22 +162,22 @@ public class ParameterPriorDist {
   // ************************************************************************
   // period management
 
-  protected int getPeriodSetIndex(PeriodSet ps) {
-    if (ps == null || periodSetsSource == null) {
-      return -1;
+  private static SimplePeriodSetPanel findById(List<SimplePeriodSetPanel> sets, String id) {
+    if (id == null) return null;
+    for (SimplePeriodSetPanel ps : sets) {
+      if (id.equals(ps.id)) return ps;
     }
-    List<PeriodSet> periodSets = periodSetsSource.getPeriodSets();
-    int index = -1;
-    for (int k = 0; k < periodSets.size(); k++) {
-      if (periodSets.get(k).equals(ps)) {
-        index = k;
-        break;
-      }
-    }
-    return index;
+    return null;
   }
 
-  private void setPeriodSet(PeriodSet ps) {
+  protected int getPeriodSetIndex(SimplePeriodSetPanel ps) {
+    if (ps == null) {
+      return -1;
+    }
+    return allPeriodSets.indexOf(ps);
+  }
+
+  private void setPeriodSet(SimplePeriodSetPanel ps) {
     if (ps != null) {
       int periodSetIndex = getPeriodSetIndex(ps);
       if (periodSetIndex == -1) {
@@ -192,17 +185,14 @@ public class ParameterPriorDist {
         return;
       }
     }
-    if (currentPeriodSet != null) {
-      currentPeriodSet.removeChangeListener(periodSetChangeListener);
+    if (ps == currentPeriodSet) {
+      return;
     }
     currentPeriodSet = ps;
-    if (currentPeriodSet != null) {
-      currentPeriodSet.addChangeListener(periodSetChangeListener);
-    }
     onPeriodSetChange();
   }
 
-  public PeriodSet getPeriodSet() {
+  public SimplePeriodSetPanel getPeriodSet() {
     return currentPeriodSet;
   }
 
@@ -212,8 +202,13 @@ public class ParameterPriorDist {
     // while (variableSubParameters.size() > n) {
     // variableSubParameters.remove(variableSubParameters.size() - 1);
     // }
-    // current behavior is intentional
+    lastKnownPeriodCount = currentPeriodSet == null ? 0 : currentPeriodSet.getNumberOfPeriods();
+    if (!isVariable()) {
+      fireLayoutChangeListeners();
+      return; // no point modifying anything.
+    }
     if (currentPeriodSet == null) {
+      fireChangeListeners();
       fireLayoutChangeListeners();
       return;
     }
@@ -228,31 +223,52 @@ public class ParameterPriorDist {
       row.label.setText(T.text("period_n", k + 1));
     }
     updateChildrenEnabledStates();
+    fireChangeListeners();
     fireLayoutChangeListeners();
   }
 
+  private final ChangeListener onPeriodSetSourceChange = _ -> onPeriodSetsChange();
+  private int lastKnownPeriodCount = 0;
+
   private void onPeriodSetsChange() {
-    List<PeriodSet> periodSets = this.periodSetsSource.getPeriodSets();
-    int index = -1;
-    String[] items = new String[periodSets.size()];
-    for (int k = 0; k < items.length; k++) {
-      PeriodSet ps = periodSets.get(k);
-      items[k] = ps.getName();
-      if (ps.equals(currentPeriodSet)) {
-        index = k;
+    List<SimplePeriodSetPanel> sets = periodSetsSource.getPeriodSets();
+
+    boolean structureChanged = sets.size() != allPeriodSets.size();
+    for (int k = 0; !structureChanged && k < sets.size(); k++) {
+      structureChanged = sets.get(k) != allPeriodSets.get(k); // identity: equals() not overridden
+    }
+
+    // resolve BEFORE the list is replaced; returns the *new* object when panels were recreated
+    currentPeriodSet = currentPeriodSet == null ? null : findById(sets, currentPeriodSet.id);
+
+    allPeriodSets.clear();
+    allPeriodSets.addAll(sets);
+
+    if (structureChanged) {
+      String[] items = new String[allPeriodSets.size()];
+      for (int k = 0; k < items.length; k++) {
+        SimplePeriodSetPanel ps = allPeriodSets.get(k);
+        items[k] = ps.getLabelName();
+      }
+      periodSetCombobox.setItems(items, true);
+      int index = getPeriodSetIndex(currentPeriodSet);
+      periodSetCombobox.setSelectedItem(index, true);
+    } else {
+      for (int k = 0; k < allPeriodSets.size(); k++) {
+        periodSetCombobox.setText(k, allPeriodSets.get(k).getLabelName());
       }
     }
-    periodSetCombobox.setItems(items);
-    periodSetCombobox.setSelectedItem(index);
+
+    int n = currentPeriodSet == null ? 0 : currentPeriodSet.getNumberOfPeriods();
+    if (structureChanged || n != lastKnownPeriodCount) onPeriodSetChange();
   }
 
-  public void setPeriodSetSource(PeriodSetsSource periodSetsSource) {
-    if (this.periodSetsSource != null) {
-      this.periodSetsSource.removeChangeListener(periodSetsChangeListener);
-    }
-    this.periodSetsSource = periodSetsSource;
-    if (periodSetsSource != null) {
-      this.periodSetsSource.addChangeListener(periodSetsChangeListener);
+  public void setPeriodSetSource(PeriodSetsPanel src) {
+    if (periodSetsSource != null)
+      periodSetsSource.removePeriodSetListChangeListener(onPeriodSetSourceChange);
+    periodSetsSource = src;
+    if (src != null) {
+      src.addPeriodSetListChangeListener(onPeriodSetSourceChange);
       onPeriodSetsChange();
     }
   }
@@ -469,11 +485,9 @@ public class ParameterPriorDist {
   // ************************************************************************
   // variable parameter
 
-  public void fromGaussian(PeriodSet periodSet, Double[] meanValues, Double[] stdValues) {
-    if (periodSetsSource == null) {
-      ConsoleLogger.error("Cannot set a parameter prior panel if no period set source is set");
-      return;
-    }
+  public void fromGaussian(
+      SimplePeriodSetPanel periodSet, Double[] meanValues, Double[] stdValues) {
+    periodSet = periodSet == null ? null : findById(allPeriodSets, periodSet.id);
     int periodSetIndex = getPeriodSetIndex(periodSet);
     if (periodSetIndex == -1) {
       ConsoleLogger.error(
@@ -490,6 +504,7 @@ public class ParameterPriorDist {
               + " periods");
       return;
     }
+    setAsVariable(true);
     for (int k = 0; k < n; k++) {
       ParameterPriorRow row;
       if (k >= variableSubParameters.size()) {
@@ -502,7 +517,6 @@ public class ParameterPriorDist {
       row.field.setParameters(new Double[] {meanValues[k], stdValues[k]});
       row.initialGuess.setValue(meanValues[k]);
     }
-    setAsVariable(true);
   }
 
   // ************************************************************************
@@ -631,13 +645,6 @@ public class ParameterPriorDist {
       return;
     }
 
-    if (periodSetsSource == null) {
-      ConsoleLogger.warn(
-          "Cannot restore variable parameter '%s': no period set source".formatted(bamName));
-      setAsVariable(false);
-      return;
-    }
-
     String periodSetId = json.optString("periodSetId", null);
     if (periodSetId == null) {
       ConsoleLogger.warn(
@@ -646,13 +653,8 @@ public class ParameterPriorDist {
       return;
     }
 
-    PeriodSet periodSet = null;
-    for (PeriodSet ps : periodSetsSource.getPeriodSets()) {
-      if (ps.id.equals(periodSetId)) {
-        periodSet = ps;
-        break;
-      }
-    }
+    SimplePeriodSetPanel periodSet = findById(allPeriodSets, periodSetId);
+
     if (periodSet == null) {
       ConsoleLogger.warn(
           "Cannot restore variable parameter '%s': unknown period set id '%s'"

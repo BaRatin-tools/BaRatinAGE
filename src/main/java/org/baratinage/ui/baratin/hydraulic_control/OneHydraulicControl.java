@@ -25,7 +25,7 @@ import org.baratinage.ui.baratin.hydraulic_control.control_panel.WeirRect;
 import org.baratinage.ui.baratin.hydraulic_control.control_panel.WeirTriangle;
 import org.baratinage.ui.commons.ParameterPriorDist;
 import org.baratinage.ui.commons.ParameterPriorDistSimplified;
-import org.baratinage.ui.commons.variable_parameter.PeriodSetsSource;
+import org.baratinage.ui.commons.variable_parameter.PeriodSetsPanel;
 import org.baratinage.ui.component.SimpleComboBox;
 import org.baratinage.ui.component.SimpleTextField;
 import org.baratinage.ui.container.GridPanel;
@@ -288,13 +288,13 @@ public class OneHydraulicControl extends JScrollPane {
     }
   }
 
-  public void setPeriodSetSource(PeriodSetsSource periodSetsSource) {
-    kbacControlPanel.kb.setPeriodSetSource(periodSetsSource);
-    kbacControlPanel.a.setPeriodSetSource(periodSetsSource);
-    kbacControlPanel.c.setPeriodSetSource(periodSetsSource);
+  public void setPeriodSetSource(PeriodSetsPanel periodSetsPanel) {
+    kbacControlPanel.kb.setPeriodSetSource(periodSetsPanel);
+    kbacControlPanel.a.setPeriodSetSource(periodSetsPanel);
+    kbacControlPanel.c.setPeriodSetSource(periodSetsPanel);
     for (HydraulicControlOption hco : allControlOptions) {
       for (ParameterPriorDist p : hco.panel.parameters) {
-        p.setPeriodSetSource(periodSetsSource);
+        p.setPeriodSetSource(periodSetsPanel);
       }
     }
   }
