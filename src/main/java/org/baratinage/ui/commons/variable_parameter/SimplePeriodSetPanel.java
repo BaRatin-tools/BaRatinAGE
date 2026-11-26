@@ -5,7 +5,6 @@ import java.util.List;
 import javax.swing.JLabel;
 import javax.swing.event.ChangeEvent;
 import javax.swing.event.ChangeListener;
-import org.baratinage.jbam.PeriodSet;
 import org.baratinage.translation.T;
 import org.baratinage.ui.component.SimpleIntegerField;
 import org.baratinage.ui.component.SimpleTextField;
@@ -13,7 +12,7 @@ import org.baratinage.ui.container.SimpleFlowPanel;
 import org.baratinage.utils.Misc;
 import org.json.JSONObject;
 
-public class SimplePeriodSetPanel extends SimpleFlowPanel implements IPeriodSet {
+public class SimplePeriodSetPanel extends SimpleFlowPanel {
 
   // FIXME: this class should support period date/time transitions instead
 
@@ -107,10 +106,5 @@ public class SimplePeriodSetPanel extends SimpleFlowPanel implements IPeriodSet 
   public static SimplePeriodSetPanel fromJSON(JSONObject json) {
     return new SimplePeriodSetPanel(
         json.getString("id"), json.getString("name"), json.getInt("nPeriods"));
-  }
-
-  @Override
-  public PeriodSet getPeriodSet() {
-    return new PeriodSet(getNumberOfPeriods());
   }
 }

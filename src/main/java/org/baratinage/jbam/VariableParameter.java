@@ -7,13 +7,13 @@ import org.baratinage.jbam.utils.ConfigFile;
 
 public final class VariableParameter extends AbstractParameter {
 
-  public final int periodDataColIndex;
+  public final int periodSetIndex;
   public final List<Parameter> subParameters;
 
   public VariableParameter(
-      String name, double initialGuess, int periodDataColIndex, List<Parameter> subParameters) {
+      String name, double initialGuess, int periodSetIndex, List<Parameter> subParameters) {
     super(name, initialGuess);
-    this.periodDataColIndex = periodDataColIndex;
+    this.periodSetIndex = periodSetIndex;
     List<Parameter> sp = new ArrayList<>();
     for (int k = 0; k < subParameters.size(); k++) {
       sp.add(subParameters.get(k).getRenamedClone("%s_%d".formatted(name, k + 1)));
@@ -23,7 +23,7 @@ public final class VariableParameter extends AbstractParameter {
 
   @Override
   public VariableParameter getRenamedClone(String name) {
-    return new VariableParameter(name, initialGuess, periodDataColIndex, subParameters);
+    return new VariableParameter(name, initialGuess, periodSetIndex, subParameters);
   }
 
   @Override
@@ -36,8 +36,7 @@ public final class VariableParameter extends AbstractParameter {
     ConfigFile varParConfigFile = new ConfigFile();
     varParConfigFile.addItem(
         subParameters.size(), "nVal: number of distinct values that the parameter can take");
-    varParConfigFile.addItem(
-        periodDataColIndex, "col: column in data file giving the index series");
+    varParConfigFile.addItem(periodSetIndex, "col: column in data file giving the index series");
     for (Parameter p : subParameters) {
       p.toFile(varParConfigFile, workspace);
     }
