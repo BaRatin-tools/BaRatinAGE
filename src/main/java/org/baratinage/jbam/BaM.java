@@ -117,6 +117,8 @@ public class BaM {
   protected CalibrationResult calibrationResult;
   protected PredictionResult[] predictionResults;
 
+  private final PeriodLayout periodLayout;
+
   protected BaM(
       CalibrationConfig calibrationConfig,
       PredictionConfig[] predictionConfigs,
@@ -129,6 +131,11 @@ public class BaM {
     this.runOptions = runOptions;
     this.calibrationResult = calibrationResult;
     this.predictionResults = predictionResults;
+    if (calibrationConfig != null) {
+      this.periodLayout = new PeriodLayout(calibrationConfig.model.parameters);
+    } else {
+      this.periodLayout = null;
+    }
   }
 
   public CalibrationConfig getCalibrationConfig() {
@@ -147,7 +154,7 @@ public class BaM {
     return this.predictionResults;
   }
 
-  protected void toFiles(String workspace) {
+  public void toFiles(String workspace) {
 
     String bamMasterConfigFileName = BamFilesHelpers.CONFIG_BAM;
     String predictionMasterConfigFileName = BamFilesHelpers.CONFIG_PREDICTION_MASTER;
@@ -156,7 +163,7 @@ public class BaM {
     // FIXME: (e.g. no need for huge prediction input files if doPrediction is
     // false)
 
-    calibrationConfig.toFiles(workspace);
+    calibrationConfig.toFiles(workspace, periodLayout);
 
     if (calibrationResult != null) {
       calibrationResult.toFiles(workspace);
@@ -201,7 +208,8 @@ public class BaM {
     mainBaMconfig.addItem(calibrationConfig.calibrationData.fileName, "Config file: Data", true);
     mainBaMconfig.addItem(
         structErrConfNames,
-        "Config file: Remnant sigma (as many files as there are output variables separated by commas)",
+        "Config file: Remnant sigma (as many files as there are output variables separated by"
+            + " commas)",
         true);
     mainBaMconfig.addItem(calibrationConfig.mcmcConfig.fileName, "Config file: MCMC", true);
     mainBaMconfig.addItem(

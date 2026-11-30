@@ -106,7 +106,7 @@ public class QFHPriorParameterDist extends ParameterPriorDist {
           radSubParameters.add(toRadian(p));
         }
         return new VariableParameter(
-            vp.name, Math.toRadians(vp.initialGuess), vp.periodDataColIndex, radSubParameters);
+            vp.name, Math.toRadians(vp.initialGuess), vp.periodSetId, radSubParameters);
     }
   }
 

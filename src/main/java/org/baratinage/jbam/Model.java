@@ -6,6 +6,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import org.baratinage.jbam.utils.ConfigFile;
+import org.baratinage.jbam.utils.PeriodLayout;
 import org.baratinage.utils.ConsoleLogger;
 import org.baratinage.utils.fs.WriteFile;
 
@@ -42,7 +43,7 @@ public class Model {
     }
   }
 
-  public void toFiles(String workspace) {
+  public void toFiles(String workspace, PeriodLayout periodLayout) {
     ConfigFile configFile = new ConfigFile();
     configFile.addItem(modelId, "Model ID", true);
     configFile.addItem(nInput, "nX: number of input variables");
@@ -50,7 +51,11 @@ public class Model {
     configFile.addItem(parameters.length, "nPar: number of parameters theta");
 
     for (AbstractParameter p : parameters) {
-      p.toFile(configFile, workspace);
+      if (p instanceof VariableParameter vp) {
+        vp.toFile(configFile, workspace, periodLayout.getPeriodSetIndex(vp) + 1);
+      } else {
+        p.toFile(configFile);
+      }
     }
 
     configFile.writeToFile(workspace, fileName);
@@ -143,7 +148,7 @@ public class Model {
     }
 
     int nVal = varConfigFile.getInt(0);
-    int periodDataColIndex = varConfigFile.getInt(1);
+    Integer periodDataColIndex = varConfigFile.getInt(1);
 
     List<Parameter> subParameters = new ArrayList<>();
     for (int k = 0; k < nVal; k++) {
@@ -155,6 +160,7 @@ public class Model {
       subParameters.add(p);
     }
 
-    return new VariableParameter(name, initialGuess, periodDataColIndex, subParameters);
+    // periodDataColIndex is used as a period set id, loosing possible previous link with UI
+    return new VariableParameter(name, initialGuess, periodDataColIndex.toString(), subParameters);
   }
 }

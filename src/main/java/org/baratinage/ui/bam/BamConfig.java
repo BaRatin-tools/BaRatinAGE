@@ -124,7 +124,7 @@ public class BamConfig {
         break;
       case VariableParameter vp:
         json.put("isVariable", true);
-        json.put("periodSetIndex", vp.periodSetIndex);
+        json.put("periodSetId", vp.periodSetId);
         JSONArray jsonSubPar = new JSONArray();
         for (int k = 0; k < vp.subParameters.size(); k++) {
           jsonSubPar.put(getConfig(vp.subParameters.get(k)));

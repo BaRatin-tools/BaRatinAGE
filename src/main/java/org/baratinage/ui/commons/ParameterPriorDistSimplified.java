@@ -124,10 +124,7 @@ public class ParameterPriorDistSimplified extends ParameterPriorDist {
         return null;
       }
       return new VariableParameter(
-          bamName,
-          firstSubPar.mean.getDoubleValue(),
-          periodSetIndex + 1, // 1-based period column (period columns lead the data file)
-          subParameters);
+          bamName, firstSubPar.mean.getDoubleValue(), currentPeriodSet.id, subParameters);
     }
   }
 

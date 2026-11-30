@@ -1,5 +1,6 @@
 package org.baratinage.jbam;
 
+import org.baratinage.jbam.utils.PeriodLayout;
 import org.baratinage.utils.ConsoleLogger;
 
 public class CalibrationConfig {
@@ -37,7 +38,7 @@ public class CalibrationConfig {
     return structErrConfNames;
   }
 
-  public void toFiles(String workspace) {
+  public void toFiles(String workspace, PeriodLayout periodLayout) {
 
     // MCMC configuration files
     this.mcmcConfig.toFiles(workspace);
@@ -45,7 +46,7 @@ public class CalibrationConfig {
     this.mcmcSummaryConfig.toFiles(workspace);
 
     // Model configuration files
-    this.model.toFiles(workspace);
+    this.model.toFiles(workspace, periodLayout);
     for (ModelOutput mo : this.modelOutputs) {
       mo.toFiles(workspace);
     }
@@ -88,7 +89,8 @@ public class CalibrationConfig {
 
     if (structuralErrorModelFileNames.length != nOutput) {
       ConsoleLogger.error(
-          "CalibrationConfig Error: Number of model output in Model doesn't match the number of stuctural error config file names!");
+          "CalibrationConfig Error: Number of model output in Model doesn't match the number of"
+              + " stuctural error config file names!");
       return null;
     }
 

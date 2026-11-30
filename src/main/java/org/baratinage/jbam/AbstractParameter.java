@@ -13,7 +13,7 @@ public abstract sealed class AbstractParameter permits Parameter, VariableParame
 
   public abstract AbstractParameter getRenamedClone(String name);
 
-  public abstract void toFile(ConfigFile modelConfigFile, String workspace);
+  public abstract void toFile(ConfigFile modelConfigFile);
 
   @Override
   public String toString() {

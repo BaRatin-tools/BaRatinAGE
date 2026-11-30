@@ -38,7 +38,7 @@ public final class Parameter extends AbstractParameter {
   }
 
   @Override
-  public void toFile(ConfigFile modelConfigFile, String workspace) {
+  public void toFile(ConfigFile modelConfigFile) {
     modelConfigFile.addItem(name, "Parameter name -----", true);
     modelConfigFile.addItem(initialGuess, "Initial guess");
     modelConfigFile.addItem(distribution.type.bamName, "Prior distribution", true);

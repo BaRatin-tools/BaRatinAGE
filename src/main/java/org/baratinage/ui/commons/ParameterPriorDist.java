@@ -710,10 +710,7 @@ public class ParameterPriorDist {
         return null;
       }
       return new VariableParameter(
-          bamName,
-          firstSubPar.initialGuess.getDoubleValue(),
-          periodSetIndex + 1, // 1-based period column (period columns lead the data file)
-          subParameters);
+          bamName, firstSubPar.initialGuess.getDoubleValue(), currentPeriodSet.id, subParameters);
     }
   }
 
