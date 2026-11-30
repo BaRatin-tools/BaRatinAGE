@@ -5,12 +5,13 @@ import org.baratinage.utils.Calc;
 import org.baratinage.utils.ParameterSymbol;
 
 public class ResultColumn {
+
   public final KIND kind;
   public final String header;
   public final double[] samples;
   public final int maxpostIndex;
   public final double[] statistics; // usefull? Dedicated class
-  public final ParameterSymbol symbol;
+  public final ParameterSymbol symbol; // FIXME: looks like something that is UI only
 
   private List<double[]> density = null;
   private double[] u95 = null;
@@ -21,8 +22,22 @@ public class ResultColumn {
 
   private static final String[] SUMMARY_STATISTICS_NAMES =
       new String[] {
-        "n", "min", "max", "range", "mean", "mediann", "q10", "q25",
-        "q75", "q90", "std", "var", "cv", "skewness", "kurtosis", "maxpost"
+        "n",
+        "min",
+        "max",
+        "range",
+        "mean",
+        "mediann",
+        "q10",
+        "q25",
+        "q75",
+        "q90",
+        "std",
+        "var",
+        "cv",
+        "skewness",
+        "kurtosis",
+        "maxpost",
       };
 
   public static enum KIND {
@@ -30,7 +45,7 @@ public class ResultColumn {
     ESTIMATED,
     GAMMA,
     DERIVED,
-    SYNTHETIC
+    SYNTHETIC,
   }
 
   public ResultColumn(
@@ -71,14 +86,15 @@ public class ResultColumn {
     this.symbol = symbol;
   }
 
+  // FIXME: looks like something UI only
   public boolean shouldDisplayPrior() {
     if (parameter == null) {
       return false;
     }
-    return kind == KIND.ESTIMATED
+    return (kind == KIND.ESTIMATED
         && parameter.distribution.type != DistributionType.FIXED
         && parameter.distribution.type != DistributionType.FLAT
-        && parameter.distribution.type != DistributionType.FLAT_POSITIVE;
+        && parameter.distribution.type != DistributionType.FLAT_POSITIVE);
   }
 
   public Float getValidityCheckEstimate() {
@@ -106,7 +122,7 @@ public class ResultColumn {
         belowCount++;
       }
     }
-    float belowFreq = ((float) belowCount / (float) n);
+    float belowFreq = (float) belowCount / (float) n;
     validity = 1f - belowFreq;
     return validity;
   }
@@ -139,6 +155,7 @@ public class ResultColumn {
     return samples[maxpostIndex];
   }
 
+  // FIXME: looks like something UI only
   public ResultColumn withSymbol(ParameterSymbol newSymbol) {
     return new ResultColumn(
         kind, header, samples, statistics, maxpostIndex, parameter, parent, newSymbol);

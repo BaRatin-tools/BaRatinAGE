@@ -15,7 +15,7 @@ import org.baratinage.jbam.utils.BamFilesHelpers;
 import org.baratinage.utils.ConsoleLogger;
 import org.baratinage.utils.fs.ReadWriteZip;
 
-/** handles running BaM */
+@Deprecated
 public class BamRun extends BaM {
 
   public static record BamRunProgress(

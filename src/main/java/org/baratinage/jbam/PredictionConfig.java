@@ -6,6 +6,7 @@ import org.baratinage.jbam.utils.ConfigFile;
 import org.baratinage.utils.ConsoleLogger;
 
 public class PredictionConfig {
+
   public final String predictionConfigFileName;
   public final PredictionInput[] inputs;
   public final PredictionOutput[] outputs;
@@ -130,7 +131,8 @@ public class PredictionConfig {
         "Propagate remnant uncertainty for each output variable? (size nY)");
     configFile.addItem(
         nPriorReplicates,
-        "Nsim[prior]. If <=0: posterior sampling (nsim is given by mcmc sample); if >0: sample nsim replicates from prior distribution");
+        "Nsim[prior]. If <=0: posterior sampling (nsim is given by mcmc sample); if >0: sample nsim"
+            + " replicates from prior distribution");
     configFile.addItem(
         spagOutputFileName, "Files containing spaghettis for each output variable (size nY)");
     configFile.addItem(
@@ -147,7 +149,8 @@ public class PredictionConfig {
           spagStateFileName, "Files containing spaghettis for each state variable (size nState)");
       configFile.addItem(
           transposeState,
-          " Post-processing: transpose spag file (so that each column is a spaghetti)? (size nState)");
+          " Post-processing: transpose spag file (so that each column is a spaghetti)? (size"
+              + " nState)");
       configFile.addItem(createStateEnvelop, "Post-processing: create envelops? (size nState)");
       configFile.addItem(envStateFileName, "Post-processing: name of envelop files (size nState)");
     }

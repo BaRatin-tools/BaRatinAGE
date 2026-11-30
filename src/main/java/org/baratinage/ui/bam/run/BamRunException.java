@@ -6,6 +6,7 @@ import java.util.function.Predicate;
 import org.baratinage.translation.T;
 import org.baratinage.ui.component.CommonDialog;
 
+@Deprecated
 public class BamRunException extends Exception {
 
   private record KnownBamRunError(Predicate<String> isKnownError, String errorMsgKey) {}
@@ -24,7 +25,8 @@ public class BamRunException extends Exception {
         new KnownBamRunError(
             (String msg) -> {
               return msg.contains(
-                  "Config_Read_Xtra:XtraRead:BaRatinBAC_XtraRead:FATAL: the number of active controls is not allowed to decrease");
+                  "Config_Read_Xtra:XtraRead:BaRatinBAC_XtraRead:FATAL: the number of active"
+                      + " controls is not allowed to decrease");
             },
             "bam_run_error_bac_invalid_matrix_no_ctrl_decrease"));
 
@@ -32,7 +34,8 @@ public class BamRunException extends Exception {
         new KnownBamRunError(
             (String msg) -> {
               return msg.contains(
-                  "Config_Read_Xtra:XtraRead:BaRatinBAC_XtraRead:FATAL: unsupported control matrix.");
+                  "Config_Read_Xtra:XtraRead:BaRatinBAC_XtraRead:FATAL: unsupported control"
+                      + " matrix.");
             },
             "bam_run_error_bac_unsupported_ctrl_matrix"));
   }

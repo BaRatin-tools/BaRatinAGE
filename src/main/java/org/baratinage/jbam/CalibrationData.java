@@ -19,11 +19,6 @@ public class CalibrationData {
   public final UncertainData[] inputs;
   public final UncertainData[] outputs;
 
-  /**
-   * Period index series, one column per period set, in the same order as the period sets of the
-   * priors UI. They are written as the leading columns of the data file, so the period set at index
-   * k maps to data column k + 1. This choice greatly simplifies the implementation.
-   */
   public final List<double[]> periodIndexColumns;
 
   public CalibrationData(
@@ -140,11 +135,11 @@ public class CalibrationData {
     List<double[]> dataColumns = new ArrayList<>();
     List<String> headers = new ArrayList<>();
 
-    // period index columns lead the data file so that the period set at index k
-    // corresponds to data column k + 1
+    // period index columns lead the data file; the 0-based period set index k
+    // maps to BaM data column k + 1 (BaM column indices are 1-based)
     for (int k = 0; k < periodIndexColumns.size(); k++) {
       dataColumns.add(periodIndexColumns.get(k));
-      headers.add("PERIOD_" + (k + 1));
+      headers.add("PERIOD_" + k);
     }
 
     for (UncertainData i : this.inputs) {

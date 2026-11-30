@@ -30,8 +30,54 @@ public class CalibrationResult {
   public final int nSamples;
   public final HashMap<String, Double> DIC;
 
-  public CalibrationResult(String workspace, CalibrationConfig calibConfig, RunOptions runOptions) {
+  public CalibrationResult(
+      CalibrationConfig calibConfig,
+      List<ResultColumn> resultColumns,
+      CalibrationDataResiduals calibrationDataResiduals,
+      Map<String, Double> DIC) {
+    this.calibrationConfig = calibConfig;
+    this.resultColumns = new ArrayList<>(resultColumns);
 
+    ResultColumn logPost = null;
+    for (ResultColumn rc : this.resultColumns) {
+      if (rc.kind == ResultColumn.KIND.LOGPOST) {
+        logPost = rc;
+        break;
+      }
+    }
+    if (logPost == null) {
+      ConsoleLogger.error("CalibrationResult Error: Cannot find 'LogPost' result column!");
+      maxpostIndex = -1;
+      nSamples = this.resultColumns.isEmpty() ? 0 : this.resultColumns.get(0).samples.length;
+      mcmcValues = new ArrayList<>();
+      mcmcHeaders = new String[] {};
+      mcmcSummaryValues = null;
+      this.calibrationDataResiduals = calibrationDataResiduals;
+      this.DIC = new HashMap<>(DIC); // NOT available from config + columns
+      return;
+    }
+
+    maxpostIndex = logPost.maxpostIndex;
+    nSamples = logPost.samples.length;
+
+    // Rebuild the cooked MCMC matrix.
+    List<double[]> values = new ArrayList<>();
+    List<String> headers = new ArrayList<>();
+    for (ResultColumn rc : this.resultColumns) {
+      values.add(rc.samples);
+      headers.add(rc.header);
+    }
+    mcmcValues = values;
+    mcmcHeaders = headers.toArray(new String[0]);
+
+    // Summary statistics are not rebuilt from result columns (no summary source here).
+    // TODO: reinstate summary statistics for sub-results when needed for the UI.
+    mcmcSummaryValues = null;
+    this.calibrationDataResiduals = calibrationDataResiduals;
+    this.DIC = new HashMap<>(DIC);
+  }
+
+  public CalibrationResult(String workspace, CalibrationConfig calibConfig, RunOptions runOptions) {
     resultColumns = new ArrayList<>();
 
     calibrationConfig = calibConfig;
@@ -126,8 +172,24 @@ public class CalibrationResult {
           }
           break;
         case VariableParameter vp:
-          ConsoleLogger.log("Not implemented");
-          // TODO: to implement
+          for (Parameter p : vp.subParameters) {
+            if (headerLookup.containsKey(p.name)) {
+              unmatchedHeaders.remove(p.name);
+              int index = headerLookup.get(p.name);
+              resultColumns.add(
+                  new ResultColumn(
+                      ResultColumn.KIND.ESTIMATED,
+                      p.name,
+                      mcmcValues.get(index),
+                      mcmcSummaryValues == null ? null : mcmcSummaryValues.get(index),
+                      maxpostIndex,
+                      p,
+                      vp));
+            } else {
+              ConsoleLogger.error(
+                  "Parameter '%s' not found in MCMC results. Should not happen.".formatted(p.name));
+            }
+          }
       }
     }
 
@@ -228,7 +290,6 @@ public class CalibrationResult {
               BamFilesHelpers.BAM_IMPOSSIBLE_SIMULATION_CODE,
               false,
               true);
-
     } catch (IOException e) {
       ConsoleLogger.error(
           "CalibrationResult Error: Failed to read MCMC values from file '"
@@ -282,7 +343,6 @@ public class CalibrationResult {
                 + filePath.getFileName()
                 + "' has an unexpected number of columns");
       }
-
     } catch (IOException e) {
       ConsoleLogger.error(
           "CalibrationResult Error: Failed to read DIC results file '"
@@ -306,11 +366,9 @@ public class CalibrationResult {
 
   private CalibrationDataResiduals readCalibrationDataResiduals(
       Path filePath, CalibrationData calibrationData) {
-
     CalibrationDataResiduals calDataResiduals = null;
 
     try {
-
       List<double[]> residualMatrix =
           ReadFile.readMatrix(
               filePath.toString(),
@@ -332,7 +390,6 @@ public class CalibrationResult {
       }
 
       calDataResiduals = new CalibrationDataResiduals(residualMatrix, calibrationData);
-
     } catch (IOException e) {
       ConsoleLogger.error(
           "CalibrationResult Error: Failed to read Calibration Data Residuals from file '"

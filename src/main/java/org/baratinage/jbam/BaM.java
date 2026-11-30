@@ -14,10 +14,46 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import org.baratinage.jbam.utils.BamFilesHelpers;
 import org.baratinage.jbam.utils.ConfigFile;
+import org.baratinage.jbam.utils.PeriodLayout;
 import org.baratinage.ui.bam.run.BamRunException;
 import org.baratinage.utils.ConsoleLogger;
 
 public class BaM {
+
+  // FIXME: lots of these method require `workspacePath` to be provided. Why?
+  //  the main config file already provides the main workspace path.
+
+  public static CalibrationConfig getCalibrationConfig(
+      String mainConfigFilePath, String workspacePath) {
+    ConfigFile configFile = ConfigFile.readConfigFile(mainConfigFilePath);
+    String modelFileName = configFile.getString(2);
+    String xTraFileName = configFile.getString(3);
+    String dataFileName = configFile.getString(4);
+    String[] structuralErrorFileNames = configFile.getStringArray(5);
+    String mcmcFileName = configFile.getString(6);
+    String mcmcCookingFileName = configFile.getString(7);
+    String mcmcSummaryFileName = configFile.getString(8);
+    String dataResidualFileName = configFile.getString(9);
+    return CalibrationConfig.readCalibrationConfig(
+        workspacePath,
+        modelFileName,
+        xTraFileName,
+        dataFileName,
+        structuralErrorFileNames,
+        mcmcFileName,
+        mcmcCookingFileName,
+        mcmcSummaryFileName,
+        dataResidualFileName);
+  }
+
+  public static CalibrationResult getCalibrationResult(
+      String mainConfigFilePath, String workspacePath) {
+    ConfigFile configFile = ConfigFile.readConfigFile(mainConfigFilePath);
+    String runOptionFileName = configFile.getString(1);
+    RunOptions runOptions = RunOptions.readRunOptions(workspacePath, runOptionFileName);
+    CalibrationConfig calibConfig = BaM.getCalibrationConfig(mainConfigFilePath, workspacePath);
+    return new CalibrationResult(workspacePath, calibConfig, runOptions);
+  }
 
   public static BaM buildFromWorkspace(String mainConfigFilePath, String workspacePath) {
     ConsoleLogger.log("building BaM object from workspace...");
@@ -84,6 +120,12 @@ public class BaM {
     }
     return new BaM(
         calibrationConfig, predictionConfigs, runOptions, calibrationResult, predictionResults);
+  }
+
+  public static BaM buildBamForCalibration(CalibrationConfig calibConfig) {
+    RunOptions runOptions =
+        new RunOptions(BamFilesHelpers.CONFIG_RUN_OPTIONS, true, true, true, false);
+    return new BaM(calibConfig, null, runOptions, null, null);
   }
 
   public static BaM buildBamForCalibration(

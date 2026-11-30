@@ -12,6 +12,7 @@ import org.baratinage.jbam.utils.BamFilesHelpers;
 import org.baratinage.ui.bam.run.BamRun.BamRunProgress;
 import org.baratinage.utils.ConsoleLogger;
 
+@Deprecated
 public class BamMonitoring {
 
   private static final String MONITOR_FILE_SUFFIX = ".monitor";
