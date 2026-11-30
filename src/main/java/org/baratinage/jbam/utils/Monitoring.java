@@ -4,8 +4,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
-import javax.swing.SwingWorker;
 import org.baratinage.jbam.BaM;
 import org.baratinage.jbam.PredictionConfig;
 import org.baratinage.utils.ConsoleLogger;
@@ -70,10 +70,10 @@ public class Monitoring {
     }
   }
 
-  private SwingWorker<Void, String> bamWorker = null;
+  private BooleanSupplier isDone = null;
 
-  public void setBamWorker(SwingWorker<Void, String> worker) {
-    bamWorker = worker;
+  public void setIsRunDoneSupplier(BooleanSupplier isDone) {
+    this.isDone = isDone;
   }
 
   public void startMonitoring() throws InterruptedException {
@@ -91,7 +91,7 @@ public class Monitoring {
         k++;
         Thread.sleep(CHECK_INTERVAL);
 
-        if (bamWorker != null && bamWorker.isDone()) {
+        if (isDone != null && isDone.getAsBoolean()) {
           ConsoleLogger.log("Associated BaM process no longer running");
           break;
         }
