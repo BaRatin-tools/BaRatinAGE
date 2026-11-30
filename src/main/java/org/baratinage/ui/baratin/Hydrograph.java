@@ -10,6 +10,7 @@ import org.baratinage.jbam.PredictionInput;
 import org.baratinage.jbam.PredictionOutput;
 import org.baratinage.jbam.PredictionResult;
 import org.baratinage.jbam.PredictionState;
+import org.baratinage.jbam.utils.PeriodLayout;
 import org.baratinage.translation.T;
 import org.baratinage.ui.bam.BamConfig;
 import org.baratinage.ui.bam.BamItem;
@@ -259,6 +260,18 @@ public class Hydrograph extends BamItem implements IPredictionMaster {
 
   @Override
   public PredExpSet getPredExps() {
+    List<PredExp> experiments = new ArrayList<>();
+    PredictionConfig[] predConfigs = getPredictionConfigs(null);
+    for (PredictionConfig pc : predConfigs) {
+      experiments.add(new PredExp(pc));
+    }
+    return new PredExpSet(experiments);
+  }
+
+  @Override
+  public PredictionConfig[] getPredictionConfigs(PeriodLayout periodLayout) {
+
+    List<PredictionConfig> predictionConfigs = new ArrayList<>();
 
     PredictionInput errorFreeStage = currentLimnigraph.getErrorFreePredictionInput();
     if (errorFreeStage == null) {
@@ -266,61 +279,53 @@ public class Hydrograph extends BamItem implements IPredictionMaster {
       return null;
     }
     PredictionInput uncertainStage = currentLimnigraph.getUncertainPredictionInput();
-
     PredictionOutput maxpostOutput = PredictionOutput.buildPredictionOutput("maxpost", "Q", false);
     PredictionOutput uParamLimniOutput =
         PredictionOutput.buildPredictionOutput("uParamLimni", "Q", false);
     PredictionOutput uStructParamLimniOutput =
         PredictionOutput.buildPredictionOutput("uStructParamLimni", "Q", true);
 
-    PredictionConfig maxpostPrediction =
+    predictionConfigs.add(
         PredictionConfig.buildPosteriorPrediction(
             "maxpost",
             new PredictionInput[] {errorFreeStage},
             new PredictionOutput[] {maxpostOutput},
             new PredictionState[] {},
             false,
-            false);
-
-    List<PredExp> experiments = new ArrayList<>();
-    experiments.add(new PredExp(maxpostPrediction));
+            false));
 
     if (uncertainStage != null) {
       PredictionOutput uLimniOutput = PredictionOutput.buildPredictionOutput("uLimni", "Q", false);
-
-      experiments.add(
-          new PredExp(
-              PredictionConfig.buildPosteriorPrediction(
-                  "uLimni",
-                  new PredictionInput[] {uncertainStage},
-                  new PredictionOutput[] {uLimniOutput},
-                  new PredictionState[] {},
-                  false,
-                  false)));
+      predictionConfigs.add(
+          PredictionConfig.buildPosteriorPrediction(
+              "uLimni",
+              new PredictionInput[] {uncertainStage},
+              new PredictionOutput[] {uLimniOutput},
+              new PredictionState[] {},
+              false,
+              false));
     } else {
       uncertainStage = errorFreeStage;
     }
 
-    experiments.add(
-        new PredExp(
-            PredictionConfig.buildPosteriorPrediction(
-                "uLimniParam",
-                new PredictionInput[] {uncertainStage},
-                new PredictionOutput[] {uParamLimniOutput},
-                new PredictionState[] {},
-                true,
-                false)));
-    experiments.add(
-        new PredExp(
-            PredictionConfig.buildPosteriorPrediction(
-                "uTotal",
-                new PredictionInput[] {uncertainStage},
-                new PredictionOutput[] {uStructParamLimniOutput},
-                new PredictionState[] {},
-                true,
-                false)));
+    predictionConfigs.add(
+        PredictionConfig.buildPosteriorPrediction(
+            "uLimniParam",
+            new PredictionInput[] {uncertainStage},
+            new PredictionOutput[] {uParamLimniOutput},
+            new PredictionState[] {},
+            true,
+            false));
+    predictionConfigs.add(
+        PredictionConfig.buildPosteriorPrediction(
+            "uTotal",
+            new PredictionInput[] {uncertainStage},
+            new PredictionOutput[] {uStructParamLimniOutput},
+            new PredictionState[] {},
+            true,
+            false));
 
-    return new PredExpSet(experiments);
+    return predictionConfigs.toArray(PredictionConfig[]::new);
   }
 
   private void updateResults() {

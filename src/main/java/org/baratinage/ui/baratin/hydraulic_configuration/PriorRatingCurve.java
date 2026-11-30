@@ -192,43 +192,62 @@ public class PriorRatingCurve<HCT extends BamItem & IModelDefinition & IPriors>
 
   @Override
   public PredExpSet getPredExps() {
+    List<PredExp> experiments = new ArrayList<>();
+    PredictionConfig[] predConfigs =
+        getPredictionConfigs(bamExeController.config.buildPeriodLayout());
+    for (PredictionConfig pc : predConfigs) {
+      experiments.add(new PredExp(pc));
+    }
+    return new PredExpSet(experiments);
+  }
+
+  @Override
+  public PredictionConfig[] getPredictionConfigs(PeriodLayout periodLayout) {
+
+    List<PredictionConfig> predictionConfigs = new ArrayList<>();
 
     PredictionOutput maxpostOutput = PredictionOutput.buildPredictionOutput("maxpost", "Q", false);
     PredictionOutput uParamOutput = PredictionOutput.buildPredictionOutput("uParam", "Q", false);
-
     PredictionInput predInput = priorRatingCurveStageGrid.getPredictionInput();
     if (predInput == null) {
       ConsoleLogger.warn("No valid rating curve stage grid.");
       return null;
     }
 
-    return new PredExpSet(
-        new PredExp(
-            PredictionConfig.buildPriorPrediction(
-                "maxpost",
-                new PredictionInput[] {predInput},
-                new PredictionOutput[] {maxpostOutput},
-                new PredictionState[] {},
-                false,
-                AppSetup.CONFIG.N_SAMPLES_PRIOR_RUN.get(),
-                false)),
-        new PredExp(
-            PredictionConfig.buildPriorPrediction(
-                "u",
-                new PredictionInput[] {predInput},
-                new PredictionOutput[] {uParamOutput},
-                new PredictionState[] {},
-                true,
-                AppSetup.CONFIG.N_SAMPLES_PRIOR_RUN.get(),
-                false)));
+    predictionConfigs.add(
+        PredictionConfig.buildPriorPrediction(
+            "maxpost",
+            new PredictionInput[] {predInput},
+            new PredictionOutput[] {maxpostOutput},
+            new PredictionState[] {},
+            false,
+            AppSetup.CONFIG.N_SAMPLES_PRIOR_RUN.get(),
+            false));
+
+    predictionConfigs.add(
+        PredictionConfig.buildPriorPrediction(
+            "u",
+            new PredictionInput[] {predInput},
+            new PredictionOutput[] {uParamOutput},
+            new PredictionState[] {},
+            true,
+            AppSetup.CONFIG.N_SAMPLES_PRIOR_RUN.get(),
+            false));
+
+    return predictionConfigs.toArray(PredictionConfig[]::new);
   }
 
   public BamConfig saveConfig(boolean writeFiles) {
     BamConfig config = new BamConfig(0);
     config.JSON.put("stageGridConfig", priorRatingCurveStageGrid.toJSON());
-    if (bamRunConfigAndRes != null) {
-      config.JSON.put("bamRunId", bamRunConfigAndRes.id);
-      config.FILE_PATHS.add(bamRunConfigAndRes.zipRun(writeFiles));
+    if (bamRunResult != null) {
+      config.JSON.put("bamRunId", bamRunResult.id);
+      String zipName = bamRunResult.id + ".zip";
+      Path zipPath = Path.of(AppSetup.PATH_APP_TEMP_DIR, zipName);
+      if (writeFiles) {
+        bamRunResult.zipRun(zipPath.toString());
+      }
+      config.FILE_PATHS.add(zipPath.toString());
     }
     if (jsonBackup != null) {
       config.JSON.put("backup", jsonBackup);

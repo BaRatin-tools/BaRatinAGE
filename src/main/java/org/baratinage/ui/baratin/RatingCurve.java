@@ -20,6 +20,7 @@ import org.baratinage.jbam.PredictionResult;
 import org.baratinage.jbam.PredictionState;
 import org.baratinage.jbam.StructuralErrorModel;
 import org.baratinage.jbam.utils.BamFilesHelpers;
+import org.baratinage.jbam.utils.PeriodLayout;
 import org.baratinage.translation.T;
 import org.baratinage.ui.bam.BamConfig;
 import org.baratinage.ui.bam.BamItem;
@@ -565,42 +566,54 @@ public class RatingCurve extends BamItem
 
   @Override
   public PredExpSet getPredExps() {
+    List<PredExp> experiments = new ArrayList<>();
+    PredictionConfig[] predConfigs = getPredictionConfigs(null);
+    for (PredictionConfig pc : predConfigs) {
+      experiments.add(new PredExp(pc));
+    }
+    return new PredExpSet(experiments);
+  }
+
+  @Override
+  public PredictionConfig[] getPredictionConfigs(PeriodLayout periodLayout) {
+
+    List<PredictionConfig> predictionConfigs = new ArrayList<>();
 
     PredictionInput predInput = ratingCurveStageGrid.getPredictionInput();
     if (predInput == null) {
       ConsoleLogger.warn("No valid rating curve stage grid.");
       return null;
     }
-
     PredictionOutput maxpostOutput = PredictionOutput.buildPredictionOutput("maxpost", "Q", false);
     PredictionOutput uParamOutput = PredictionOutput.buildPredictionOutput("uParam", "Q", false);
     PredictionOutput uTotalOutput = PredictionOutput.buildPredictionOutput("uTotal", "Q", true);
 
-    return new PredExpSet(
-        new PredExp(
-            PredictionConfig.buildPosteriorPrediction(
-                "maxpost",
-                new PredictionInput[] {predInput},
-                new PredictionOutput[] {maxpostOutput},
-                new PredictionState[] {},
-                false,
-                false)),
-        new PredExp(
-            PredictionConfig.buildPosteriorPrediction(
-                "uParam",
-                new PredictionInput[] {predInput},
-                new PredictionOutput[] {uParamOutput},
-                new PredictionState[] {},
-                true,
-                false)),
-        new PredExp(
-            PredictionConfig.buildPosteriorPrediction(
-                "uTotal",
-                new PredictionInput[] {predInput},
-                new PredictionOutput[] {uTotalOutput},
-                new PredictionState[] {},
-                true,
-                false)));
+    predictionConfigs.add(
+        PredictionConfig.buildPosteriorPrediction(
+            "maxpost",
+            new PredictionInput[] {predInput},
+            new PredictionOutput[] {maxpostOutput},
+            new PredictionState[] {},
+            false,
+            false));
+    predictionConfigs.add(
+        PredictionConfig.buildPosteriorPrediction(
+            "uParam",
+            new PredictionInput[] {predInput},
+            new PredictionOutput[] {uParamOutput},
+            new PredictionState[] {},
+            true,
+            false));
+    predictionConfigs.add(
+        PredictionConfig.buildPosteriorPrediction(
+            "uTotal",
+            new PredictionInput[] {predInput},
+            new PredictionOutput[] {uTotalOutput},
+            new PredictionState[] {},
+            true,
+            false));
+
+    return predictionConfigs.toArray(PredictionConfig[]::new);
   }
 
   private void updateResults() {
