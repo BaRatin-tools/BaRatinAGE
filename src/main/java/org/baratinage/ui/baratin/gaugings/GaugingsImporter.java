@@ -232,7 +232,7 @@ public class GaugingsImporter extends DataImporter {
     if (!qColOk) {
       errorPanel.addChild(
           MsgPanel.buildMsgPanel(
-              T.text("discharge"), buildErrorMessage(hInvalidIndices), MsgPanel.TYPE.ERROR));
+              T.text("discharge"), buildErrorMessage(qInvalidIndices), MsgPanel.TYPE.ERROR));
     }
     if (!uqColOk) {
       errorPanel.addChild(
