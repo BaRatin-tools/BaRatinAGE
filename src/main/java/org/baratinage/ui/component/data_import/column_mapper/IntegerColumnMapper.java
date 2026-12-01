@@ -7,10 +7,21 @@ import org.baratinage.AppSetup;
 public class IntegerColumnMapper extends SingleColumnMapper<Integer> {
 
   private static Integer toInteger(String v) {
+    String s = v.trim();
     try {
-      Integer i = Integer.parseInt(v);
+      Integer i = Integer.parseInt(s);
       return i == null ? AppSetup.CONFIG.INT_MISSING_VALUE : i;
     } catch (Exception e) {
+      // Accept integer-valued numbers written as doubles (e.g. "1.0", "1e3"),
+      // which Integer.parseInt rejects but Double.parseDouble accepts.
+      try {
+        double d = Double.parseDouble(s);
+        if (d == Math.rint(d) && d >= Integer.MIN_VALUE && d <= Integer.MAX_VALUE) {
+          return (int) d;
+        }
+      } catch (NumberFormatException ignored) {
+        // not a number at all
+      }
       return AppSetup.CONFIG.INT_MISSING_VALUE;
     }
   }
