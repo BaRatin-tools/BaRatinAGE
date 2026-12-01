@@ -30,6 +30,7 @@ public class DataFileReader extends SimpleFlowPanel {
   private final JCheckBox hasHeaderCheckBox;
   private final SimpleIntegerField nSkipRowField;
   private final SimpleTextField missingValueCodeField;
+  private final JCheckBox decimalCommaCheckBox;
 
   private CommonDialog.CustomFileFilter[] fileFilters = new CommonDialog.CustomFileFilter[0];
 
@@ -117,6 +118,12 @@ public class DataFileReader extends SimpleFlowPanel {
       fireChangeListeners();
     });
 
+    decimalCommaCheckBox = new JCheckBox();
+    decimalCommaCheckBox.setSelected(false);
+    decimalCommaCheckBox.addActionListener(e -> {
+      fireChangeListeners();
+    });
+
     // **********************************************************
     // import settings panel
 
@@ -152,6 +159,8 @@ public class DataFileReader extends SimpleFlowPanel {
 
     importSettingsRightPanel.addChild(hasHeaderCheckBox, false);
 
+    importSettingsRightPanel.addChild(decimalCommaCheckBox, false);
+
     // **********************************************************
     // final panel
 
@@ -179,6 +188,7 @@ public class DataFileReader extends SimpleFlowPanel {
     T.t(this, hasHeaderCheckBox, false, "has_header_row");
     T.t(this, nSkipRowLabel, false, "n_rows_to_skip");
     T.t(this, missingValueCodeLabel, false, "missing_value_code");
+    T.t(this, decimalCommaCheckBox, false, "use_comma_as_decimal");
   }
 
   public JSONObject toJSON() {
@@ -187,6 +197,7 @@ public class DataFileReader extends SimpleFlowPanel {
     json.put("nSkip", nSkipRowField.getIntValue());
     json.put("mvCode", missingValueCodeField.getText());
     json.put("hasHeaderRow", hasHeaderCheckBox.isSelected());
+    json.put("useCommaAsDecimal", decimalCommaCheckBox.isSelected());
     return json;
   }
 
@@ -203,6 +214,9 @@ public class DataFileReader extends SimpleFlowPanel {
     if (json.has("hasHeaderRow")) {
       hasHeaderCheckBox.setSelected(json.getBoolean("hasHeaderRow"));
     }
+    if (json.has("useCommaAsDecimal")) {
+      decimalCommaCheckBox.setSelected(json.getBoolean("useCommaAsDecimal"));
+    }
   }
 
   private String[] getColSepOptionKeys() {
@@ -217,6 +231,10 @@ public class DataFileReader extends SimpleFlowPanel {
       return colSepOptions.get(colSepOptionsKeys[index]);
     }
     return null;
+  }
+
+  public boolean useCommaAsDecimal() {
+    return decimalCommaCheckBox.isSelected();
   }
 
   public File getFile() {
@@ -272,6 +290,16 @@ public class DataFileReader extends SimpleFlowPanel {
     return parsedHeaders;
   }
 
+  private void convertDecimalCommas(List<String[]> rows) {
+    for (String[] row : rows) {
+      for (int k = 0; k < row.length; k++) {
+        if (row[k] != null && row[k].indexOf(',') >= 0) {
+          row[k] = row[k].replace(',', '.');
+        }
+      }
+    }
+  }
+
   private void updateParsedData() {
     if (fileLines == null || fileLines.length <= nSkipRowField.getIntValue()) {
       // when there is no data to parse
@@ -308,6 +336,9 @@ public class DataFileReader extends SimpleFlowPanel {
       parsedData.add(singleColumn);
       String header = nRowStart - 1 >= 0 ? fileLines[nRowStart - 1] : "-";
       parsedHeaders = new String[] {header};
+      if (decimalCommaCheckBox.isSelected()) {
+        convertDecimalCommas(parsedData);
+      }
       return;
     }
 
@@ -324,6 +355,9 @@ public class DataFileReader extends SimpleFlowPanel {
     parsedHeaders = headers;
 
     // update parsed data
+    if (decimalCommaCheckBox.isSelected()) {
+      convertDecimalCommas(dataString);
+    }
     parsedData = dataString;
 
     // update skipped rows set
