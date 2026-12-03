@@ -118,6 +118,13 @@ public class SimpleFlowPanel extends JPanel implements Scrollable {
     repaint();
   }
 
+  public void removeChild(JComponent child) {
+    super.remove(child);
+    childrenConfigs.remove(child);
+    revalidate();
+    repaint();
+  }
+
   public void setPadding(int padding) {
     setPadding(padding, padding, padding, padding);
   }
