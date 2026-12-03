@@ -18,6 +18,18 @@ public class Arr {
     return newArray;
   }
 
+  /** Remove elements at the given indices from a int array. */
+  public static int[] removeElements(int[] array, List<Integer> indicesToRemove) {
+    int[] newArray = new int[array.length - indicesToRemove.size()];
+    int newIndex = 0;
+    for (int i = 0; i < array.length; i++) {
+      if (!indicesToRemove.contains(i)) {
+        newArray[newIndex++] = array[i];
+      }
+    }
+    return newArray;
+  }
+
   /** Remove elements at the given indices from a LocalDateTime array. */
   public static LocalDateTime[] removeElements(
       LocalDateTime[] array, List<Integer> indicesToRemove) {
@@ -46,6 +58,16 @@ public class Arr {
   /** Append a new value to the end of a double array. */
   public static double[] push(double[] array, double newValue) {
     double[] newArray = new double[array.length + 1];
+    for (int k = 0; k < array.length; k++) {
+      newArray[k] = array[k];
+    }
+    newArray[array.length] = newValue;
+    return newArray;
+  }
+
+  /** Append a new value to the end of an int array. */
+  public static int[] push(int[] array, int newValue) {
+    int[] newArray = new int[array.length + 1];
     for (int k = 0; k < array.length; k++) {
       newArray[k] = array[k];
     }
