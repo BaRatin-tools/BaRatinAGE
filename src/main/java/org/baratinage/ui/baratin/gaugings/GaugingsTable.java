@@ -1,6 +1,7 @@
 package org.baratinage.ui.baratin.gaugings;
 
 import java.time.LocalDateTime;
+import java.util.Map;
 import javax.swing.JToggleButton;
 import javax.swing.event.TableModelEvent;
 import org.baratinage.AppSetup;
@@ -14,6 +15,8 @@ public class GaugingsTable extends DataTable {
   private boolean hasDateTime = false;
   private boolean hasStageUncertainty = false;
 
+  private String[] periodSetNames = new String[0];
+
   public final JToggleButton editableGaugingsToggle = new JToggleButton();
 
   private boolean doNotFireChangeListeners = false;
@@ -22,6 +25,7 @@ public class GaugingsTable extends DataTable {
     editableGaugingsToggle.setIcon(AppSetup.ICONS.EDIT);
 
     addChangeListener(e -> {
+      // FIXME: could make all columns editable I think
       if (doNotFireChangeListeners) {
         return;
       }
@@ -70,6 +74,14 @@ public class GaugingsTable extends DataTable {
     setValueAt(gauging.dischargeUncertainty, rowIndex, colIndex);
     colIndex++;
     setValueAt(gauging.isActive, rowIndex, colIndex);
+
+    colIndex++;
+    for (String name : periodSetNames) {
+      Integer v = gauging.periodSetIndices == null ? null : gauging.periodSetIndices.get(name);
+      setValueAt(v == null ? AppSetup.CONFIG.INT_MISSING_VALUE : v, rowIndex, colIndex);
+      colIndex++;
+    }
+
     doNotFireChangeListeners = false;
     fireChangeListeners(new TableModelEvent(model, rowIndex));
   }
@@ -84,6 +96,8 @@ public class GaugingsTable extends DataTable {
     hasStageUncertainty = stageAbsoluteUncertainty != null;
 
     clearColumns();
+
+    // set  columns
     LocalDateTime[] dateTime = dataset.getDateTime();
     hasDateTime = dateTime != null;
     if (hasDateTime) {
@@ -97,8 +111,16 @@ public class GaugingsTable extends DataTable {
     addColumn(dataset.getDischargePercentUncertainty());
     addColumn(dataset.getStateAsBoolean(), true);
 
+    Map<String, int[]> periodSetIndices = dataset.getPeriodSetIndices();
+    periodSetNames =
+        periodSetIndices == null ? new String[0] : periodSetIndices.keySet().toArray(String[]::new);
+    for (String name : periodSetNames) {
+      addColumn(periodSetIndices.get(name));
+    }
+
     updateData();
 
+    // set column precision
     int i = hasDateTime ? 1 : 0;
     setColumnNumberPrecision(i, 3, true); // stage
     if (hasStageUncertainty) {
@@ -108,6 +130,7 @@ public class GaugingsTable extends DataTable {
     setColumnNumberPrecision(i + 1, 3, false);
     setColumnNumberPrecision(i + 2, 1, false);
 
+    // set column headers
     T.clear(table);
     T.t(
         table,
@@ -125,6 +148,11 @@ public class GaugingsTable extends DataTable {
           setHeader(1 + offset, T.text("discharge"));
           setHeader(2 + offset, T.text("discharge_uncertainty_percent"));
           setHeader(3 + offset, T.text("active_gauging"));
+
+          for (int k = 0; k < periodSetNames.length; k++) {
+            setHeader(4 + offset + k, periodSetNames[k]);
+          }
+
           updateHeader();
         });
   }
@@ -132,10 +160,6 @@ public class GaugingsTable extends DataTable {
   public void updateTable(GaugingsDataset gaugingDataset) {
     dataset = gaugingDataset;
     rebuildTable();
-
-    // for (int k = 0; k < gaugingDataset.getNumberOfRows(); k++) {
-    // updateGauging(k, gaugingDataset.getGauging(k));
-    // }
   }
 
   public void updateTable() {

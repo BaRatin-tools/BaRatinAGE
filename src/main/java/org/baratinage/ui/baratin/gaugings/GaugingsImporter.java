@@ -2,6 +2,8 @@ package org.baratinage.ui.baratin.gaugings;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Set;
 import javax.swing.JButton;
@@ -18,6 +20,7 @@ import org.baratinage.ui.component.data_import.DataImporter;
 import org.baratinage.ui.component.data_import.column_mapper.BooleanColumnMapper;
 import org.baratinage.ui.component.data_import.column_mapper.DateTimeColumnMapper;
 import org.baratinage.ui.component.data_import.column_mapper.DoubleColumnMapper;
+import org.baratinage.ui.component.data_import.column_mapper.IntegerColumnMapper;
 import org.baratinage.ui.container.GridPanel;
 import org.baratinage.ui.container.SimpleFlowPanel;
 import org.baratinage.utils.ConsoleLogger;
@@ -28,7 +31,6 @@ import org.json.JSONObject;
 
 public class GaugingsImporter extends DataImporter {
 
-  private GaugingsDataset gaugingDataset;
   private GaugingsDataset dataset;
 
   private final DoubleColumnMapper stageColMapper;
@@ -37,8 +39,14 @@ public class GaugingsImporter extends DataImporter {
   private final BooleanColumnMapper validityColMapper;
   private final DateTimeColumnMapper dateTimeColMapper;
   private final DoubleColumnMapper stageUColMapper;
+  private final List<IntegerColumnMapper> periodIndicesColMappers;
 
   private static JSONObject lastGlobalImporterConfig = null;
+
+  private final ChangeListener cbChangeListener =
+      chEvt -> {
+        TimedActions.debounce(ID, AppSetup.CONFIG.DEBOUNCED_DELAY_MS, this::updateValidityStatus);
+      };
 
   public GaugingsImporter() {
     super();
@@ -63,6 +71,7 @@ public class GaugingsImporter extends DataImporter {
     dateTimeColMapper = new DateTimeColumnMapper();
 
     stageUColMapper = new DoubleColumnMapper();
+
     SimpleFlowPanel stageUColMapperPanel = new SimpleFlowPanel();
     stageUColMapperPanel.setGap(5);
     JButton btnWarning = new JButton();
@@ -74,6 +83,38 @@ public class GaugingsImporter extends DataImporter {
     });
     stageUColMapperPanel.addChild(stageUColMapper, true);
     stageUColMapperPanel.addChild(btnWarning, false);
+
+    periodIndicesColMappers = new ArrayList<>();
+    SimpleFlowPanel periodIndicesColMappersPanel = new SimpleFlowPanel(true);
+    periodIndicesColMappersPanel.setGap(5);
+    JButton addPeriodSetColBtn = new JButton(T.text("add_period_set_column"));
+    periodIndicesColMappersPanel.addChild(addPeriodSetColBtn);
+
+    addPeriodSetColBtn.addActionListener(_ -> {
+      SimpleFlowPanel periodSetColPanel = new SimpleFlowPanel();
+      periodSetColPanel.setGap(5);
+      IntegerColumnMapper mapper = new IntegerColumnMapper();
+
+      if (dataFileReader.getFile() != null) {
+        mapper.setData(
+            dataFileReader.getData(),
+            dataFileReader.getHeaders(),
+            dataFileReader.getMissingValue());
+      }
+      mapper.combobox.addChangeListener(cbChangeListener);
+
+      JButton delPeriodSetPanel = new JButton("delete");
+      delPeriodSetPanel.addActionListener(_ -> {
+        periodIndicesColMappers.remove(mapper);
+        periodIndicesColMappersPanel.removeChild(periodSetColPanel);
+        updateValidityStatus();
+      });
+      periodSetColPanel.addChild(mapper, 1);
+      periodSetColPanel.addChild(delPeriodSetPanel, 0);
+
+      periodIndicesColMappers.add(mapper);
+      periodIndicesColMappersPanel.addChild(periodSetColPanel);
+    });
 
     // **********************************************************
     // layout and labels
@@ -112,6 +153,7 @@ public class GaugingsImporter extends DataImporter {
 
     colMappingRightPanel.addChild(dateTimeColMapper, false);
     colMappingRightPanel.addChild(stageUColMapperPanel, false);
+    colMappingRightPanel.addChild(periodIndicesColMappersPanel, false);
 
     mainConfigPanel.addChild(colMappingMainPanel, true);
 
@@ -128,10 +170,6 @@ public class GaugingsImporter extends DataImporter {
 
     // **********************************************************
     // when updating a field
-    ChangeListener cbChangeListener =
-        chEvt -> {
-          TimedActions.debounce(ID, AppSetup.CONFIG.DEBOUNCED_DELAY_MS, this::updateValidityStatus);
-        };
 
     stageColMapper.combobox.addChangeListener(cbChangeListener);
     dischargeColMapper.combobox.addChangeListener(cbChangeListener);
@@ -189,6 +227,10 @@ public class GaugingsImporter extends DataImporter {
     dataPreview.setColumnMapper(dischargeUColMapper.getIndex(), dischargeUColMapper);
     dataPreview.setColumnMapper(validityColMapper.getIndex(), validityColMapper);
     dataPreview.setColumnMapper(stageUColMapper.getIndex(), stageUColMapper);
+    for (IntegerColumnMapper icp : periodIndicesColMappers) {
+      dataPreview.setColumnMapper(icp.getIndex(), icp);
+    }
+
     int[] dateTimeIndices = dateTimeColMapper.getIndices();
     for (int i : dateTimeIndices) {
       dataPreview.setColumnMapper(i, dateTimeColMapper);
@@ -266,34 +308,6 @@ public class GaugingsImporter extends DataImporter {
     dataPreview.updatePreviewTable();
   }
 
-  public GaugingsDataset getGaugingDataset() {
-    return gaugingDataset;
-  }
-
-  private static GaugingsDataset baremeFileToGaugingDataset(String fileName, String filePath) {
-    try {
-      List<double[]> data =
-          ReadFile.readMatrix(filePath, " ", 1, Integer.MAX_VALUE, "", true, true);
-
-      double[] h = data.get(0);
-      double[] Q = data.get(2);
-      double[] uQ = data.get(3);
-
-      int n = h.length;
-      for (int k = 0; k < n; k++) {
-        double uQpercent = (uQ[k] * 2) / Q[k] * 100;
-        uQ[k] = uQpercent;
-      }
-
-      return GaugingsDataset.buildGaugingsDataset(fileName, h, Q, uQ, null, null, null);
-    } catch (IOException e) {
-      ConsoleLogger.error("Failed to read Bareme .bad file!");
-      ConsoleLogger.error(e);
-    }
-
-    return null;
-  }
-
   public GaugingsDataset getDataset() {
     return dataset;
   }
@@ -331,7 +345,6 @@ public class GaugingsImporter extends DataImporter {
     String fileName = dataFileReader.getFile().getName();
 
     if (isBaremeBadFile(fileName)) {
-      gaugingDataset = baremeFileToGaugingDataset(fileName, dataFileReader.getFilePath());
       GaugingsDataset gaugings =
           buildGaugingDatasetFromBaremeFile(fileName, dataFileReader.getFilePath());
       if (gaugings == null) {
@@ -349,6 +362,9 @@ public class GaugingsImporter extends DataImporter {
     validityColMapper.setData(data, headers, missingValue);
     dateTimeColMapper.setData(data, headers, missingValue);
     stageUColMapper.setData(data, headers, missingValue);
+    for (IntegerColumnMapper icp : periodIndicesColMappers) {
+      icp.setData(data, headers, missingValue);
+    }
 
     stageColMapper.guessColumnIndex(false);
     dischargeColMapper.guessColumnIndex(false);
@@ -367,9 +383,15 @@ public class GaugingsImporter extends DataImporter {
     LocalDateTime[] dateTime = dateTimeColMapper.getParsedColumn();
     boolean[] v = validityColMapper.getParsedColumn();
     double[] uh = stageUColMapper.getParsedColumn();
+    LinkedHashMap<String, int[]> psi = new LinkedHashMap<>();
+    for (IntegerColumnMapper icp : periodIndicesColMappers) {
+      int[] pIndices = icp.getParsedColumn();
+      if (pIndices == null) continue;
+      String pName = icp.combobox.getSelectedItemLabel().getText();
+      pName = pName.replaceAll("%", "");
+      psi.put(pName, pIndices);
+    }
 
-    dataset = GaugingsDataset.buildGaugingsDataset(fileName, h, Q, uQ, v, dateTime, uh);
-
-    gaugingDataset = GaugingsDataset.buildGaugingsDataset(fileName, h, Q, uQ, v, dateTime, uh);
+    dataset = GaugingsDataset.buildGaugingsDataset(fileName, h, Q, uQ, v, dateTime, uh, psi);
   }
 }

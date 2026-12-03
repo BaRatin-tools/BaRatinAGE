@@ -3,7 +3,11 @@ package org.baratinage.ui.baratin.gaugings;
 import java.text.ParseException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import javax.swing.JButton;
 import javax.swing.JFormattedTextField.AbstractFormatter;
 import javax.swing.JLabel;
@@ -38,7 +42,27 @@ public class GaugingEditor extends SimpleFlowPanel {
   private final JLabel dischargeLabel = new JLabel();
   private final JLabel dischargeUncertaintyLabel = new JLabel();
 
+  private final Map<String, SimpleNumberField> periodIndexFields = new LinkedHashMap<>();
+  private final Map<String, JLabel> periodIndexLabels = new LinkedHashMap<>();
+
   private final MsgPanel multiSelectionWarningMsg = new MsgPanel(MsgPanel.TYPE.WARNING, true);
+
+  private final DefaultFormatterFactory emptyValueFormatterFactory =
+      new DefaultFormatterFactory(
+          new AbstractFormatter() {
+            @Override
+            public Object stringToValue(String text) throws ParseException {
+              if ("-".equals(text) || text == null || text.trim().isEmpty()) {
+                return null;
+              }
+              return text;
+            }
+
+            @Override
+            public String valueToString(Object value) throws ParseException {
+              return (value == null) ? "-" : value.toString();
+            }
+          });
 
   // controls reactivity to avoid infinite callbacks loop
   // and other exeptions
@@ -92,23 +116,6 @@ public class GaugingEditor extends SimpleFlowPanel {
         };
     stateField = new SimpleCheckbox();
 
-    DefaultFormatterFactory emptyValueFormatterFactory =
-        new DefaultFormatterFactory(
-            new AbstractFormatter() {
-              @Override
-              public Object stringToValue(String text) throws ParseException {
-                if ("-".equals(text) || text == null || text.trim().isEmpty()) {
-                  return null;
-                }
-                return text;
-              }
-
-              @Override
-              public String valueToString(Object value) throws ParseException {
-                return (value == null) ? "-" : value.toString();
-              }
-            });
-
     stageField.setFormatterFactory(emptyValueFormatterFactory);
     stageUncertaintyField.setFormatterFactory(emptyValueFormatterFactory);
     dischargeField.setFormatterFactory(emptyValueFormatterFactory);
@@ -135,6 +142,19 @@ public class GaugingEditor extends SimpleFlowPanel {
         multiSelectionWarningMsg.message,
         false,
         "changes_will_affect_all_selected_gaugings_warning");
+  }
+
+  private SimpleNumberField createPeriodIndexField() {
+    SimpleNumberField f =
+        new SimpleNumberField(true) {
+          @Override
+          public boolean isValueValid() {
+            return true;
+          }
+        };
+    f.setFormatterFactory(emptyValueFormatterFactory);
+    f.addChangeListener(e -> handleFieldChange());
+    return f;
   }
 
   private void handleFieldChange() {
@@ -225,6 +245,20 @@ public class GaugingEditor extends SimpleFlowPanel {
     addChild(dischargeUncertaintyLabel, 0);
     addChild(dischargeUncertaintyField, 0);
     addChild(stateField, 0);
+
+    Map<String, int[]> periodSetIndices = dataset.getPeriodSetIndices();
+    List<String> periodSetNames =
+        periodSetIndices == null ? List.of() : new ArrayList<>(periodSetIndices.keySet());
+    periodIndexFields.keySet().retainAll(periodSetNames);
+    periodIndexLabels.keySet().retainAll(periodSetNames);
+
+    for (String name : periodSetNames) {
+      JLabel label = periodIndexLabels.computeIfAbsent(name, JLabel::new);
+      SimpleNumberField field =
+          periodIndexFields.computeIfAbsent(name, n -> createPeriodIndexField());
+      addChild(label, 0);
+      addChild(field, 0);
+    }
   }
 
   private void updateSelectedGaugings() {
@@ -237,17 +271,29 @@ public class GaugingEditor extends SimpleFlowPanel {
     if (stateField.isIndeterminate()) {
       active = null;
     }
+    Map<String, Integer> periodIndices = new HashMap<>();
+    for (String name : periodIndexFields.keySet()) {
+      SimpleNumberField field = periodIndexFields.get(name);
+      periodIndices.put(name, field == null ? null : field.getIntegerValue());
+    }
     for (int k = 0; k < selectedIndices.size(); k++) {
       int index = selectedIndices.get(k);
       GaugingData g = dataset.getGauging(index);
-      g = updateGauging(g, ldt, h, uh, Q, uQ, active);
+      g = updateGauging(g, ldt, h, uh, Q, uQ, active, periodIndices);
       dataset.updateGauging(index, g);
       // table.updateGauging(index, g);
     }
   }
 
   private static GaugingData updateGauging(
-      GaugingData g, LocalDateTime ldt, Double h, Double uh, Double Q, Double uQ, Boolean active) {
+      GaugingData g,
+      LocalDateTime ldt,
+      Double h,
+      Double uh,
+      Double Q,
+      Double uQ,
+      Boolean active,
+      Map<String, Integer> periodIndices) {
     if (ldt != null) {
       g.dataTime = ldt;
     }
@@ -266,6 +312,17 @@ public class GaugingEditor extends SimpleFlowPanel {
     if (active != null) {
       g.isActive = active;
     }
+    if (periodIndices != null && !periodIndices.isEmpty()) {
+      if (g.periodSetIndices == null) {
+        g.periodSetIndices = new HashMap<>();
+      }
+      for (Map.Entry<String, Integer> e : periodIndices.entrySet()) {
+        if (e.getValue() != null) {
+          g.periodSetIndices.put(e.getKey(), e.getValue());
+        }
+      }
+    }
+
     return g;
   }
 
@@ -294,6 +351,18 @@ public class GaugingEditor extends SimpleFlowPanel {
     stateField.setSelected(mainGauging.isActive);
     stateField.setIndeterminate(false);
 
+    for (String name : periodIndexFields.keySet()) {
+      SimpleNumberField field = periodIndexFields.get(name);
+      if (field == null) continue;
+      Integer v =
+          mainGauging.periodSetIndices == null ? null : mainGauging.periodSetIndices.get(name);
+      // if (v == null) {
+      //   field.unsetValue();
+      // } else {
+      field.setValue(v);
+      // }
+    }
+
     if (selectedIndices.size() > 1) {
       multiSelectionWarningMsg.setVisible(true);
       for (int k = 1; k < selectedIndices.size(); k++) {
@@ -319,6 +388,15 @@ public class GaugingEditor extends SimpleFlowPanel {
         }
         if (!g.isActive.equals(mainGauging.isActive)) {
           stateField.setIndeterminate(true);
+        }
+        for (String name : periodIndexFields.keySet()) {
+          Integer a = g.periodSetIndices == null ? null : g.periodSetIndices.get(name);
+          Integer b =
+              mainGauging.periodSetIndices == null ? null : mainGauging.periodSetIndices.get(name);
+          if (!Objects.equals(a, b)) {
+            SimpleNumberField field = periodIndexFields.get(name);
+            if (field != null) field.unsetValue();
+          }
         }
       }
     }

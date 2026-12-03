@@ -3,11 +3,11 @@ package org.baratinage.ui.baratin.gaugings;
 import java.awt.Color;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
+import java.util.stream.Stream;
 import org.baratinage.AppSetup;
 import org.baratinage.ui.bam.IPlotDataProvider;
 import org.baratinage.ui.commons.AbstractDataset;
@@ -16,6 +16,7 @@ import org.baratinage.ui.plot.PlotPoints;
 import org.baratinage.utils.Arr;
 import org.baratinage.utils.ConsoleLogger;
 import org.baratinage.utils.DateTime;
+import org.baratinage.utils.Misc;
 import org.baratinage.utils.perf.TimedActions;
 
 public class GaugingsDataset extends AbstractDataset implements IPlotDataProvider {
@@ -32,9 +33,11 @@ public class GaugingsDataset extends AbstractDataset implements IPlotDataProvide
   private static final String STAGE_HIGH = "stageHigh";
   private static final String STATE = "active";
   private static final String DATETIME = "dateTime";
+  private static final String PERIOD = "period_%s";
 
   private boolean[] state;
   private LocalDateTime[] datetime;
+  private LinkedHashMap<String, int[]> periodSetIndices;
 
   private final Map<String, double[]> derived = new HashMap<>();
   private final Map<String, double[]> gaugingsTrue = new HashMap<>();
@@ -48,34 +51,74 @@ public class GaugingsDataset extends AbstractDataset implements IPlotDataProvide
       boolean[] active,
       LocalDateTime[] datetime,
       double[] stageAbsoluteUncertainty) {
+    return buildGaugingsDataset(
+        name,
+        stage,
+        discharge,
+        dischargePercentUncertainty,
+        active,
+        datetime,
+        stageAbsoluteUncertainty,
+        null);
+  }
+
+  public static GaugingsDataset buildGaugingsDataset(
+      String name,
+      double[] stage,
+      double[] discharge,
+      double[] dischargePercentUncertainty,
+      boolean[] active,
+      LocalDateTime[] datetime,
+      double[] stageAbsoluteUncertainty,
+      LinkedHashMap<String, int[]> periodSetIndices) {
+
     if (active == null) {
       active = new boolean[stage.length];
       for (int k = 0; k < stage.length; k++) {
         active[k] = true;
       }
     }
-    String[] headers =
-        new String[] {
-          STAGE,
-          DISCHARGE,
-          DISCHARGE_U,
-          STATE,
-          datetime == null ? null : DATETIME,
-          stageAbsoluteUncertainty == null ? null : STAGE_U
-        };
-    double[][] columns =
-        new double[][] {
-          stage,
-          discharge,
-          dischargePercentUncertainty,
-          Arr.toDouble(active),
-          datetime == null ? null : DateTime.dateTimeToDoubleArray(datetime),
-          stageAbsoluteUncertainty == null ? null : stageAbsoluteUncertainty,
-        };
-    headers = Arrays.stream(headers).filter(Objects::nonNull).toArray(String[]::new);
-    columns = Arrays.stream(columns).filter(Objects::nonNull).toArray(double[][]::new);
 
-    GaugingsDataset gds = new GaugingsDataset(name, active, datetime, headers, columns);
+    List<String> headersList = new ArrayList<>();
+    List<double[]> columnsList = new ArrayList<>();
+
+    headersList.add(STAGE);
+    columnsList.add(stage);
+
+    headersList.add(DISCHARGE);
+    columnsList.add(discharge);
+
+    headersList.add(DISCHARGE_U);
+    columnsList.add(dischargePercentUncertainty);
+
+    headersList.add(STATE);
+    columnsList.add(Arr.toDouble(active));
+
+    if (datetime != null) {
+      headersList.add(DATETIME);
+      columnsList.add(DateTime.dateTimeToDoubleArray(datetime));
+    }
+
+    if (stageAbsoluteUncertainty != null) {
+      headersList.add(STAGE_U);
+      columnsList.add(stageAbsoluteUncertainty);
+    }
+
+    if (periodSetIndices != null) {
+      for (Map.Entry<String, int[]> e : periodSetIndices.entrySet()) {
+        headersList.add(PERIOD.formatted(e.getKey()));
+        columnsList.add(periodIndicesToDoubles(e.getValue()));
+      }
+    }
+
+    GaugingsDataset gds =
+        new GaugingsDataset(
+            name,
+            active,
+            datetime,
+            periodSetIndices,
+            headersList.toArray(String[]::new),
+            columnsList.toArray(double[][]::new));
 
     return gds;
   }
@@ -88,11 +131,13 @@ public class GaugingsDataset extends AbstractDataset implements IPlotDataProvide
       String name,
       boolean[] active,
       LocalDateTime[] datetime,
+      LinkedHashMap<String, int[]> periodSetIndices,
       String[] headers,
       double[]... columns) {
     super(name, headers, columns);
     this.state = active;
     this.datetime = datetime;
+    this.periodSetIndices = periodSetIndices;
     updateDerivedValues();
   }
 
@@ -103,6 +148,19 @@ public class GaugingsDataset extends AbstractDataset implements IPlotDataProvide
     this.state = Arr.toBoolean(state);
     double[] datetime = getColumn(DATETIME);
     this.datetime = datetime == null ? null : DateTime.doubleToDateTimeArray(datetime);
+
+    String[] periodHeaders =
+        Stream.of(getHeaders())
+            .map(h -> Misc.getTemplateData(PERIOD, h))
+            .filter(h -> h != null)
+            .toArray(String[]::new);
+    if (periodHeaders.length > 0) {
+      periodSetIndices = new LinkedHashMap<>();
+      for (String h : periodHeaders) {
+        double[] dv = getColumn(PERIOD.formatted(h));
+        periodSetIndices.put(h, periodDoublesToIndices(dv));
+      }
+    }
 
     // for back compatibility
     super.renameColumn("stagePercentUncertainty", STAGE_U);
@@ -202,7 +260,28 @@ public class GaugingsDataset extends AbstractDataset implements IPlotDataProvide
     return new int[] {nTrue, nFalse};
   }
 
+  // FIXME: the two following static method could be moved in utils.Arr ?
+
+  private static double[] periodIndicesToDoubles(int[] indices) {
+    double[] out = new double[indices.length];
+    for (int k = 0; k < indices.length; k++) {
+      out[k] = indices[k] == AppSetup.CONFIG.INT_MISSING_VALUE ? Double.NaN : indices[k];
+    }
+    return out;
+  }
+
+  private static int[] periodDoublesToIndices(double[] values) {
+    int[] out = new int[values.length];
+    for (int k = 0; k < values.length; k++) {
+      out[k] = Double.isNaN(values[k]) ? AppSetup.CONFIG.INT_MISSING_VALUE : (int) values[k];
+    }
+    return out;
+  }
+
   public boolean containsMissingValues() {
+    // FIXME: I might need to filter the columns checked
+    // since caller doesn't care about some of the columns
+    // such as period indices columns
     for (String columnName : gaugingsTrue.keySet()) {
       double[] column = gaugingsTrue.get(columnName);
       for (int row = 0; row < column.length; row++) {
@@ -245,6 +324,14 @@ public class GaugingsDataset extends AbstractDataset implements IPlotDataProvide
     if (datetime != null) {
       g.dataTime = datetime[index];
     }
+    if (periodSetIndices != null) {
+      g.periodSetIndices = new LinkedHashMap<>();
+      for (Map.Entry<String, int[]> e : periodSetIndices.entrySet()) {
+        int v = e.getValue()[index];
+        // FIXME: should not be needed? missing value is not allowed.
+        g.periodSetIndices.put(e.getKey(), v == AppSetup.CONFIG.INT_MISSING_VALUE ? null : v);
+      }
+    }
     return g;
   }
 
@@ -279,6 +366,18 @@ public class GaugingsDataset extends AbstractDataset implements IPlotDataProvide
     double[] stateDouble = getColumn(STATE);
     double[] newStateDouble = Arr.removeElements(stateDouble, indices);
     setColumn(STATE, newStateDouble);
+    // period set indices
+    if (periodSetIndices != null) {
+      for (String name : periodSetIndices.keySet()) {
+        double[] col = getColumn(PERIOD.formatted(name));
+        if (col == null) continue; // FIXME: not needed, should not happen
+        double[] newCol = Arr.removeElements(col, indices);
+        setColumn(PERIOD.formatted(name), newCol);
+        int[] intCol = periodSetIndices.get(name);
+        int[] newIntCol = Arr.removeElements(intCol, indices);
+        periodSetIndices.put(name, newIntCol);
+      }
+    }
 
     writeDataFile();
     updateDerivedValues();
@@ -316,7 +415,18 @@ public class GaugingsDataset extends AbstractDataset implements IPlotDataProvide
     double[] stateDouble = getColumn(STATE);
     double[] newStateDouble = Arr.push(stateDouble, gauging.isActive ? 1 : 0);
     setColumn(STATE, newStateDouble);
-
+    // period sets
+    if (periodSetIndices != null) {
+      for (String name : periodSetIndices.keySet()) {
+        Integer v = gauging.periodSetIndices == null ? null : gauging.periodSetIndices.get(name);
+        String header = PERIOD.formatted(name);
+        double[] newDouble = Arr.push(getColumn(header), v == null ? Double.NaN : (double) v);
+        int[] newInt =
+            Arr.push(periodSetIndices.get(name), v == null ? AppSetup.CONFIG.INT_MISSING_VALUE : v);
+        setColumn(header, newDouble);
+        periodSetIndices.put(name, newInt);
+      }
+    }
     writeDataFile();
     updateDerivedValues();
     fireGaugingAddedListeners(gauging, newStage.length - 1);
@@ -355,6 +465,16 @@ public class GaugingsDataset extends AbstractDataset implements IPlotDataProvide
       double[] stateAsDouble = getStateAsDouble();
       stateAsDouble[index] = gauging.isActive ? 1 : 0;
       state[index] = gauging.isActive;
+    }
+    if (gauging.periodSetIndices != null && periodSetIndices != null) {
+      for (Map.Entry<String, Integer> e : gauging.periodSetIndices.entrySet()) {
+        int[] intValues = periodSetIndices.get(e.getKey());
+        double[] doubleValues = getColumn(PERIOD.formatted(e.getKey()));
+        if (intValues != null && doubleValues != null && e.getValue() != null) {
+          intValues[index] = e.getValue();
+          doubleValues[index] = e.getValue();
+        }
+      }
     }
     writeDataFile();
     updateDerivedValues();
@@ -479,6 +599,10 @@ public class GaugingsDataset extends AbstractDataset implements IPlotDataProvide
     uncertaintyInterval.add(derived.get(DISCHARGE_LOW));
     uncertaintyInterval.add(derived.get(DISCHARGE_HIGH));
     return uncertaintyInterval;
+  }
+
+  public Map<String, int[]> getPeriodSetIndices() {
+    return periodSetIndices;
   }
 
   @Override
