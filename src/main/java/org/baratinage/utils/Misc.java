@@ -708,4 +708,22 @@ public class Misc {
     Pattern pattern = Pattern.compile(regex);
     return pattern.matcher(str).matches();
   }
+
+  /**
+   * For a simple template containing a single "%s" entry, return the string value.
+   *
+   * @param template template containing a single "%s" as a placeholder
+   * @param value string matching the template (or not)
+   * @return if matching the template, return the string located in the placeholder, null otherwise
+   */
+  public static String getTemplateData(String template, String value) {
+    String regex = Pattern.quote(template).replace("%s", "\\E(.*)\\Q");
+    Pattern pattern = Pattern.compile(regex);
+    Matcher matcher = pattern.matcher(value);
+    if (matcher.matches()) {
+      String extracted = matcher.group(1);
+      return extracted;
+    }
+    return null;
+  }
 }
