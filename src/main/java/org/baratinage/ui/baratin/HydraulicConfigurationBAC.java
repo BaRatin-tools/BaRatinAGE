@@ -219,7 +219,14 @@ public class HydraulicConfigurationBAC extends BamItem implements IModelDefiniti
       JSONObject newJson =
           JSONFilter.filter(config.JSON, false, false, "controlMatrix", "hydraulicControls");
       JSONObject priorRatingCurveJson =
-          JSONFilter.filter(config.JSON, false, false, "stageGridConfig", "bamRunId", "backup");
+          JSONFilter.filter(
+              config.JSON,
+              false,
+              false,
+              "stageGridConfig",
+              "bamRunId",
+              "backup",
+              "bamRunZipFileName");
       newJson.put("priorRatingCurve", priorRatingCurveJson);
       config = new BamConfig(0);
       for (String key : newJson.keySet()) {

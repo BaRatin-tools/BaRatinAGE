@@ -209,7 +209,8 @@ public class HydraulicConfiguration extends BamItem implements IModelDefinition,
           JSONFilter.filter(
               config.JSON, false, false, "controlMatrix", "hydraulicControls", "periodSets");
       JSONObject priorRatingCurveJson =
-          JSONFilter.filter(config.JSON, false, false, "stageGridConfig", "bamRunId");
+          JSONFilter.filter(
+              config.JSON, false, false, "stageGridConfig", "bamRunId", "bamRunZipFileName");
 
       JSONObject priorRatingCurveBackup = config.JSON.optJSONObject("backup");
       if (priorRatingCurveBackup != null) {
