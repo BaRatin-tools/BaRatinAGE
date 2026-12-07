@@ -159,6 +159,20 @@ public class SimpleComboBox extends SimpleFlowPanel {
     model.removeAllElements();
   }
 
+  public void setSelectedItem(String text, boolean silent) {
+    if (text == null || text.isEmpty()) {
+      setSelectedItem(-1, silent);
+      return;
+    }
+    for (int k = 0; k < getItemCount(); k++) {
+      JLabel item = getItemLabel(k);
+      if (item != null && text.equals(item.getText())) {
+        setSelectedItem(k, silent);
+        return;
+      }
+    }
+  }
+
   public void setSelectedItem(int k) {
     setSelectedItem(k, false);
   }
