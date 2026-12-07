@@ -138,10 +138,10 @@ public class PeriodLayout {
       inputs[k] =
           new UncertainData(
               u.name,
-              prepend(nCombinations, 0, u.values),
-              prepend(nCombinations, 0, u.nonSysStd),
-              prepend(nCombinations, 0, u.sysStd),
-              prepend(nCombinations, 0, u.sysIndices));
+              prependValues(nCombinations, 0, u.values),
+              prependOptional(nCombinations, 0, u.nonSysStd),
+              prependOptional(nCombinations, 0, u.sysStd),
+              prependOptional(nCombinations, 0, u.sysIndices));
     }
 
     // fake rows: outputs at NaN
@@ -151,10 +151,10 @@ public class PeriodLayout {
       outputs[k] =
           new UncertainData(
               u.name,
-              prepend(nCombinations, Double.NaN, u.values),
-              prepend(nCombinations, 0, u.nonSysStd),
-              prepend(nCombinations, 0, u.sysStd),
-              prepend(nCombinations, 0, u.sysIndices));
+              prependValues(nCombinations, Double.NaN, u.values),
+              prependOptional(nCombinations, 0, u.nonSysStd),
+              prependOptional(nCombinations, 0, u.sysStd),
+              prependOptional(nCombinations, 0, u.sysIndices));
     }
 
     CalibrationData calibrationData =
@@ -176,15 +176,33 @@ public class PeriodLayout {
         calibConfig.calDataResidualConfig);
   }
 
-  private static double[] prepend(int n, double value, double[] tail) {
-    if (tail == null || tail.length == 0) return tail;
-    return Arr.merge(Arr.makeArray(n, value), tail);
+  // private static double[] prepend(int n, double value, double[] tail) {
+  //   if (tail == null || tail.length == 0) return tail;
+  //   return Arr.merge(Arr.makeArray(n, value), tail);
+  // }
+
+  // private static int[] prepend(int n, int value, int[] tail) {
+  //   if (tail == null || tail.length == 0) return tail;
+  //   return Arr.merge(Arr.makeArray(n, value), tail);
+  // }
+
+  // always allocate the fake rows
+  private static double[] prependValues(int n, double value, double[] tail) {
+    double[] head = Arr.makeArray(n, value);
+    return (tail == null || tail.length == 0) ? head : Arr.merge(head, tail);
   }
 
-  private static int[] prepend(int n, int value, int[] tail) {
-    if (tail == null || tail.length == 0) return tail;
-    return Arr.merge(Arr.makeArray(n, value), tail);
+  // preserve "no uncertainty" semantics
+  private static double[] prependOptional(int n, double value, double[] tail) {
+    return (tail == null || tail.length == 0) ? tail : Arr.merge(Arr.makeArray(n, value), tail);
   }
+
+  // preserve "no uncertainty" semantics
+  private static int[] prependOptional(int n, int value, int[] tail) {
+    return (tail == null || tail.length == 0) ? tail : Arr.merge(Arr.makeArray(n, value), tail);
+  }
+
+  // same for the int[] overload (sysIndices)
 
   // ****************************************************************
   // model: sub model should contain only the needed sub parameters
