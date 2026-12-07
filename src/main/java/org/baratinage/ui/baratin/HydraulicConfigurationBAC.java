@@ -11,7 +11,6 @@ import org.baratinage.ui.bam.BamItem;
 import org.baratinage.ui.bam.BamItemType;
 import org.baratinage.ui.bam.IModelDefinition;
 import org.baratinage.ui.bam.IPriors;
-import org.baratinage.ui.bam.RunBam;
 import org.baratinage.ui.baratin.hydraulic_configuration.PriorRatingCurve;
 import org.baratinage.ui.baratin.hydraulic_control.ControlMatrix;
 import org.baratinage.ui.baratin.hydraulic_control.HydraulicControlPanels;
@@ -37,8 +36,6 @@ public class HydraulicConfigurationBAC extends BamItem implements IModelDefiniti
   private final HydraulicControlPanels hydraulicControls;
   public final PriorRatingCurve<HydraulicConfigurationBAC> priorRatingCurve;
 
-  public final RunBam runBam;
-
   public static final Icon controlMatrixIcon =
       AppSetup.ICONS.getCustomAppImageIcon("control_matrix.svg");
   public static final Icon priorSpecificationIcon =
@@ -61,7 +58,6 @@ public class HydraulicConfigurationBAC extends BamItem implements IModelDefiniti
     });
 
     priorRatingCurve = new PriorRatingCurve<>(this);
-    runBam = priorRatingCurve.runBam;
 
     JLabel maxStageLabel = new JLabel();
     T.t(this, maxStageLabel, false, "rc_validity_maximum_stage");
@@ -184,7 +180,7 @@ public class HydraulicConfigurationBAC extends BamItem implements IModelDefiniti
       for (int j = 0; j < matrix[i].length; j++) {
         xtra += matrix[i][j] ? "1 " : "0 ";
       }
-      if ((i + 1) != matrix.length) {
+      if (i + 1 != matrix.length) {
         xtra += "\n";
       }
     }
@@ -219,7 +215,6 @@ public class HydraulicConfigurationBAC extends BamItem implements IModelDefiniti
 
   @Override
   public void load(BamConfig config) {
-
     if (config.VERSION == -1) {
       JSONObject newJson =
           JSONFilter.filter(config.JSON, false, false, "controlMatrix", "hydraulicControls");

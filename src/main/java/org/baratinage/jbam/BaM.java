@@ -14,7 +14,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import org.baratinage.jbam.utils.BamFilesHelpers;
 import org.baratinage.jbam.utils.ConfigFile;
-import org.baratinage.jbam.utils.PeriodLayout;
 import org.baratinage.ui.bam.run.BamRunException;
 import org.baratinage.utils.ConsoleLogger;
 
@@ -101,10 +100,11 @@ public class BaM {
       }
     }
 
-    CalibrationResult calibrationResult = null;
-    if (runOptions.doMcmc) {
-      calibrationResult = new CalibrationResult(workspacePath, calibrationConfig, runOptions);
-    }
+    // should always read the results because they are necessarily:
+    // - doMcmc = true, there have just been computed
+    // - doPrediction = true, the MCMC cooked file is needed to run the prediction
+    CalibrationResult calibrationResult =
+        new CalibrationResult(workspacePath, calibrationConfig, runOptions);
 
     PredictionResult[] predictionResults = null;
     if (runOptions.doPrediction) {
@@ -159,8 +159,6 @@ public class BaM {
   protected CalibrationResult calibrationResult;
   protected PredictionResult[] predictionResults;
 
-  private final PeriodLayout periodLayout;
-
   protected BaM(
       CalibrationConfig calibrationConfig,
       PredictionConfig[] predictionConfigs,
@@ -173,11 +171,6 @@ public class BaM {
     this.runOptions = runOptions;
     this.calibrationResult = calibrationResult;
     this.predictionResults = predictionResults;
-    if (calibrationConfig != null) {
-      this.periodLayout = new PeriodLayout(calibrationConfig.model.parameters);
-    } else {
-      this.periodLayout = null;
-    }
   }
 
   public CalibrationConfig getCalibrationConfig() {
@@ -205,7 +198,7 @@ public class BaM {
     // FIXME: (e.g. no need for huge prediction input files if doPrediction is
     // false)
 
-    calibrationConfig.toFiles(workspace, periodLayout);
+    calibrationConfig.toFiles(workspace);
 
     if (calibrationResult != null) {
       calibrationResult.toFiles(workspace);
@@ -271,16 +264,19 @@ public class BaM {
     return this.runOptions;
   }
 
+  @Deprecated
   public Process getBaMexecutionProcess() {
     return this.bamExecutionProcess;
   }
 
   // FIXME: refactor to use ExeRun class?
+  @Deprecated
   public void run(String workspace, Consumer<String> consoleOutputFollower)
       throws BamRunException, IOException, InterruptedException {
     run(workspace, consoleOutputFollower, true);
   }
 
+  @Deprecated
   public void run(String workspace, Consumer<String> consoleOutputFollower, boolean verbose)
       throws BamRunException, IOException, InterruptedException {
 

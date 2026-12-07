@@ -29,8 +29,11 @@ public class HydraulicConfigurationREI implements IReportExporterItem {
     String name = hc.bamItemNameField.getText();
     String desc = hc.bamItemDescriptionField.getText();
 
+    // FIXME: add support for multi RC results
     // component plots
-    PlotContainer pc = hc.priorRatingCurve.resultsPanel.ratingCurvePlot.plotContainer;
+    // PlotContainer pc = hc.priorRatingCurve.singleResultsPanel.ratingCurvePlot.plotContainer;
+    PlotContainer pc = null;
+    this.md = "";
 
     plot =
         new ReportExporterPlot(
@@ -45,6 +48,8 @@ public class HydraulicConfigurationREI implements IReportExporterItem {
     } catch (Exception e) {
       ConsoleLogger.error(e);
     }
+
+    // FIXME: add support for multi RC results
 
     // hydraulic controls
     List<OneHydraulicControl> controls = hc.hydraulicControls.getHydraulicControls();

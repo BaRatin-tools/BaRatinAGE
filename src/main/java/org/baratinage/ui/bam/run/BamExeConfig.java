@@ -5,7 +5,6 @@ import org.baratinage.jbam.BaM;
 import org.baratinage.jbam.CalDataResidualConfig;
 import org.baratinage.jbam.CalibrationConfig;
 import org.baratinage.jbam.CalibrationData;
-import org.baratinage.jbam.CalibrationResult;
 import org.baratinage.jbam.McmcConfig;
 import org.baratinage.jbam.McmcCookingConfig;
 import org.baratinage.jbam.McmcSummaryConfig;
@@ -14,7 +13,6 @@ import org.baratinage.jbam.ModelOutput;
 import org.baratinage.jbam.PredictionConfig;
 import org.baratinage.jbam.StructuralErrorModel;
 import org.baratinage.jbam.utils.BamFilesHelpers;
-import org.baratinage.jbam.utils.EmptyCalibrationDataset;
 import org.baratinage.jbam.utils.PeriodLayout;
 import org.baratinage.ui.bam.ICalibratedModel;
 import org.baratinage.ui.bam.ICalibrationData;
@@ -22,124 +20,53 @@ import org.baratinage.ui.bam.IModelDefinition;
 import org.baratinage.ui.bam.IPredictionMaster;
 import org.baratinage.ui.bam.IPriors;
 import org.baratinage.ui.bam.IStructuralErrorModels;
-import org.baratinage.ui.bam.PredExpSet;
 import org.baratinage.ui.commons.DefaultStructuralErrorModels;
 import org.baratinage.utils.ConsoleLogger;
 
 public class BamExeConfig {
 
+  // FIXME: should this class handle invalid error messages
+
+  // FIXME: should have setters and getters?
+  // setting calibratedModel should override modelDefinition, piors and structuralErrorModel
   public IModelDefinition modelDefinition;
   public IPriors priors;
   public IStructuralErrorModels structuralErrorModel;
+  public ICalibratedModel calibratedModel;
   public ICalibrationData calibrationData;
   public IPredictionMaster predictionExperiments;
-  public ICalibratedModel calibratedModel;
 
   public boolean canRun() {
-    // TODO: add enum run type argument
-    return canRunPriorPrediction();
+    return canRunCalibration() && arePredictionsValid();
   }
 
-  public boolean canRunPriorPrediction() {
-    int nInputs;
-    int nOutputs;
-    if (isBamCalibratedModelValid()) {
-      nInputs = calibratedModel.getCalibrationConfig().model.nInput;
-      nOutputs = calibratedModel.getCalibrationConfig().model.nOutput;
-    } else {
-      if (isBamModelDefValid() && isBamPriorsValid()) {
-        nInputs = modelDefinition.getInputNames().length;
-        nOutputs = modelDefinition.getOutputNames().length;
-      } else {
-        return false;
-      }
-    }
-    if (!isBamPredictionValid(nInputs, nOutputs)) {
-      return false;
-    }
+  private boolean canRunCalibration() {
+    // must have a valid model definition and valid priors
+    if (modelDefinition == null) return false;
+    if (priors == null) return false;
+    if (calibrationData == null) return true; // calibration with no calibration data
+    // must have valid calibration data
+    PeriodLayout periodLayout = new PeriodLayout(priors.getParameters());
+    CalibrationData calData = calibrationData.getCalibrationData();
+    if (calData == null) return false;
+    if (calData.inputs.length != modelDefinition.getInputNames().length) return false;
+    if (calData.outputs.length != modelDefinition.getOutputNames().length) return false;
+    if (calData.periodIndexColumns.size() != periodLayout.nPeriods.length) return false;
     return true;
   }
 
-  private boolean isBamCalibratedModelValid() {
-    if (calibratedModel == null) {
-      return false;
-    }
-    CalibrationConfig calConfig = calibratedModel.getCalibrationConfig();
-    if (calConfig == null) {
-      return false;
-    }
-    if (calConfig.model == null) {
-      return false;
-    }
-    // even if not needed, a calibrated model should be able to provide results
-    CalibrationResult calResult = calibratedModel.getCalibrationResults();
-    if (calResult == null) {
-      return false;
-    }
-    return true;
-  }
-
-  private boolean isBamModelDefValid() {
-    if (modelDefinition == null) {
-      return false;
-    }
-    int nPar = modelDefinition.getNumberOfParameters();
-    if (nPar < 0) {
-      return false;
-    }
-    String[] outputNames = modelDefinition.getOutputNames();
-    if (outputNames == null) {
-      return false;
-    }
-    String[] inputNames = modelDefinition.getInputNames();
-    if (inputNames == null) {
-      return false;
-    }
-    return true;
-  }
-
-  private boolean isBamPriorsValid() {
-    if (priors == null) {
-      return false;
-    }
-    AbstractParameter[] pars = priors.getParameters();
-    if (pars == null) {
-      return false;
-    }
-    if (modelDefinition == null) {
-      return false;
-    }
-    int nPar = modelDefinition.getNumberOfParameters();
-    if (nPar != pars.length) {
-      ConsoleLogger.error(
-          "RunPanel Error: number of parameters of bamPriors doesn't match expected number of"
-              + " parameters");
-      return false;
-    }
-    return true;
-  }
-
-  private boolean isBamPredictionValid(int nInputs, int nOutputs) {
-    if (predictionExperiments == null) {
-      return false;
-    }
-    PredExpSet experiments = predictionExperiments.getPredExps();
-    if (experiments == null) {
-      return false;
-    }
-    for (PredictionConfig predConf : experiments.getPredictionConfigs()) {
-      if (predConf.inputs == null) {
-        return false;
-      }
-      if (predConf.inputs.length != nInputs) {
-        return false;
-      }
-      if (predConf.outputs == null) {
-        return false;
-      }
-      if (predConf.outputs.length != nOutputs) {
-        return false;
-      }
+  private boolean arePredictionsValid() {
+    // must have a valid model definition and valid priors
+    if (modelDefinition == null) return false;
+    if (priors == null) return false;
+    // must have valid prediction configs
+    if (predictionExperiments == null) return false;
+    PeriodLayout periodLayout = new PeriodLayout(priors.getParameters());
+    PredictionConfig[] predConfigs = predictionExperiments.getPredictionConfigs(periodLayout);
+    if (predConfigs == null) return false;
+    for (PredictionConfig pc : predConfigs) {
+      if (pc.inputs.length != modelDefinition.getInputNames().length) return false;
+      if (pc.outputs.length != modelDefinition.getOutputNames().length) return false;
     }
     return true;
   }
@@ -219,24 +146,21 @@ public class BamExeConfig {
         calDataResidualConfig);
   }
 
-  public PredictionConfig[] buildPredictionConfigs() {
-    PredExpSet predictions = predictionExperiments.getPredExps();
-    if (predictions == null) {
+  public PredictionConfig[] buildPredictionConfigs(String workspace) {
+    CalibrationConfig calConfig = buildCalibrationConfig(workspace);
+    PredictionConfig[] predConfigs =
+        predictionExperiments.getPredictionConfigs(calConfig.periodLayout);
+    if (predConfigs == null) {
       ConsoleLogger.log("No valid prediction set");
       return null;
     }
-    PredictionConfig[] predConfigs = predictions.getPredictionConfigs();
     return predConfigs;
   }
 
   public BaM buildBamForCalibration(String workspace) {
-    PredictionConfig[] predConfigs = buildPredictionConfigs();
+    PredictionConfig[] predConfigs = buildPredictionConfigs(workspace);
     CalibrationConfig calibConfig = buildCalibrationConfig(workspace);
     BaM bam = BaM.buildBamForCalibration(calibConfig, predConfigs);
     return bam;
-  }
-
-  public PeriodLayout buildPeriodLayout() {
-    return new PeriodLayout(priors.getParameters());
   }
 }

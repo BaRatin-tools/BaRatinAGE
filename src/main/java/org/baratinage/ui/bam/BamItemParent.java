@@ -45,7 +45,7 @@ public class BamItemParent extends SimpleFlowPanel {
 
   public BamItemParent(BamItem child, BamItemType... types) {
 
-    super(true);
+    super();
     setGap(5);
 
     TYPE = types[0];
@@ -69,7 +69,7 @@ public class BamItemParent extends SimpleFlowPanel {
     // appendChild(comboboxLabel, 0);
     // appendChild(cb, 1);
     addChild(comboboxLabel, false);
-    addChild(cb, false);
+    addChild(cb, true);
 
     onBamItemNameChange =
         chEvt -> {

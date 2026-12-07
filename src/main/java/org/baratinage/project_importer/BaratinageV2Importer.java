@@ -18,9 +18,7 @@ import org.baratinage.ui.bam.BamItem;
 import org.baratinage.ui.bam.BamItemType;
 import org.baratinage.ui.bam.BamProject;
 import org.baratinage.ui.baratin.BaratinProject;
-import org.baratinage.ui.baratin.HydraulicConfiguration;
 import org.baratinage.ui.baratin.Hydrograph;
-import org.baratinage.ui.baratin.RatingCurve;
 import org.baratinage.ui.baratin.gaugings.GaugingsDataset;
 import org.baratinage.ui.baratin.limnigraph.LimnigraphDataset;
 import org.baratinage.ui.component.CommonDialog;
@@ -70,14 +68,12 @@ public class BaratinageV2Importer implements IProjectImporter {
 
   private void addBamItems(
       File parentFolder, IBamItemAdder bamItemAdderFromFolder, BamItemType type) {
-
     if (parentFolder != null) {
       File[] folders = parentFolder.listFiles();
 
       String messageTemplate = "<html><b>%s</b> - %s</html>";
 
       if (folders != null) {
-
         for (File f : folders) {
           taskList.add(
               new Task(
@@ -113,7 +109,6 @@ public class BaratinageV2Importer implements IProjectImporter {
 
   @Override
   public void importProject(String barZipFilePath, Consumer<BamProject> bamProjectConsumer) {
-
     this.barZipFilePath = barZipFilePath;
     taskList = new ArrayList<>();
     project = new BaratinProject();
@@ -201,7 +196,6 @@ public class BaratinageV2Importer implements IProjectImporter {
             ConsoleLogger.error("An error occured while running task.");
             CommonDialog.errorDialog(T.text("import_v2_project_error"));
           });
-
     } else {
       cleanup();
       mainProgressFrame.done();
@@ -223,7 +217,8 @@ public class BaratinageV2Importer implements IProjectImporter {
 
     if (properties.length < 5) {
       ConsoleLogger.error(
-          "Properties.txt file should contain at least 5 rows (name, description, type?, name of rating curve, name of limngiraph).");
+          "Properties.txt file should contain at least 5 rows (name, description, type?, name of"
+              + " rating curve, name of limngiraph).");
       onError.run();
       return;
     }
@@ -275,7 +270,8 @@ public class BaratinageV2Importer implements IProjectImporter {
 
     if (properties.length < 3) {
       ConsoleLogger.error(
-          "Properties.txt file should contain at least 3 rows (name, description, path to source limnigraph file).");
+          "Properties.txt file should contain at least 3 rows (name, description, path to source"
+              + " limnigraph file).");
       onError.run();
       return;
     }
@@ -344,14 +340,14 @@ public class BaratinageV2Importer implements IProjectImporter {
 
   private void addRatingCurve(
       File folder, Consumer<Float> onProgress, Runnable onDone, Runnable onError) {
-
     BamItem bamItem = project.addBamItem(BamItemType.RATING_CURVE);
 
     String[] properties = BaratinageV2Builders.readConfigFileLines(folder, "Properties.txt");
 
     if (properties.length < 5) {
       ConsoleLogger.error(
-          "Properties.txt file should contain at least 5 rows (name, description, hydrau conf name, gauging set name, struc error name).");
+          "Properties.txt file should contain at least 5 rows (name, description, hydrau conf name,"
+              + " gauging set name, struc error name).");
       onError.run();
       return;
     }
@@ -400,21 +396,21 @@ public class BaratinageV2Importer implements IProjectImporter {
 
     bamItem.load(new BamConfig(json));
 
-    RatingCurve rc = (RatingCurve) bamItem;
-    rc.runBam.description =
-        String.format(
-            "<html><b>%s</b> %s</html>",
-            T.text(BamItemType.RATING_CURVE.id), bamItem.bamItemNameField.getText());
+    // FIXME:
+    // RatingCurve rc = (RatingCurve) bamItem;
+    // rc.runBam.description =
+    //     String.format(
+    //         "<html><b>%s</b> %s</html>",
+    //         T.text(BamItemType.RATING_CURVE.id), bamItem.bamItemNameField.getText());
 
-    if (rc.runBam.canRun()) {
-      rc.runBam.runAsync(onProgress, onDone, onError);
-    } else {
-      onDone.run();
-    }
+    // if (rc.runBam.canRun()) {
+    //   rc.runBam.runAsync(onProgress, onDone, onError);
+    // } else {
+    //   onDone.run();
+    // }
   }
 
   private String addStructuralError(String type) {
-
     BamItem bamItem = project.addBamItem(BamItemType.STRUCTURAL_ERROR);
     JSONObject json = new JSONObject();
 
@@ -425,10 +421,12 @@ public class BaratinageV2Importer implements IProjectImporter {
         new Parameter("gamma2", 0.1, new Distribution(DistributionType.UNIFORM, 0, 1));
     String name = "Remnant_Linear";
 
-    if (type.equals("Remnant_Proportional")) { // g2*Q
+    if (type.equals("Remnant_Proportional")) {
+      // g2*Q
       gamma1 = new Parameter("gamma1", 0, new Distribution(DistributionType.FIXED));
       name = "Remnant_Proportional";
-    } else if (type.equals("Remnant_Constant")) { // g1
+    } else if (type.equals("Remnant_Constant")) {
+      // g1
       gamma2 = new Parameter("gamma2", 0, new Distribution(DistributionType.FIXED));
       name = "Remnant_Constant";
     }
@@ -456,7 +454,8 @@ public class BaratinageV2Importer implements IProjectImporter {
 
     if (properties.length < 3) {
       ConsoleLogger.error(
-          "Properties.txt file should contain at least 3 rows (name, description, gauging source file name).");
+          "Properties.txt file should contain at least 3 rows (name, description, gauging source"
+              + " file name).");
       onError.run();
       return;
     }
@@ -510,7 +509,6 @@ public class BaratinageV2Importer implements IProjectImporter {
 
   private void addHydraulicConfiguration(
       File folder, Consumer<Float> onProgress, Runnable onDone, Runnable onError) {
-
     BamItem bamItem = project.addBamItem(BamItemType.HYDRAULIC_CONFIG);
 
     // ***********************
@@ -567,7 +565,7 @@ public class BaratinageV2Importer implements IProjectImporter {
     for (int i = 0; i < nCol; i++) {
       for (int j = 0; j < nRow; j++) {
         // FIXME: working with my example but weird, it is likely wrong
-        stringMatrix += (matrix.get(j)[i] == 1.0d ? "0" : "1");
+        stringMatrix += matrix.get(j)[i] == 1.0d ? "0" : "1";
       }
       stringMatrix += ";";
     }
@@ -598,16 +596,16 @@ public class BaratinageV2Importer implements IProjectImporter {
     // bamRunId
     bamItem.load(new BamConfig(json));
 
-    HydraulicConfiguration hc = (HydraulicConfiguration) bamItem;
-    hc.runBam.description =
-        String.format(
-            "<html><b>%s</b> %s</html>",
-            T.text(BamItemType.HYDRAULIC_CONFIG.id), bamItem.bamItemNameField.getText());
-
-    if (hc.runBam.canRun()) {
-      hc.runBam.runAsync(onProgress, onDone, onError);
-    } else {
-      onDone.run();
-    }
+    // FIXME:
+    // HydraulicConfiguration hc = (HydraulicConfiguration) bamItem;
+    // hc.runBam.description =
+    //     String.format(
+    //         "<html><b>%s</b> %s</html>",
+    //         T.text(BamItemType.HYDRAULIC_CONFIG.id), bamItem.bamItemNameField.getText());
+    // if (hc.runBam.canRun()) {
+    //   hc.runBam.runAsync(onProgress, onDone, onError);
+    // } else {
+    //   onDone.run();
+    // }
   }
 }

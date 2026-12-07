@@ -11,6 +11,7 @@ public class CalibrationConfig {
   public final McmcCookingConfig mcmcCookingConfig;
   public final McmcSummaryConfig mcmcSummaryConfig;
   public final CalDataResidualConfig calDataResidualConfig;
+  public final PeriodLayout periodLayout;
 
   public CalibrationConfig(
       Model model,
@@ -27,6 +28,7 @@ public class CalibrationConfig {
     this.mcmcCookingConfig = mcmcCookingConfig;
     this.mcmcSummaryConfig = mcmcSummaryConfig;
     this.calDataResidualConfig = calDataResidualConfig;
+    this.periodLayout = new PeriodLayout(model.parameters);
   }
 
   public String[] getStructErrConfNames() {
@@ -38,7 +40,7 @@ public class CalibrationConfig {
     return structErrConfNames;
   }
 
-  public void toFiles(String workspace, PeriodLayout periodLayout) {
+  public void toFiles(String workspace) {
 
     // MCMC configuration files
     this.mcmcConfig.toFiles(workspace);

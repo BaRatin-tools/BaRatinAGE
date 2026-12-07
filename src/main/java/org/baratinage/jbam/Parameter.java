@@ -13,14 +13,14 @@ public final class Parameter extends AbstractParameter {
 
   public double[] getRandomValues(int n) {
     if (distribution.type.equals(DistributionType.FIXED)) {
-      return Arr.makeDoubleArray(n, initialGuess);
+      return Arr.makeArray(n, initialGuess);
     }
     return distribution.getRandomValues(n);
   }
 
   public double[] getPercentiles(double low, double high, int nsteps) {
     if (distribution.type.equals(DistributionType.FIXED)) {
-      return Arr.makeDoubleArray(nsteps, initialGuess);
+      return Arr.makeArray(nsteps, initialGuess);
     }
     return distribution.getPercentiles(low, high, nsteps);
   }

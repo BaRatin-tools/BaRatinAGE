@@ -91,6 +91,8 @@ public class RatingCurveParameters {
       }
       a = a.withSymbol(ParameterSymbol.ofIndices("a", i + 1));
       c = c.withSymbol(ParameterSymbol.ofIndices("c", i + 1));
+      k = k.withSymbol(ParameterSymbol.ofIndices("κ", i + 1));
+      b = b.withSymbol(ParameterSymbol.ofIndices("b", i + 1));
       controls.add(new Ctrl(a, c, k, b));
     }
     return controls;

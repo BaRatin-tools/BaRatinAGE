@@ -39,6 +39,7 @@ public class RatingCurveResults extends TabContainer {
 
   private final BaremExporter baremeExporter;
 
+  // FIXME: looks overkill to have a BamProject dependency
   public RatingCurveResults(BamProject project) {
     this(project, false);
   }

@@ -10,7 +10,6 @@ import org.baratinage.ui.bam.BamItem;
 import org.baratinage.ui.bam.BamItemType;
 import org.baratinage.ui.bam.IModelDefinition;
 import org.baratinage.ui.bam.IPriors;
-import org.baratinage.ui.bam.RunBam;
 import org.baratinage.ui.baratin.hydraulic_configuration.PriorRatingCurve;
 import org.baratinage.ui.baratin.hydraulic_control.ControlMatrix;
 import org.baratinage.ui.baratin.hydraulic_control.HydraulicControlPanels;
@@ -37,8 +36,6 @@ public class HydraulicConfiguration extends BamItem implements IModelDefinition,
   public final HydraulicControlPanels hydraulicControls;
   public final PriorRatingCurve<HydraulicConfiguration> priorRatingCurve;
 
-  public final RunBam runBam;
-
   public static final Icon controlMatrixIcon =
       AppSetup.ICONS.getCustomAppImageIcon("control_matrix.svg");
   public static final Icon priorSpecificationIcon =
@@ -64,7 +61,6 @@ public class HydraulicConfiguration extends BamItem implements IModelDefinition,
     });
 
     priorRatingCurve = new PriorRatingCurve<>(this);
-    runBam = priorRatingCurve.runBam;
 
     hydraulicControls.setPeriodSetSource(periodSetsPanel);
 
@@ -208,7 +204,6 @@ public class HydraulicConfiguration extends BamItem implements IModelDefinition,
 
   @Override
   public void load(BamConfig config) {
-
     if (config.VERSION == -1) {
       JSONObject newJson =
           JSONFilter.filter(

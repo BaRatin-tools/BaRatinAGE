@@ -7,15 +7,18 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.baratinage.jbam.AbstractParameter;
 import org.baratinage.jbam.CalibrationConfig;
 import org.baratinage.jbam.CalibrationData;
+import org.baratinage.jbam.CalibrationDataResiduals;
 import org.baratinage.jbam.CalibrationResult;
 import org.baratinage.jbam.Model;
 import org.baratinage.jbam.Parameter;
 import org.baratinage.jbam.ResultColumn;
 import org.baratinage.jbam.UncertainData;
 import org.baratinage.jbam.VariableParameter;
+import org.baratinage.utils.Arr;
 import org.baratinage.utils.ConsoleLogger;
 
 public class PeriodLayout {
@@ -25,6 +28,8 @@ public class PeriodLayout {
   public final List<List<Integer>> combinations;
   public final AbstractParameter[] parameters;
 
+  // store period sets number of periods using original id
+  private final Map<String, Integer> nPeriodsBySet = new LinkedHashMap<>();
   // used to get the proper period index from a parameter name
   private final Map<String, Integer> periodSetIndexByName = new HashMap<>();
   // used to get the proper period set index from its original id (unreliable id)
@@ -32,7 +37,6 @@ public class PeriodLayout {
 
   public PeriodLayout(AbstractParameter[] parameters) {
     this.parameters = parameters;
-    Map<String, Integer> nPeriodsBySet = new LinkedHashMap<>();
 
     for (AbstractParameter ap : parameters) {
       if (ap instanceof VariableParameter vp) {
@@ -78,6 +82,10 @@ public class PeriodLayout {
       }
     }
     return List.copyOf(result);
+  }
+
+  public List<String> getPeriodSetIds() {
+    return new ArrayList<>(nPeriodsBySet.keySet());
   }
 
   public int getPeriodSetIndex(VariableParameter parameter) {
@@ -131,9 +139,9 @@ public class PeriodLayout {
           new UncertainData(
               u.name,
               prepend(nCombinations, 0, u.values),
-              prependOptional(nCombinations, 0, u.nonSysStd),
-              prependOptional(nCombinations, 0, u.sysStd),
-              prependOptional(nCombinations, 0, u.sysIndices));
+              prepend(nCombinations, 0, u.nonSysStd),
+              prepend(nCombinations, 0, u.sysStd),
+              prepend(nCombinations, 0, u.sysIndices));
     }
 
     // fake rows: outputs at NaN
@@ -144,9 +152,9 @@ public class PeriodLayout {
           new UncertainData(
               u.name,
               prepend(nCombinations, Double.NaN, u.values),
-              prependOptional(nCombinations, 0, u.nonSysStd),
-              prependOptional(nCombinations, 0, u.sysStd),
-              prependOptional(nCombinations, 0, u.sysIndices));
+              prepend(nCombinations, 0, u.nonSysStd),
+              prepend(nCombinations, 0, u.sysStd),
+              prepend(nCombinations, 0, u.sysIndices));
     }
 
     CalibrationData calibrationData =
@@ -169,29 +177,13 @@ public class PeriodLayout {
   }
 
   private static double[] prepend(int n, double value, double[] tail) {
-    double[] out = new double[n + tail.length];
-    for (int k = 0; k < n; k++) {
-      out[k] = value;
-    }
-    System.arraycopy(tail, 0, out, n, tail.length);
-    return out;
+    if (tail == null || tail.length == 0) return tail;
+    return Arr.merge(Arr.makeArray(n, value), tail);
   }
 
-  // empty arrays mean "no such uncertainty", so they must stay empty
-  private static double[] prependOptional(int n, double value, double[] tail) {
-    return tail.length == 0 ? tail : prepend(n, value, tail);
-  }
-
-  private static int[] prependOptional(int n, int value, int[] tail) {
-    if (tail.length == 0) {
-      return tail;
-    }
-    int[] out = new int[n + tail.length];
-    for (int k = 0; k < n; k++) {
-      out[k] = value;
-    }
-    System.arraycopy(tail, 0, out, n, tail.length);
-    return out;
+  private static int[] prepend(int n, int value, int[] tail) {
+    if (tail == null || tail.length == 0) return tail;
+    return Arr.merge(Arr.makeArray(n, value), tail);
   }
 
   // ****************************************************************
@@ -230,6 +222,90 @@ public class PeriodLayout {
   }
 
   // ****************************************************************
+  // calibration data:
+
+  private int[] getSubRowIndices(CalibrationData calibData, List<Integer> combo, int comboIndex) {
+    int nRows = calibData.inputs[0].getNumberOfValues();
+    int firstRealRow = nCombinations; // fake rows are 0 .. nCombinations-1
+
+    if (calibData.periodIndexColumns.isEmpty()) {
+      // cannot identify the relevant observations: keep all real rows
+      return IntStream.range(firstRealRow, nRows).toArray();
+    }
+
+    List<Integer> rows = new ArrayList<>();
+    for (int row = firstRealRow; row < nRows; row++) {
+      boolean matches = true;
+      for (int k = 0; k < combo.size(); k++) {
+        if (calibData.periodIndexColumns.get(k)[row] != combo.get(k)) {
+          matches = false;
+          break;
+        }
+      }
+      if (matches) rows.add(row);
+    }
+    return rows.stream().mapToInt(Integer::intValue).toArray();
+  }
+
+  private static CalibrationData subsetCalibrationData(CalibrationData data, int[] rows) {
+    UncertainData[] inputs = new UncertainData[data.inputs.length];
+    for (int k = 0; k < inputs.length; k++) {
+      inputs[k] = subsetUncertainData(data.inputs[k], rows);
+    }
+    UncertainData[] outputs = new UncertainData[data.outputs.length];
+    for (int k = 0; k < outputs.length; k++) {
+      outputs[k] = subsetUncertainData(data.outputs[k], rows);
+    }
+    List<double[]> periodIndexColumns = new ArrayList<>();
+    for (double[] column : data.periodIndexColumns) {
+      periodIndexColumns.add(Arr.select(column, rows));
+    }
+    return new CalibrationData(
+        data.name, data.fileName, data.dataFileName, inputs, outputs, periodIndexColumns);
+  }
+
+  private static UncertainData subsetUncertainData(UncertainData u, int[] rows) {
+    return new UncertainData(
+        u.name,
+        Arr.select(u.values, rows),
+        u.nonSysStd == null || u.nonSysStd.length == 0
+            ? u.nonSysStd
+            : Arr.select(u.nonSysStd, rows),
+        u.sysStd == null || u.sysStd.length == 0 ? u.sysStd : Arr.select(u.sysStd, rows),
+        u.sysIndices == null || u.sysIndices.length == 0
+            ? u.sysIndices
+            : Arr.select(u.sysIndices, rows));
+  }
+
+  private static CalibrationDataResiduals subsetResiduals(
+      CalibrationDataResiduals residuals, CalibrationData subData, int[] rows) {
+    if (residuals == null) return null;
+    List<double[]> columns = new ArrayList<>();
+    for (CalibrationDataResiduals.InputDataResiduals in : residuals.inputResiduals) {
+      columns.add(Arr.select(in.obsValues(), rows));
+    }
+    for (CalibrationDataResiduals.InputDataResiduals in : residuals.inputResiduals) {
+      columns.add(Arr.select(in.trueValues(), rows));
+    }
+    for (CalibrationDataResiduals.OutputDataResiduals out : residuals.outputResiduals) {
+      columns.add(Arr.select(out.obsValues(), rows));
+    }
+    for (CalibrationDataResiduals.OutputDataResiduals out : residuals.outputResiduals) {
+      columns.add(Arr.select(out.unbiasedValues(), rows));
+    }
+    for (CalibrationDataResiduals.OutputDataResiduals out : residuals.outputResiduals) {
+      columns.add(Arr.select(out.simValues(), rows));
+    }
+    for (CalibrationDataResiduals.OutputDataResiduals out : residuals.outputResiduals) {
+      columns.add(Arr.select(out.resValues(), rows));
+    }
+    for (CalibrationDataResiduals.OutputDataResiduals out : residuals.outputResiduals) {
+      columns.add(Arr.select(out.stdresValues(), rows));
+    }
+    return new CalibrationDataResiduals(columns, subData);
+  }
+
+  // ****************************************************************
   // calibration results: rebuild the MCMC columns to match the selected sub parameters
   public CalibrationResult buildSubCalibrationResult(
       CalibrationResult calibResult, Model model, int comboIndex) {
@@ -237,23 +313,30 @@ public class PeriodLayout {
 
     List<Integer> combo = combinations.get(comboIndex);
 
+    // retrieve only the needed MCMC columns
     List<ResultColumn> resCol = getSubResultColumns(calibResult.resultColumns, parameters, combo);
     List<ResultColumn> derivedResCol =
         getBaratinDerivedParameters(calibResult.resultColumns, comboIndex);
     resCol.addAll(derivedResCol);
 
+    // retrieve only the relevant calibration data rows
+    CalibrationData calibData = calibResult.calibrationConfig.calibrationData;
+    int[] rows = getSubRowIndices(calibData, combo, comboIndex);
+    CalibrationData subCalibData = subsetCalibrationData(calibData, rows);
+    CalibrationDataResiduals subResiduals =
+        subsetResiduals(calibResult.calibrationDataResiduals, subCalibData, rows);
+
     CalibrationConfig calibConfig =
         new CalibrationConfig(
             model, // update the model
             calibResult.calibrationConfig.modelOutputs,
-            calibResult.calibrationConfig.calibrationData,
+            subCalibData, // update the calibration data
             calibResult.calibrationConfig.mcmcConfig,
             calibResult.calibrationConfig.mcmcCookingConfig,
             calibResult.calibrationConfig.mcmcSummaryConfig,
             calibResult.calibrationConfig.calDataResidualConfig);
 
-    return new CalibrationResult(
-        calibConfig, resCol, calibResult.calibrationDataResiduals, calibResult.DIC);
+    return new CalibrationResult(calibConfig, resCol, subResiduals, calibResult.DIC);
   }
 
   private List<ResultColumn> getSubResultColumns(
@@ -268,7 +351,11 @@ public class PeriodLayout {
         out.add(c);
         continue;
       }
-      if (c.kind != ResultColumn.KIND.ESTIMATED) break;
+      // DERIVED columns are selected per combination in getBaratinDerivedParameters;
+      // SYNTHETIC columns (FIXED simple parameters) remain valid in every sub-model.
+      if (c.kind != ResultColumn.KIND.ESTIMATED && c.kind != ResultColumn.KIND.SYNTHETIC) {
+        continue;
+      }
 
       AbstractParameter parameter = getParameterOwner(parameters, c.header);
       if (parameter == null) {

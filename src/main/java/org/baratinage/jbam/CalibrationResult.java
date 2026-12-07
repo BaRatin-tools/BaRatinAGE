@@ -92,6 +92,7 @@ public class CalibrationResult {
     mcmcValues = readMcmcValues(cookedMcmcFilePath);
     mcmcHeaders = readMcmcHeaders(cookedMcmcFilePath);
 
+    // FIXME: write this file in toFile?
     DIC =
         calibrationConfig.mcmcSummaryConfig.DICFileName != null
             ? readDICValues(Path.of(workspace, calibrationConfig.mcmcSummaryConfig.DICFileName))
@@ -116,6 +117,7 @@ public class CalibrationResult {
     maxpostIndex = retrieveMaxPostIndex(mcmcValues.get(logPostColIndex));
     nSamples = mcmcValues.get(logPostColIndex).length;
 
+    // FIXME: write this file in toFile?
     mcmcSummaryValues = readMcmcSummaryValues(summaryMcmcFilePath);
 
     // make header maps for quick lookups
@@ -125,18 +127,6 @@ public class CalibrationResult {
       headerLookup.put(mcmcHeaders[k], k);
       unmatchedHeaders.add(mcmcHeaders[k]);
     }
-
-    // get LogPost
-    unmatchedHeaders.remove("LogPost");
-    resultColumns.add(
-        new ResultColumn(
-            ResultColumn.KIND.LOGPOST,
-            "LogPost",
-            mcmcValues.get(logPostColIndex),
-            null,
-            maxpostIndex,
-            null,
-            null));
 
     // retrieve simple parameters and sub parameters of variable parameters
     for (AbstractParameter ap : calibConfig.model.parameters) {
@@ -192,6 +182,18 @@ public class CalibrationResult {
           }
       }
     }
+
+    // get LogPost
+    unmatchedHeaders.remove("LogPost");
+    resultColumns.add(
+        new ResultColumn(
+            ResultColumn.KIND.LOGPOST,
+            "LogPost",
+            mcmcValues.get(logPostColIndex),
+            null,
+            maxpostIndex,
+            null,
+            null));
 
     // retrieve parameters of the structural error models
     for (int outputIndex = 0; outputIndex < calibConfig.modelOutputs.length; outputIndex++) {
@@ -253,7 +255,7 @@ public class CalibrationResult {
 
   public ResultColumn getResultColumn(String header) {
     return resultColumns.stream()
-        .filter(rc -> rc.header.equals(header))
+        .filter(rc -> rc.header.equals(header) || rc.header.startsWith(header + "_"))
         .findFirst()
         .orElseThrow(() -> {
           return new NoSuchElementException(
@@ -401,8 +403,69 @@ public class CalibrationResult {
     return calDataResiduals;
   }
 
+  private void writeCalibrationDataResiduals(String workspace) {
+    if (calibrationDataResiduals == null) return;
+    int nInputs = calibrationDataResiduals.inputResiduals.size();
+    int nOutputs = calibrationDataResiduals.outputResiduals.size();
+
+    if (nInputs > 0 || nOutputs > 0) {
+      List<double[]> residualColumns = new ArrayList<>();
+      List<String> residualHeaders = new ArrayList<>();
+
+      // input residuals: obs columns, then true columns
+      for (CalibrationDataResiduals.InputDataResiduals in :
+          calibrationDataResiduals.inputResiduals) {
+        residualColumns.add(in.obsValues());
+        residualHeaders.add(in.name() + "_obs");
+      }
+      for (CalibrationDataResiduals.InputDataResiduals in :
+          calibrationDataResiduals.inputResiduals) {
+        residualColumns.add(in.trueValues());
+        residualHeaders.add(in.name() + "_true");
+      }
+
+      // output residuals: obs, unbiased, sim, res, stdres columns (grouped by block)
+      for (CalibrationDataResiduals.OutputDataResiduals out :
+          calibrationDataResiduals.outputResiduals) {
+        residualColumns.add(out.obsValues());
+        residualHeaders.add(out.name() + "_obs");
+      }
+      for (CalibrationDataResiduals.OutputDataResiduals out :
+          calibrationDataResiduals.outputResiduals) {
+        residualColumns.add(out.unbiasedValues());
+        residualHeaders.add(out.name() + "_unbiased");
+      }
+      for (CalibrationDataResiduals.OutputDataResiduals out :
+          calibrationDataResiduals.outputResiduals) {
+        residualColumns.add(out.simValues());
+        residualHeaders.add(out.name() + "_sim");
+      }
+      for (CalibrationDataResiduals.OutputDataResiduals out :
+          calibrationDataResiduals.outputResiduals) {
+        residualColumns.add(out.resValues());
+        residualHeaders.add(out.name() + "_res");
+      }
+      for (CalibrationDataResiduals.OutputDataResiduals out :
+          calibrationDataResiduals.outputResiduals) {
+        residualColumns.add(out.stdresValues());
+        residualHeaders.add(out.name() + "_stdres");
+      }
+
+      Path filePath = Path.of(workspace, calibrationConfig.calDataResidualConfig.outputFileName);
+      try {
+        WriteFile.writeMatrix(
+            filePath.toString(),
+            residualColumns,
+            " ",
+            BamFilesHelpers.BAM_IMPOSSIBLE_SIMULATION_CODE,
+            residualHeaders.toArray(new String[0]));
+      } catch (IOException e) {
+        ConsoleLogger.error(e);
+      }
+    }
+  }
+
   public void toFiles(String workspace) {
-    // calibrationConfig.toFiles(workspace);
     if (mcmcValues != null) {
       Path filePath = Path.of(workspace, calibrationConfig.mcmcCookingConfig.outputFileName);
       try {
@@ -416,6 +479,7 @@ public class CalibrationResult {
         ConsoleLogger.error(e);
       }
     }
+    writeCalibrationDataResiduals(workspace);
   }
 
   @Override

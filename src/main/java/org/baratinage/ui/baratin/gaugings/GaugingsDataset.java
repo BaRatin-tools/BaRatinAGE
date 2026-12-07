@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -603,6 +604,36 @@ public class GaugingsDataset extends AbstractDataset implements IPlotDataProvide
 
   public Map<String, int[]> getPeriodSetIndices() {
     return periodSetIndices;
+  }
+
+  public List<double[]> getPeriodSetIndicesAsDouble() {
+    return getPeriodSetIndicesAsDouble(null);
+  }
+
+  public List<double[]> getPeriodSetIndicesAsDouble(List<String> periodSetNames) {
+    List<double[]> indices = new ArrayList<>();
+    if (periodSetIndices == null) {
+      return indices;
+    }
+    if (periodSetNames == null) {
+      periodSetNames = new ArrayList<>(periodSetIndices.keySet());
+    } else {
+      // avoid duplicates
+      periodSetNames = new ArrayList<>(new LinkedHashSet<>(periodSetNames));
+    }
+    for (String name : periodSetNames) {
+      if (!periodSetIndices.containsKey(name)) {
+        ConsoleLogger.error("Unknown period set '%s'".formatted(name));
+        continue;
+      }
+      double[] col = gaugingsTrue.get(PERIOD.formatted(name));
+      if (col == null) {
+        ConsoleLogger.error("Unknown period set column '%s'".formatted(name));
+        continue;
+      }
+      indices.add(col);
+    }
+    return indices;
   }
 
   @Override

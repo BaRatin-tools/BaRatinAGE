@@ -381,7 +381,23 @@ public class CalibrationData {
       outputs[k] = new UncertainData(outputName, values, nonSysStd, sysStd, sysIndices);
     }
 
+    // period index columns lead the data file, before the input columns;
+    // the first X column index is nPeriodColumns + 1 (1-based)
+    int nPeriodColumns = xColumns[0] - 1;
+    for (int k = 0; k < nPeriodColumns; k++) {
+      if (!headers[k].startsWith("PERIOD_")) {
+        ConsoleLogger.error(
+            "CalibrationData Error: expected a period index column at position %d,"
+                .formatted(k + 1));
+        return null;
+      }
+    }
+    List<double[]> periodIndexColumns = new ArrayList<>();
+    for (int k = 0; k < nPeriodColumns; k++) {
+      periodIndexColumns.add(rawData.get(k));
+    }
+
     return new CalibrationData(
-        dataFileName, calibrationConfigFileName, dataFileName, inputs, outputs);
+        dataFileName, calibrationConfigFileName, dataFileName, inputs, outputs, periodIndexColumns);
   }
 }

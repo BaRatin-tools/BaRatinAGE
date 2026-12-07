@@ -33,6 +33,7 @@ import org.baratinage.utils.ConsoleLogger;
 import org.baratinage.utils.Misc;
 import org.baratinage.utils.fs.DirUtils;
 
+@Deprecated
 public class RunBam {
 
   private IModelDefinition bamModelDef;
@@ -569,6 +570,16 @@ public class RunBam {
           String.format(BamFilesHelpers.DATA_CALIBRATION, dataName),
           inputs,
           outputs);
+    }
+
+    @Override
+    public List<String> getPeriodSetNames() {
+      return List.of();
+    }
+
+    @Override
+    public CalibrationData getCalibrationData(List<String> periodSetNames) {
+      return getCalibrationData();
     }
   }
 }

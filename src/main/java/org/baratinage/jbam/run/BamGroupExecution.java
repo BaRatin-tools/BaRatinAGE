@@ -2,22 +2,32 @@ package org.baratinage.jbam.run;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
+import org.baratinage.AppSetup;
 import org.baratinage.jbam.BaM;
 import org.baratinage.jbam.CalibrationConfig;
 import org.baratinage.jbam.CalibrationResult;
 import org.baratinage.jbam.Model;
 import org.baratinage.jbam.PredictionConfig;
 import org.baratinage.jbam.PredictionResult;
+import org.baratinage.jbam.PredictionResult.PredictionOutputResult;
 import org.baratinage.jbam.utils.BamFilesHelpers;
 import org.baratinage.jbam.utils.Monitoring;
 import org.baratinage.jbam.utils.PeriodLayout;
 import org.baratinage.utils.ConsoleLogger;
+import org.baratinage.utils.fs.DirUtils;
+import org.baratinage.utils.fs.ReadWriteZip;
 
 public class BamGroupExecution {
 
@@ -46,16 +56,6 @@ public class BamGroupExecution {
     // FIXME: should decide if BamExectutionGroup should be a temp object
     this.id = id;
     this.workspace = workspace;
-  }
-
-  public static BamGroupExecution buildFromZip(String path) {
-    // TODO: implement reciprocal of `zipRun`
-    throw new UnsupportedOperationException("BamGroupExecution.buildFromZip: not implemented yet");
-  }
-
-  public void zipRun(String path) {
-    // TODO: implement a folder aware zipping of all runs.
-    throw new UnsupportedOperationException("BamGroupExecution.zipRun: not implemented yet");
   }
 
   public void setOnLog(Consumer<String> onLog) {
@@ -130,9 +130,7 @@ public class BamGroupExecution {
       List<Model> subModels = periodLayout.buildSubModels(calibrationConfig.model);
 
       for (int k = 0; k < periodLayout.nCombinations; k++) {
-        // List<Integer> combination = periodLayout.combinations.get(k);
         int kFinal = k;
-
         bamExectutionSuppliers.add(() -> {
           // calibration results: rebuild the MCMC columns to match the selected sub parameters
           String calibRunWorkspace = getRunWorkspace(0).toString();
@@ -152,20 +150,20 @@ public class BamGroupExecution {
     return results.size() >= 1 ? results.get(0).getCalibrationResults() : null;
   }
 
+  public List<CalibrationResult> getCalibrationResults() {
+    List<CalibrationResult> calResults = new ArrayList<>();
+    for (BaM res : results) {
+      CalibrationResult calRes = res.getCalibrationResults();
+      calResults.add(calRes);
+    }
+    return calResults;
+  }
+
   public List<PredictionResult[]> getPredictionResults() {
     List<PredictionResult[]> predResults = new ArrayList<>();
-    int nPredictionRun = results.size() - 1;
-    if (nPredictionRun <= 0) {
-      return predResults;
-    }
-    if (nPredictionRun != periodLayout.nCombinations) {
-      return predResults; // should not happend
-    }
-    if (nPredictionRun == 1) {
-      // no variable parameters
-      predResults.add(results.get(1).getPredictionResults());
-    } else {
-      // TODO: proper handling of variable parameters
+    for (BaM res : results) {
+      PredictionResult[] predRes = res.getPredictionResults();
+      predResults.add(predRes);
     }
 
     return predResults;
@@ -271,5 +269,114 @@ public class BamGroupExecution {
       onLog.accept("BaM group run cancelled.");
     }
     return results;
+  }
+
+  public static BamGroupExecution buildFromZip(String path) {
+    Path zipPath = Path.of(path).toAbsolutePath();
+    String zipName = zipPath.getFileName().toString();
+    String id =
+        zipName.endsWith(".zip")
+            ? zipName.substring(0, zipName.length() - ".zip".length())
+            : zipName;
+    Path workspace = Path.of(AppSetup.PATH_BAM_WORKSPACE_DIR, id);
+
+    // start from a clean workspace so no stale run folder is mistaken for an archived one
+    if (workspace.toFile().exists()) {
+      DirUtils.deleteDir(workspace.toFile());
+    }
+    if (!ReadWriteZip.unzip(zipPath.toString(), workspace.toString())) {
+      ConsoleLogger.error("Failed to unzip BaM group archive '" + zipPath + "'.");
+      return null;
+    }
+
+    BamGroupExecution group = new BamGroupExecution(id, workspace);
+
+    // run folders are named run-1, run-2, ...; results must be added in run order
+    for (int k = 0; ; k++) {
+      Path runWorkspace = group.getRunWorkspace(k);
+      File mainConfigFile = Path.of(runWorkspace.toString(), BamFilesHelpers.CONFIG_BAM).toFile();
+      if (!mainConfigFile.isFile()) {
+        break;
+      }
+      try {
+        group.results.add(
+            BaM.buildFromWorkspace(mainConfigFile.getAbsolutePath(), runWorkspace.toString()));
+      } catch (Exception e) {
+        ConsoleLogger.error(e);
+        break;
+      }
+    }
+
+    return group;
+  }
+
+  public void zipRun(String path) {
+    Path baseDir = workspace.toAbsolutePath().normalize();
+    if (!baseDir.toFile().isDirectory()) {
+      ConsoleLogger.error("Cannot zip BaM group: workspace '" + baseDir + "' does not exist.");
+      return;
+    }
+
+    Set<Path> filesToIgnore = getFilesToIgnore();
+    Path zipPath = Path.of(path);
+
+    try {
+      if (zipPath.toAbsolutePath().getParent() != null) {
+        Files.createDirectories(zipPath.toAbsolutePath().getParent());
+      }
+      try (ZipOutputStream zipOut = new ZipOutputStream(Files.newOutputStream(zipPath));
+          Stream<Path> paths = Files.walk(baseDir)) {
+        for (Path file : paths.filter(Files::isRegularFile).sorted().toList()) {
+          if (filesToIgnore.contains(file.toAbsolutePath().normalize())) {
+            ConsoleLogger.log("BaM file '" + file.getFileName() + "' was ignored.");
+            continue;
+          }
+          // ZIP entries must use '/' regardless of platform
+          String entryName = baseDir.relativize(file).toString().replace(File.separatorChar, '/');
+          zipOut.putNextEntry(new ZipEntry(entryName));
+          Files.copy(file, zipOut);
+          zipOut.closeEntry();
+        }
+      }
+    } catch (IOException e) {
+      ConsoleLogger.error(e);
+    }
+  }
+
+  private Set<Path> getFilesToIgnore() {
+    // filter out uncooked MCMC samples and big multi-sample spag files
+    Set<Path> ignored = new HashSet<>();
+    for (int k = 0; k < results.size(); k++) {
+      BaM bam = results.get(k);
+      if (bam == null) {
+        continue;
+      }
+      Path runWorkspace = getRunWorkspace(k).toAbsolutePath().normalize();
+
+      // raw MCMC samples are not needed: results are rebuilt from the cooked MCMC
+      if (bam.getCalibrationConfig() != null) {
+        ignored.add(
+            runWorkspace.resolve(bam.getCalibrationConfig().mcmcConfig.outputFileName).normalize());
+      }
+
+      PredictionResult[] predictionResults = bam.getPredictionResults();
+      if (predictionResults == null) {
+        continue;
+      }
+      for (PredictionResult p : predictionResults) {
+        if (p == null || p.outputResults == null) {
+          continue;
+        }
+        for (int j = 0; j < p.outputResults.size(); j++) {
+          PredictionOutputResult r = p.outputResults.get(j);
+          // keep the single-sample maxpost spag, ignore the big multi-sample ones
+          if (r.spag() != null && r.spag().size() > 1) {
+            ignored.add(
+                runWorkspace.resolve(p.predictionConfig.outputs[j].spagFileName).normalize());
+          }
+        }
+      }
+    }
+    return ignored;
   }
 }

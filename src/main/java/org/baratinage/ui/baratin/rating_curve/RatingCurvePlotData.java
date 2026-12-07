@@ -14,6 +14,7 @@ import org.baratinage.ui.plot.PlotLine;
 import org.baratinage.utils.Calc;
 import org.baratinage.utils.ConsoleLogger;
 
+@Deprecated
 public class RatingCurvePlotData implements IPlotDataProvider {
 
   public static final String MAXPOST = "maxpost";
@@ -31,6 +32,16 @@ public class RatingCurvePlotData implements IPlotDataProvider {
 
   public boolean axisFliped = false;
   public boolean smoothed = false;
+
+  public RatingCurvePlotData(RatingCurveData rcData) {
+    this(
+        rcData.stage,
+        rcData.discharge,
+        rcData.parametricUncertainty,
+        rcData.totalUncertainty,
+        rcData.stageTransitions,
+        rcData.gaugings);
+  }
 
   public RatingCurvePlotData(
       double[] stage,

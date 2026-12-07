@@ -30,10 +30,6 @@ public class BamExecutionController {
     this.onDone = onDone == null ? _ -> {} : onDone;
   }
 
-  public boolean canRun() {
-    return config.canRun();
-  }
-
   private void run() {
     if (isRunning) {
       return;
@@ -47,7 +43,7 @@ public class BamExecutionController {
     Path workspace = Path.of(AppSetup.PATH_BAM_WORKSPACE_DIR, id);
 
     CalibrationConfig calibConfig = config.buildCalibrationConfig(workspace.toString());
-    PredictionConfig[] predConfig = config.buildPredictionConfigs();
+    PredictionConfig[] predConfig = config.buildPredictionConfigs(workspace.toString());
 
     DirUtils.createDir(workspace.toString());
 
@@ -67,6 +63,7 @@ public class BamExecutionController {
   }
 
   private void popupInvalidConfigurationError() {
+    // FIXME: find a way to have more explicit error messages
     JOptionPane.showOptionDialog(
         AppSetup.MAIN_FRAME,
         T.text("cannot_run_invalid_configuration"),

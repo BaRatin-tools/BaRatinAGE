@@ -1,9 +1,9 @@
 package org.baratinage.ui.baratin;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import javax.swing.JButton;
 import org.baratinage.AppSetup;
 import org.baratinage.jbam.CalDataResidualConfig;
 import org.baratinage.jbam.CalibrationConfig;
@@ -19,231 +19,132 @@ import org.baratinage.jbam.PredictionOutput;
 import org.baratinage.jbam.PredictionResult;
 import org.baratinage.jbam.PredictionState;
 import org.baratinage.jbam.StructuralErrorModel;
+import org.baratinage.jbam.run.BamGroupExecution;
 import org.baratinage.jbam.utils.BamFilesHelpers;
 import org.baratinage.jbam.utils.PeriodLayout;
 import org.baratinage.translation.T;
 import org.baratinage.ui.bam.BamConfig;
 import org.baratinage.ui.bam.BamItem;
-import org.baratinage.ui.bam.BamItemParent;
 import org.baratinage.ui.bam.BamItemType;
 import org.baratinage.ui.bam.ICalibratedModel;
+import org.baratinage.ui.bam.ICalibrationData;
 import org.baratinage.ui.bam.IMcmc;
 import org.baratinage.ui.bam.IModelDefinition;
 import org.baratinage.ui.bam.IPlotDataProvider;
 import org.baratinage.ui.bam.IPredictionMaster;
 import org.baratinage.ui.bam.IPriors;
+import org.baratinage.ui.bam.IStructuralErrorModels;
 import org.baratinage.ui.bam.PredExp;
 import org.baratinage.ui.bam.PredExpSet;
-import org.baratinage.ui.bam.RunBam;
-import org.baratinage.ui.bam.RunConfigAndRes;
-import org.baratinage.ui.baratin.gaugings.GaugingsDataset;
-import org.baratinage.ui.baratin.rating_curve.RatingCurveParameters;
+import org.baratinage.ui.bam.run.BamExecutionController;
+import org.baratinage.ui.baratin.rating_curve.MultiRatingCurveResults;
+import org.baratinage.ui.baratin.rating_curve.RatingCurveData;
+import org.baratinage.ui.baratin.rating_curve.RatingCurveParentsConfigPanel;
 import org.baratinage.ui.baratin.rating_curve.RatingCurvePlotData;
 import org.baratinage.ui.baratin.rating_curve.RatingCurveResults;
 import org.baratinage.ui.baratin.rating_curve.RatingCurveStageGrid;
 import org.baratinage.ui.commons.ExtraDataset;
-import org.baratinage.ui.commons.MsgPanel;
-import org.baratinage.ui.commons.StructuralErrorModelBamItem;
 import org.baratinage.ui.component.SimpleSep;
 import org.baratinage.ui.container.SimpleFlowPanel;
 import org.baratinage.ui.plot.PlotItem;
 import org.baratinage.utils.ConsoleLogger;
-import org.baratinage.utils.json.JSONCompare;
-import org.baratinage.utils.json.JSONCompareResult;
-import org.baratinage.utils.json.JSONFilter;
 import org.baratinage.utils.perf.TimedActions;
 import org.json.JSONObject;
 
 public class RatingCurve extends BamItem
     implements IPredictionMaster, ICalibratedModel, IMcmc, IPlotDataProvider {
 
-  public final BamItemParent hydrauConfParent;
-  public final BamItemParent gaugingsParent;
-  public final BamItemParent structErrorParent;
+  public final RatingCurveParentsConfigPanel parents;
 
   private final RatingCurveStageGrid ratingCurveStageGrid;
-  public final RunBam runBam;
-  public final RatingCurveResults resultsPanel;
+  private final BamExecutionController bamExeController;
+  private BamGroupExecution bamRunResult;
+
+  private final SimpleFlowPanel resultsPanel;
+  private final MultiRatingCurveResults multiResultsPanel;
+  private final RatingCurveResults singleResultsPanel;
+
   private final SimpleFlowPanel outdatedPanel;
 
-  private RunConfigAndRes bamRunConfigAndRes;
-
   private ExtraDataset extraData;
-
-  private BamConfig backup;
 
   public RatingCurve(String uuid, BaratinProject project) {
     super(BamItemType.RATING_CURVE, uuid, project);
 
-    runBam = new RunBam(true, false, true);
+    bamExeController = new BamExecutionController();
 
-    resultsPanel = new RatingCurveResults(PROJECT);
+    resultsPanel = new SimpleFlowPanel();
+    multiResultsPanel = new MultiRatingCurveResults();
+    singleResultsPanel = new RatingCurveResults(PROJECT);
 
-    // **********************************************************
-    // Hydraulic configuration
-    // **********************************************************
-    hydrauConfParent =
-        new BamItemParent(
-            this,
-            BamItemType.HYDRAULIC_CONFIG,
-            BamItemType.HYDRAULIC_CONFIG_BAC,
-            BamItemType.HYDRAULIC_CONFIG_QFH);
-
-    String[] hydraulicConfigFilterKeys =
-        new String[] {
-          "ui",
-          "bamRunId",
-          "backup",
-          "jsonStringBackup",
-          "priorRatingCurve",
-          "stageGridConfig",
-          "allControlOptions",
-          "controlTypeIndex",
-          "isKACmode",
-          "isLocked",
-          "isReversed",
-          "description",
-          "autoInitialValue",
-          "eqConfigsAndPriors"
-        };
-    hydrauConfParent.setComparisonJSONfilter(
-        BamItemType.HYDRAULIC_CONFIG, new JSONFilter(true, true, hydraulicConfigFilterKeys));
-    hydrauConfParent.setComparisonJSONfilter(
-        BamItemType.HYDRAULIC_CONFIG_BAC, new JSONFilter(true, true, hydraulicConfigFilterKeys));
-    hydrauConfParent.setComparisonJSONfilter(
-        BamItemType.HYDRAULIC_CONFIG_QFH, new JSONFilter(true, true, hydraulicConfigFilterKeys));
-
-    hydrauConfParent.addChangeListener(e -> {
-      BamItem bamItem = hydrauConfParent.getCurrentBamItem();
-      runBam.setModelDefintion((IModelDefinition) bamItem);
-      runBam.setPriors((IPriors) bamItem);
-
-      TimedActions.throttle(ID, AppSetup.CONFIG.THROTTLED_DELAY_MS, this::checkSync);
-    });
-
-    // **********************************************************
-    // Gaugings
-    // **********************************************************
-    gaugingsParent = new BamItemParent(this, BamItemType.GAUGINGS);
-    gaugingsParent.setCanBeEmpty(true);
-    gaugingsParent.setComparisonJSONfilter(
-        new JSONFilter(true, true, "name", "headers", "filePath", "nested", "plotEditor"));
-    gaugingsParent.addChangeListener(e -> {
-      Gaugings bamItem = (Gaugings) gaugingsParent.getCurrentBamItem();
-      runBam.setCalibrationData(bamItem);
-
-      TimedActions.throttle(ID, AppSetup.CONFIG.THROTTLED_DELAY_MS, this::checkSync);
-    });
-
-    // **********************************************************
-    // Structural error
-    // **********************************************************
-    structErrorParent = new BamItemParent(this, BamItemType.STRUCTURAL_ERROR);
-    structErrorParent.setComparisonJSONfilter(
-        new JSONFilter(true, true, "isLocked", "autoInitialValue"));
-    structErrorParent.addChangeListener(e -> {
-      StructuralErrorModelBamItem bamItem =
-          (StructuralErrorModelBamItem) structErrorParent.getCurrentBamItem();
-      runBam.setStructuralErrorModel(bamItem);
-
-      TimedActions.throttle(ID, AppSetup.CONFIG.THROTTLED_DELAY_MS, this::checkSync);
-    });
-
-    // **********************************************************
-
-    SimpleFlowPanel content = new SimpleFlowPanel(true);
-    SimpleFlowPanel mainConfigPanel = new SimpleFlowPanel(false);
-    mainConfigPanel.setGap(5);
-    mainConfigPanel.setPadding(5);
-    SimpleFlowPanel mainContentPanel = new SimpleFlowPanel(true);
-
-    // **********************************************************
+    parents = new RatingCurveParentsConfigPanel(this);
+    parents.addChangeListener(
+        _ -> TimedActions.throttle(ID, AppSetup.CONFIG.THROTTLED_DELAY_MS, this::checkSync));
 
     ratingCurveStageGrid = new RatingCurveStageGrid();
     ratingCurveStageGrid.addChangeListener(e -> {
       TimedActions.throttle(ID, AppSetup.CONFIG.THROTTLED_DELAY_MS, this::checkSync);
     });
 
-    mainConfigPanel.addChild(hydrauConfParent, true);
-    mainConfigPanel.addChild(new SimpleSep(true), false);
-    mainConfigPanel.addChild(gaugingsParent, true);
-    mainConfigPanel.addChild(new SimpleSep(true), false);
-    mainConfigPanel.addChild(structErrorParent, true);
-    mainConfigPanel.addChild(new SimpleSep(true), false);
-    mainConfigPanel.addChild(ratingCurveStageGrid, 2.5f);
+    bamExeController.config.predictionExperiments = (IPredictionMaster) this;
+    parents.addChangeListener(_ -> {
+      bamExeController.config.modelDefinition = parents.getModelDefinition();
+      bamExeController.config.priors = parents.getPriors();
+      bamExeController.config.structuralErrorModel = parents.getStructuralErrorModels();
+      bamExeController.config.calibrationData = parents.getCalibrationData();
+    });
 
-    runBam.setPredictionExperiments(this);
-    runBam.addOnDoneAction((RunConfigAndRes res) -> {
-      if (hydrauConfParent.getSyncStatus()
-          && gaugingsParent.getSyncStatus()
-          && structErrorParent.getSyncStatus()) {
-        // in this case we make the new result use the previous result id
-        // this fixes out of sync issues with child component (hydrographs)
-        // when a rating curve is re-computed without any relevant change in the
-        // configuration of rc e.g. if only the stage grid config has changed...
-        // FIXME: this isn't ideal... Different runs should not share ids
-        if (bamRunConfigAndRes != null) {
-          res = res.createCopy(bamRunConfigAndRes.id);
-        }
+    bamExeController.setOnDone(res -> {
+      bamRunResult = res;
+
+      // FIXME: should find a nice handling for extra data
+      // FIXME: broken for sub datasets when using variable parameters
+      double[] dateTime = null;
+      BamItem gaugingsItem = parents.gaugingsParent.getCurrentBamItem();
+      if (gaugingsItem instanceof Gaugings g && g.getGaugingDataset() != null) {
+        dateTime = g.getGaugingDataset().getActiveDateTimeAsDouble();
       }
+      extraData = dateTime == null ? null : new ExtraDataset(dateTime);
 
-      backup = save(true);
-
-      Gaugings g = (Gaugings) gaugingsParent.getCurrentBamItem();
-      if (g != null) {
-        GaugingsDataset gds = g.getGaugingDataset();
-        double[] dateTime = gds.getActiveDateTimeAsDouble();
-        extraData = new ExtraDataset(dateTime);
-      }
-
-      bamRunConfigAndRes = res;
+      parents.updateBackup();
       updateResults();
-      hydrauConfParent.updateBackup();
-      gaugingsParent.updateBackup();
-      structErrorParent.updateBackup();
-
-      TimedActions.throttle(ID, AppSetup.CONFIG.THROTTLED_DELAY_MS, this::checkSync);
     });
 
     outdatedPanel = new SimpleFlowPanel(true);
     outdatedPanel.setPadding(0);
     outdatedPanel.setGap(5);
 
+    SimpleFlowPanel content = new SimpleFlowPanel(true);
+    content.setGap(5);
+    content.setPadding(5);
+    SimpleFlowPanel topPanel = new SimpleFlowPanel();
+    topPanel.setGap(5);
+    SimpleFlowPanel mainConfigPanel = new SimpleFlowPanel(true);
+    mainConfigPanel.setGap(5);
+    SimpleFlowPanel mainContentPanel = new SimpleFlowPanel(true);
+
+    mainConfigPanel.addChild(parents, true);
+    mainConfigPanel.addChild(new SimpleSep(), false);
+    mainConfigPanel.addChild(ratingCurveStageGrid, false);
+
+    topPanel.addChild(mainConfigPanel, true);
+    topPanel.addChild(bamExeController.runButton, false);
+
     mainContentPanel.addChild(outdatedPanel, false);
-    mainContentPanel.addChild(runBam.runButton, 0f, 5);
     mainContentPanel.addChild(resultsPanel, true);
 
-    content.addChild(mainConfigPanel, false);
+    content.addChild(topPanel, false);
     content.addChild(new SimpleSep(), false);
     content.addChild(mainContentPanel, true);
 
     setContent(content);
 
-    T.updateHierarchy(this, hydrauConfParent);
-    T.updateHierarchy(this, gaugingsParent);
-    T.updateHierarchy(this, structErrorParent);
+    T.updateHierarchy(this, parents);
     T.updateHierarchy(this, ratingCurveStageGrid);
-    T.updateHierarchy(this, runBam);
+    T.updateHierarchy(this, bamExeController.runButton);
     T.updateHierarchy(this, resultsPanel);
 
-    T.t(runBam, runBam.runButton, true, "compute_posterior_rc");
-
-    initializeBamItem();
-  }
-
-  private void initializeBamItem() {
-    hydrauConfParent.selectDefaultBamItem();
-    gaugingsParent.selectDefaultBamItem();
-    structErrorParent.selectDefaultBamItem();
-
-    BamItem currentHydraulicConfig = hydrauConfParent.getCurrentBamItem();
-
-    if (currentHydraulicConfig != null) {
-      BamConfig config = currentHydraulicConfig.save(false);
-      if (config.JSON.has("stageGridConfig")) {
-        ratingCurveStageGrid.fromJSON(config.JSON.getJSONObject("stageGridConfig"));
-      }
-    }
+    T.t(bamExeController, bamExeController.runButton, true, "compute_posterior_rc");
 
     checkSync();
   }
@@ -260,16 +161,12 @@ public class RatingCurve extends BamItem
 
   @Override
   public CalibrationConfig getCalibrationConfig() {
-    BamItem hc = hydrauConfParent.getCurrentBamItem();
-    if (hc == null || !(hc instanceof IModelDefinition) || !(hc instanceof IPriors)) {
-      return null;
-    }
-    IModelDefinition modelDef = (IModelDefinition) hc;
-    IPriors priors = (IPriors) hc;
-    Gaugings g = (Gaugings) gaugingsParent.getCurrentBamItem();
-    StructuralErrorModelBamItem se =
-        (StructuralErrorModelBamItem) structErrorParent.getCurrentBamItem();
-    if (hc == null || se == null) {
+    IModelDefinition modelDef = parents.getModelDefinition();
+    IPriors priors = parents.getPriors();
+    ICalibrationData calData = parents.getCalibrationData();
+    IStructuralErrorModels structErrorModels = parents.getStructuralErrorModels();
+
+    if (modelDef == null || priors == null || structErrorModels == null) {
       return null;
     }
 
@@ -285,7 +182,7 @@ public class RatingCurve extends BamItem
 
     String[] outputNames = modelDef.getOutputNames();
     ModelOutput[] modelOutputs = new ModelOutput[outputNames.length];
-    StructuralErrorModel[] structErrModels = se.getStructuralErrorModels();
+    StructuralErrorModel[] structErrModels = structErrorModels.getStructuralErrorModels();
     for (int k = 0; k < outputNames.length; k++) {
       modelOutputs[k] = new ModelOutput(k, structErrModels[k]);
     }
@@ -293,7 +190,7 @@ public class RatingCurve extends BamItem
     return new CalibrationConfig(
         model,
         modelOutputs,
-        g == null ? null : g.getCalibrationData(),
+        calData == null ? null : calData.getCalibrationData(),
         getMcmcConfig(),
         getMcmcCookingConfig(),
         new McmcSummaryConfig(),
@@ -302,150 +199,20 @@ public class RatingCurve extends BamItem
 
   @Override
   public boolean isCalibrated() {
-    return bamRunConfigAndRes != null;
+    return bamRunResult != null;
   }
 
   @Override
   public CalibrationResult getCalibrationResults() {
-    return bamRunConfigAndRes == null ? null : bamRunConfigAndRes.getCalibrationResults();
-  }
-
-  private boolean isRatingCurveStageGridInSync() {
-    if (backup == null) {
-      return true;
-    }
-    JSONObject jsonBackup = backup.JSON;
-    if (!jsonBackup.has("stageGridConfig")) {
-      return false;
-    }
-    JSONCompareResult results =
-        JSONCompare.compare(
-            ratingCurveStageGrid.toJSON(), jsonBackup.getJSONObject("stageGridConfig"));
-    return results.matching();
-  }
-
-  /**
-   * This method is a prototype of how synchronicity should be checked: only consider BaM relevant
-   * aspect Here, is it implement for the hydraulic configuration item only
-   */
-  private void checkHydraulicConfigSync() {
-
-    BamItem bamItemCurrent = hydrauConfParent.getCurrentBamItem();
-    BamItem bamItemBackup = hydrauConfParent.getBamItemBackup();
-    JSONObject jsonBackup = new JSONObject();
-    JSONObject jsonCurrent = new JSONObject();
-    if (bamItemCurrent == null && bamItemBackup == null) {
-      hydrauConfParent.setSyncStatus(true);
-      hydrauConfParent.updateValidityView();
-      return;
-    }
-    if (bamItemCurrent == null) {
-      hydrauConfParent.setSyncStatus(false);
-    } else if (bamItemBackup == null) {
-      hydrauConfParent.setSyncStatus(true);
-    } else {
-      try {
-        jsonBackup.put("modelDefinition", BamConfig.getConfig((IModelDefinition) bamItemBackup));
-        jsonBackup.put("priors", BamConfig.getConfig((IPriors) bamItemBackup));
-        jsonCurrent.put("modelDefinition", BamConfig.getConfig((IModelDefinition) bamItemCurrent));
-        jsonCurrent.put("priors", BamConfig.getConfig((IPriors) bamItemCurrent));
-      } catch (Exception e) {
-        ConsoleLogger.error(e);
-        return;
-      }
-      JSONCompareResult comparison = JSONCompare.compare(jsonBackup, jsonCurrent);
-
-      hydrauConfParent.setSyncStatus(comparison.matching());
-    }
-    hydrauConfParent.updateValidityView();
-  }
-
-  private void checkGaugingAndStructErrorSync() {
-
-    // hydrauConfParent.updateSyncStatus(); // this is done in the function above
-    gaugingsParent.updateSyncStatus();
-    structErrorParent.updateSyncStatus();
-
-    // hydrauConfParent.updateValidityView();
-    gaugingsParent.updateValidityView();
-    structErrorParent.updateValidityView();
-  }
-
-  private void updateSyncPanel() {
-
-    outdatedPanel.setPadding(0);
-    outdatedPanel.removeAll();
-
-    T.clear(outdatedPanel);
-
-    boolean rcGridInSync = isRatingCurveStageGridInSync();
-    boolean rcGridValid = ratingCurveStageGrid.isValueValid();
-
-    List<MsgPanel> warnings = new ArrayList<>();
-    warnings.add(hydrauConfParent.getMessagePanel());
-    warnings.add(gaugingsParent.getMessagePanel());
-    warnings.add(structErrorParent.getMessagePanel());
-
-    if (!rcGridInSync) {
-      // FIXME: errorMsg should be a final instance variable to limit memory leak
-      MsgPanel errorMsg = new MsgPanel(MsgPanel.TYPE.ERROR, true);
-      JButton cancelChangeButton = new JButton();
-      cancelChangeButton.addActionListener(e -> {
-        JSONObject json = backup.JSON;
-        JSONObject stageGridJson = json.getJSONObject("stageGridConfig");
-        ratingCurveStageGrid.fromJSON(stageGridJson);
-        TimedActions.throttle(ID, AppSetup.CONFIG.THROTTLED_DELAY_MS, this::checkSync);
-      });
-      errorMsg.addButton(cancelChangeButton);
-      T.t(outdatedPanel, cancelChangeButton, false, "cancel_changes");
-      T.t(outdatedPanel, errorMsg.message, false, "oos_stage_grid");
-      warnings.add(errorMsg);
-    }
-
-    // --------------------------------------------------------------------
-    // update message panel
-    boolean hasWarning = false;
-    for (MsgPanel w : warnings) {
-      if (w != null) {
-        outdatedPanel.addChild(w, false);
-        hasWarning = true;
-      }
-    }
-    if (hasWarning) {
-      outdatedPanel.setPadding(5);
-    }
-
-    // --------------------------------------------------------------------
-    // update run bam button
-    T.clear(runBam);
-
-    boolean needBamRerun =
-        bamRunConfigAndRes != null
-            && (!hydrauConfParent.getSyncStatus()
-                || !gaugingsParent.getSyncStatus()
-                || !structErrorParent.getSyncStatus()
-                || !rcGridInSync);
-    boolean configIsInvalid =
-        !hydrauConfParent.isConfigValid()
-            || !gaugingsParent.isConfigValid()
-            || !structErrorParent.isConfigValid()
-            || !rcGridValid;
-
-    T.t(
-        runBam,
-        runBam.runButton,
-        true,
-        bamRunConfigAndRes != null ? "recompute_posterior_rc" : "compute_posterior_rc");
-    runBam.runButton.setForeground(
-        configIsInvalid | needBamRerun ? AppSetup.COLORS.INVALID_FG : null);
-
-    fireChangeListeners();
+    // FIXME: obsolete, there are mutliple calibration results...
+    if (bamRunResult == null) return null;
+    List<CalibrationResult> calibResults = bamRunResult.getCalibrationResults();
+    if (calibResults.size() < 1) return null;
+    return calibResults.get(0);
   }
 
   private void checkSync() {
-    this.checkGaugingAndStructErrorSync();
-    this.checkHydraulicConfigSync();
-    this.updateSyncPanel();
+    // FIXME: re implement proper out of sync detection
   }
 
   @Override
@@ -453,13 +220,13 @@ public class RatingCurve extends BamItem
 
     BamConfig config = new BamConfig(0);
 
-    BamConfig gaugingsConfig = gaugingsParent.saveConfig();
+    BamConfig gaugingsConfig = parents.gaugingsParent.saveConfig();
     // the file should exist, this line only ensure it is saved
     // along the rest of the project
     config.FILE_PATHS.addAll(gaugingsConfig.FILE_PATHS);
-    config.JSON.put("hydrauConfig", hydrauConfParent.saveConfig().JSON);
+    config.JSON.put("hydrauConfig", parents.hydrauConfParent.saveConfig().JSON);
     config.JSON.put("gaugings", gaugingsConfig.JSON);
-    config.JSON.put("structError", structErrorParent.saveConfig().JSON);
+    config.JSON.put("structError", parents.structErrorParent.saveConfig().JSON);
 
     // **********************************************************
     // Stage grid configuration
@@ -469,10 +236,14 @@ public class RatingCurve extends BamItem
 
     // **********************************************************
     // BaM run
-    if (bamRunConfigAndRes != null) {
-      config.JSON.put("bamRunId", bamRunConfigAndRes.id);
-      String zipPath = bamRunConfigAndRes.zipRun(writeFiles);
-      config.FILE_PATHS.add(zipPath);
+    if (bamRunResult != null) {
+      config.JSON.put("bamRunId", bamRunResult.id);
+      String zipName = bamRunResult.id + ".zip";
+      Path zipPath = Path.of(AppSetup.PATH_APP_TEMP_DIR, zipName);
+      if (writeFiles) {
+        bamRunResult.zipRun(zipPath.toString());
+      }
+      config.FILE_PATHS.add(zipPath.toString());
     }
 
     if (extraData != null) {
@@ -480,17 +251,13 @@ public class RatingCurve extends BamItem
       if (writeFiles) {
         String extraDataPath = extraData.writeData();
         config.FILE_PATHS.add(extraDataPath);
-        System.out.println(extraDataPath);
       }
     }
 
-    if (backup != null) {
-      config.JSON.put("backup", backup.JSON);
-    }
+    // FIXME: implement save/load for multi results
+    config.JSON.put("plotEditor", singleResultsPanel.ratingCurvePlot.plotEditor.toJSON());
 
-    config.JSON.put("plotEditor", resultsPanel.ratingCurvePlot.plotEditor.toJSON());
-
-    config.JSON.put("residualsPlotEditor", resultsPanel.rcResiduals.plotEditor.toJSON());
+    config.JSON.put("residualsPlotEditor", singleResultsPanel.rcResiduals.plotEditor.toJSON());
 
     return config;
   }
@@ -501,19 +268,19 @@ public class RatingCurve extends BamItem
     JSONObject json = config.JSON;
 
     if (json.has("hydrauConfig")) {
-      hydrauConfParent.fromJSON(json.getJSONObject("hydrauConfig"));
+      parents.hydrauConfParent.fromJSON(json.getJSONObject("hydrauConfig"));
     } else {
       ConsoleLogger.log("missing 'hydrauConfig'");
     }
 
     if (json.has("gaugings")) {
-      gaugingsParent.fromJSON(json.getJSONObject("gaugings"));
+      parents.gaugingsParent.fromJSON(json.getJSONObject("gaugings"));
     } else {
       ConsoleLogger.log("missing 'gaugings'");
     }
 
     if (json.has("structError")) {
-      structErrorParent.fromJSON(json.getJSONObject("structError"));
+      parents.structErrorParent.fromJSON(json.getJSONObject("structError"));
     } else {
       ConsoleLogger.log("missing 'structError'");
     }
@@ -536,29 +303,22 @@ public class RatingCurve extends BamItem
     }
 
     if (json.has("bamRunId")) {
+      // FIXME: implement back compatibility
       String bamRunId = json.getString("bamRunId");
-      bamRunConfigAndRes = RunConfigAndRes.buildFromTempZipArchive(bamRunId);
+      String zipName = bamRunId + ".zip";
+      Path zipPath = Path.of(AppSetup.PATH_APP_TEMP_DIR, zipName);
+      bamRunResult = BamGroupExecution.buildFromZip(zipPath.toString());
       updateResults();
     } else {
-      ConsoleLogger.log("missing 'bamRunId'");
-    }
-
-    if (json.has("backup")) {
-      JSONObject backupJson = json.getJSONObject("backup");
-      backup = new BamConfig(backupJson);
-      if (backup.VERSION == -1 && backupJson.has("jsonObject")) {
-        backup = new BamConfig(backupJson.getJSONObject("jsonObject"));
-      }
-    } else {
-      ConsoleLogger.log("missing 'backup'");
+      ConsoleLogger.log("missing 'bamRunZipFileName'");
     }
 
     if (json.has("plotEditor")) {
-      resultsPanel.ratingCurvePlot.plotEditor.fromJSON(json.getJSONObject("plotEditor"));
+      singleResultsPanel.ratingCurvePlot.plotEditor.fromJSON(json.getJSONObject("plotEditor"));
     }
 
     if (json.has("residualsPlotEditor")) {
-      resultsPanel.rcResiduals.plotEditor.fromJSON(json.getJSONObject("residualsPlotEditor"));
+      singleResultsPanel.rcResiduals.plotEditor.fromJSON(json.getJSONObject("residualsPlotEditor"));
     }
 
     TimedActions.throttle(ID, AppSetup.CONFIG.THROTTLED_DELAY_MS, this::checkSync);
@@ -618,105 +378,49 @@ public class RatingCurve extends BamItem
 
   private void updateResults() {
 
-    if (bamRunConfigAndRes == null) {
+    if (bamRunResult == null) {
       return;
     }
 
-    // **********************************************************
-    // Raw results
-    PredictionResult[] predResults = bamRunConfigAndRes.getPredictionResults();
-    CalibrationResult calibrationResults = bamRunConfigAndRes.getCalibrationResults();
-    CalibrationConfig calibrationConfig = bamRunConfigAndRes.getCalibrationConfig();
+    List<CalibrationResult> calibResults = bamRunResult.getCalibrationResults();
+    List<PredictionResult[]> predResults = bamRunResult.getPredictionResults();
 
-    // **********************************************************
-    // Gauging dataset
-    double[] stage = calibrationConfig.calibrationData.inputs[0].values;
-    double[] discharge = calibrationConfig.calibrationData.outputs[0].values;
-    double[] dischargeStd = calibrationConfig.calibrationData.outputs[0].nonSysStd;
-    int n = stage.length;
-    double[] dischargeMin = new double[n];
-    double[] dischargeMax = new double[n];
+    int n = calibResults.size();
 
+    List<RatingCurveData> rcData = new ArrayList<>();
+    List<RatingCurvePlotData> rcPlotData = new ArrayList<>();
     for (int k = 0; k < n; k++) {
-      double dischargeU = dischargeStd[k] * 2;
-      dischargeMin[k] = discharge[k] - dischargeU;
-      dischargeMax[k] = discharge[k] + dischargeU;
+      RatingCurveData d =
+          new RatingCurveData(
+              false,
+              calibResults.get(k),
+              predResults.get(k),
+              extraData != null && extraData.data.size() == 1 ? extraData.data.get(0) : null);
+      rcData.add(d);
+      rcPlotData.add(d.stage == null ? null : new RatingCurvePlotData(d));
     }
 
-    List<double[]> gaugings = new ArrayList<>(); // 4 items: h, q, qmin, qmax
-    gaugings.add(stage);
-    gaugings.add(discharge);
-    gaugings.add(dischargeMin);
-    gaugings.add(dischargeMax);
-
-    // retrieve date time
-    if (extraData != null && extraData.data.size() > 0) {
-      gaugings.add(extraData.data.get(0));
+    resultsPanel.removeAll();
+    if (n == 2) {
+      singleResultsPanel.updateResults(rcPlotData.get(1), rcData.get(1).rcParameters);
+      resultsPanel.addChild(singleResultsPanel);
+    } else {
+      multiResultsPanel.clearResults();
+      for (int k = 0; k < n; k++) {
+        if (rcPlotData.get(k) == null) {
+          continue;
+        }
+        RatingCurveResults rcResPanel = new RatingCurveResults(PROJECT);
+        rcResPanel.updateResults(rcPlotData.get(k), rcData.get(k).rcParameters);
+        multiResultsPanel.addResults("<html>k = <b>%d</b></html>".formatted(k), rcResPanel);
+      }
+      resultsPanel.addChild(multiResultsPanel);
     }
-
-    // **********************************************************
-    // Parameters
-    double[] rc_stage = predResults[0].predictionConfig.inputs[0].dataColumns.get(0);
-    RatingCurveParameters rcParameters = new RatingCurveParameters(calibrationResults);
-
-    // **********************************************************
-    // Rating Curve Plot Data
-    RatingCurvePlotData ratingCurvePlotData =
-        new RatingCurvePlotData(
-            rc_stage, // stage
-            predResults[0].outputResults.get(0).spag().get(0), // discharge
-            predResults[1]
-                .outputResults
-                .get(0)
-                .get95UncertaintyInterval(), // parametric uncertainty
-            predResults[2].outputResults.get(0).get95UncertaintyInterval(), // total uncertainty
-            rcParameters.getStageTransitions(false), // stage transition
-            gaugings // gaugings
-            );
-    resultsPanel.updateResults(ratingCurvePlotData, rcParameters);
   }
 
   public RatingCurvePlotData getRatingCurvePlotData() {
-    PredictionResult[] predResults = bamRunConfigAndRes.getPredictionResults();
-
-    CalibrationResult calibrationResults = bamRunConfigAndRes.getCalibrationResults();
-
-    RatingCurveParameters rcParameters = new RatingCurveParameters(calibrationResults);
-
-    CalibrationConfig calibrationConfig = bamRunConfigAndRes.getCalibrationConfig();
-    double[] stage = calibrationConfig.calibrationData.inputs[0].values;
-    double[] discharge = calibrationConfig.calibrationData.outputs[0].values;
-    double[] dischargeStd = calibrationConfig.calibrationData.outputs[0].nonSysStd;
-    int n = stage.length;
-    double[] dischargeMin = new double[n];
-    double[] dischargeMax = new double[n];
-
-    for (int k = 0; k < n; k++) {
-      double dischargeU = dischargeStd[k] * 2;
-      dischargeMin[k] = discharge[k] - dischargeU;
-      dischargeMax[k] = discharge[k] + dischargeU;
-    }
-
-    List<double[]> gaugings = new ArrayList<>(); // 4 items: h, q, qmin, qmax
-    gaugings.add(stage);
-    gaugings.add(discharge);
-    gaugings.add(dischargeMin);
-    gaugings.add(dischargeMax);
-
-    RatingCurvePlotData ratingCurvePlotData =
-        new RatingCurvePlotData(
-            predResults[0].predictionConfig.inputs[0].dataColumns.get(0), // stage
-            predResults[0].outputResults.get(0).spag().get(0), // discharge
-            predResults[1]
-                .outputResults
-                .get(0)
-                .get95UncertaintyInterval(), // parametric uncertainty
-            predResults[2].outputResults.get(0).get95UncertaintyInterval(), // total uncertainty
-            rcParameters.getStageTransitions(false), // stage transition
-            gaugings // gaugings
-            );
-
-    return ratingCurvePlotData;
+    // FIXME: needed for the RC comparator
+    return null;
   }
 
   @Override

@@ -1,5 +1,6 @@
 package org.baratinage.ui.baratin;
 
+import java.util.ArrayList;
 import java.util.List;
 import javax.swing.JButton;
 import javax.swing.JLabel;
@@ -27,6 +28,7 @@ import org.json.JSONObject;
 public class Gaugings extends BamItem
     implements ICalibrationData, GaugingsDataset.IGaugingDatasetChangeListener {
 
+  // FIXME: implementation structure for gauging edition could be improved.
   private final GaugingsTable gaugingsTable;
   private GaugingsDataset gaugingDataset;
   public final GaugingsPlot plotPanel;
@@ -155,13 +157,31 @@ public class Gaugings extends BamItem
 
   @Override
   public CalibrationData getCalibrationData() {
+    return getCalibrationData(null);
+  }
+
+  @Override
+  public CalibrationData getCalibrationData(List<String> periodSetNames) {
     if (gaugingDataset == null) {
       return null;
     }
     String sanitizedName = Misc.sanitizeName(bamItemNameField.getText()) + "_" + ID;
     String dataFileName = String.format(BamFilesHelpers.DATA_CALIBRATION, sanitizedName);
     return new CalibrationData(
-        sanitizedName, BamFilesHelpers.CONFIG_CALIBRATION, dataFileName, getInputs(), getOutputs());
+        sanitizedName,
+        BamFilesHelpers.CONFIG_CALIBRATION,
+        dataFileName,
+        getInputs(),
+        getOutputs(),
+        gaugingDataset.getPeriodSetIndicesAsDouble(periodSetNames));
+  }
+
+  @Override
+  public List<String> getPeriodSetNames() {
+    if (gaugingDataset == null || gaugingDataset.getPeriodSetIndices() == null) {
+      return null;
+    }
+    return new ArrayList<>(gaugingDataset.getPeriodSetIndices().keySet());
   }
 
   @Override

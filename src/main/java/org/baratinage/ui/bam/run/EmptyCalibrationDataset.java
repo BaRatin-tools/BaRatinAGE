@@ -1,7 +1,9 @@
-package org.baratinage.jbam.utils;
+package org.baratinage.ui.bam.run;
 
+import java.util.List;
 import org.baratinage.jbam.CalibrationData;
 import org.baratinage.jbam.UncertainData;
+import org.baratinage.jbam.utils.BamFilesHelpers;
 import org.baratinage.ui.bam.ICalibrationData;
 import org.baratinage.ui.bam.IModelDefinition;
 
@@ -42,5 +44,15 @@ public class EmptyCalibrationDataset implements ICalibrationData {
         String.format(BamFilesHelpers.DATA_CALIBRATION, dataName),
         inputs,
         outputs);
+  }
+
+  @Override
+  public List<String> getPeriodSetNames() {
+    return List.of();
+  }
+
+  @Override
+  public CalibrationData getCalibrationData(List<String> periodSetNames) {
+    return getCalibrationData();
   }
 }
