@@ -32,7 +32,7 @@ public class RatingCurveParentsConfigPanel extends SimpleFlowPanel {
   public final BamItemParent gaugingsParent;
   public final BamItemParent structErrorParent;
 
-  private final PeriodSetFields periodSetFields;
+  public final PeriodSetFields periodSetFields;
 
   private IModelDefinition modelDefinition;
   private IPriors priors;

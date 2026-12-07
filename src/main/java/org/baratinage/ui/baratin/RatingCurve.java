@@ -228,6 +228,7 @@ public class RatingCurve extends BamItem
     config.JSON.put("hydrauConfig", parents.hydrauConfParent.saveConfig().JSON);
     config.JSON.put("gaugings", gaugingsConfig.JSON);
     config.JSON.put("structError", parents.structErrorParent.saveConfig().JSON);
+    config.JSON.put("periodSets", parents.periodSetFields.toJSON());
 
     // **********************************************************
     // Stage grid configuration
@@ -284,6 +285,12 @@ public class RatingCurve extends BamItem
       parents.structErrorParent.fromJSON(json.getJSONObject("structError"));
     } else {
       ConsoleLogger.log("missing 'structError'");
+    }
+
+    if (json.has("periodSets")) {
+      parents.periodSetFields.fromJSON(json.getJSONObject("periodSets"));
+    } else {
+      ConsoleLogger.log("missing 'periodSets'");
     }
 
     if (json.has("stageGridConfig")) {

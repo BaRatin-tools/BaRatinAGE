@@ -17,6 +17,8 @@ import org.baratinage.ui.commons.variable_parameter.PeriodSetsPanel;
 import org.baratinage.ui.commons.variable_parameter.SimplePeriodSetPanel;
 import org.baratinage.ui.component.SimpleComboBox;
 import org.baratinage.ui.container.SimpleFlowPanel;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 public class PeriodSetFields extends SimpleFlowPanel implements ICalibrationData {
 
@@ -142,5 +144,26 @@ public class PeriodSetFields extends SimpleFlowPanel implements ICalibrationData
   @Override
   public CalibrationData getCalibrationData(List<String> periodSetNames) {
     return getCalibrationData();
+  }
+
+  public JSONObject toJSON() {
+    JSONObject json = new JSONObject();
+    JSONArray columns = new JSONArray();
+    for (SimpleComboBox cb : fields) {
+      // "" means "no column selected"
+      columns.put(cb.getSelectedIndex() < 0 ? "" : cb.getCurrentText());
+    }
+    json.put("periodSetColumns", columns);
+    return json;
+  }
+
+  public void fromJSON(JSONObject obj) {
+    if (obj == null) return;
+    JSONArray columns = obj.optJSONArray("periodSetColumns");
+    if (columns == null) return;
+    int n = Math.min(fields.size(), columns.length());
+    for (int k = 0; k < n; k++) {
+      fields.get(k).setSelectedItem(columns.optString(k, ""), true);
+    }
   }
 }
