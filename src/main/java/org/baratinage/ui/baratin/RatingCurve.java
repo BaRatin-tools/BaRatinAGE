@@ -20,6 +20,7 @@ import org.baratinage.jbam.PredictionResult;
 import org.baratinage.jbam.PredictionState;
 import org.baratinage.jbam.StructuralErrorModel;
 import org.baratinage.jbam.run.BamGroupExecution;
+import org.baratinage.jbam.run.BamLegacyWorkspace;
 import org.baratinage.jbam.utils.BamFilesHelpers;
 import org.baratinage.jbam.utils.PeriodLayout;
 import org.baratinage.translation.T;
@@ -302,13 +303,15 @@ public class RatingCurve extends BamItem
       ConsoleLogger.log("missing 'extraDataId'");
     }
 
-    if (json.has("bamRunId")) {
-      // FIXME: implement back compatibility
-      String bamRunId = json.getString("bamRunId");
-      String zipName = bamRunId + ".zip";
-      Path zipPath = Path.of(AppSetup.PATH_APP_TEMP_DIR, zipName);
-      bamRunResult = BamGroupExecution.buildFromZip(zipPath.toString());
-      updateResults();
+    String zipFileName = BamLegacyWorkspace.resolveRunZipFileName(json);
+    if (zipFileName != null) {
+      Path zipPath = Path.of(AppSetup.PATH_APP_TEMP_DIR, zipFileName);
+      if (BamLegacyWorkspace.isLegacyZip(zipPath)) {
+        bamRunResult = BamLegacyWorkspace.buildFromLegacyZip(zipPath);
+      } else {
+        bamRunResult = BamGroupExecution.buildFromZip(zipPath);
+      }
+      if (bamRunResult != null) updateResults();
     } else {
       ConsoleLogger.log("missing 'bamRunZipFileName'");
     }

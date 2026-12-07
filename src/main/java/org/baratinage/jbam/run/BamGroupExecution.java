@@ -80,7 +80,7 @@ public class BamGroupExecution {
     }
   }
 
-  private String getRunId(int index) {
+  public static String getRunId(int index) {
     return "run-%d".formatted(index + 1);
   }
 
@@ -271,8 +271,8 @@ public class BamGroupExecution {
     return results;
   }
 
-  public static BamGroupExecution buildFromZip(String path) {
-    Path zipPath = Path.of(path).toAbsolutePath();
+  public static BamGroupExecution buildFromZip(Path zipPath) {
+    zipPath = zipPath.toAbsolutePath();
     String zipName = zipPath.getFileName().toString();
     String id =
         zipName.endsWith(".zip")
@@ -280,7 +280,6 @@ public class BamGroupExecution {
             : zipName;
     Path workspace = Path.of(AppSetup.PATH_BAM_WORKSPACE_DIR, id);
 
-    // start from a clean workspace so no stale run folder is mistaken for an archived one
     if (workspace.toFile().exists()) {
       DirUtils.deleteDir(workspace.toFile());
     }
@@ -289,9 +288,15 @@ public class BamGroupExecution {
       return null;
     }
 
+    return buildFromWorkspace(workspace);
+  }
+
+  public static BamGroupExecution buildFromWorkspace(Path workspace) {
+
+    String id = workspace.getFileName().toString();
+
     BamGroupExecution group = new BamGroupExecution(id, workspace);
 
-    // run folders are named run-1, run-2, ...; results must be added in run order
     for (int k = 0; ; k++) {
       Path runWorkspace = group.getRunWorkspace(k);
       File mainConfigFile = Path.of(runWorkspace.toString(), BamFilesHelpers.CONFIG_BAM).toFile();

@@ -12,6 +12,7 @@ import org.baratinage.jbam.PredictionOutput;
 import org.baratinage.jbam.PredictionResult;
 import org.baratinage.jbam.PredictionState;
 import org.baratinage.jbam.run.BamGroupExecution;
+import org.baratinage.jbam.run.BamLegacyWorkspace;
 import org.baratinage.jbam.utils.PeriodLayout;
 import org.baratinage.translation.T;
 import org.baratinage.ui.bam.BamConfig;
@@ -25,7 +26,6 @@ import org.baratinage.ui.bam.PredExpSet;
 import org.baratinage.ui.bam.run.BamExecutionController;
 import org.baratinage.ui.baratin.rating_curve.MultiRatingCurveResults;
 import org.baratinage.ui.baratin.rating_curve.RatingCurveData;
-import org.baratinage.ui.baratin.rating_curve.RatingCurveParameters;
 import org.baratinage.ui.baratin.rating_curve.RatingCurvePlotData;
 import org.baratinage.ui.baratin.rating_curve.RatingCurveResults;
 import org.baratinage.ui.baratin.rating_curve.RatingCurveStageGrid;
@@ -48,7 +48,9 @@ public class PriorRatingCurve<HCT extends BamItem & IModelDefinition & IPriors>
   private final RatingCurveResults singleResultsPanel;
 
   private final HCT hydraulicConfiguration;
+
   private BamGroupExecution bamRunResult;
+  private List<RatingCurveData> ratingCurveData;
 
   public PriorRatingCurve(HCT hct) {
     super(true);
@@ -75,36 +77,7 @@ public class PriorRatingCurve<HCT extends BamItem & IModelDefinition & IPriors>
     bamExeController.config.predictionExperiments = this;
     bamExeController.setOnDone((BamGroupExecution res) -> {
       bamRunResult = res;
-
-      List<CalibrationResult> calRes = bamRunResult.getCalibrationResults();
-      List<PredictionResult[]> predRes = bamRunResult.getPredictionResults();
-
-      int n = calRes.size();
-
-      List<RatingCurveData> rcData = new ArrayList<>();
-      List<RatingCurvePlotData> rcPlotData = new ArrayList<>();
-      for (int k = 0; k < n; k++) {
-        RatingCurveData d = new RatingCurveData(true, calRes.get(k), predRes.get(k), null);
-        rcData.add(d);
-        rcPlotData.add(d.stage == null ? null : new RatingCurvePlotData(d));
-      }
-
-      resultsPanel.removeAll();
-      if (n == 2) {
-        singleResultsPanel.updateResults(rcPlotData.get(1), rcData.get(1).rcParameters);
-        resultsPanel.addChild(singleResultsPanel);
-      } else {
-        multiResultsPanel.clearResults();
-        for (int k = 0; k < n; k++) {
-          if (rcPlotData.get(k) == null) {
-            continue;
-          }
-          RatingCurveResults rcResPanel = new RatingCurveResults(hct.PROJECT, true);
-          rcResPanel.updateResults(rcPlotData.get(k), rcData.get(k).rcParameters);
-          multiResultsPanel.addResults("<html>k = <b>%d</b></html>".formatted(k), rcResPanel);
-        }
-        resultsPanel.addChild(multiResultsPanel);
-      }
+      updateResults();
     });
 
     SimpleFlowPanel topPanel = new SimpleFlowPanel();
@@ -144,12 +117,6 @@ public class PriorRatingCurve<HCT extends BamItem & IModelDefinition & IPriors>
     outOufSyncPanel.removeAll();
     updateRunBamButton(false);
     // FIXME: implement out of sync detection
-  }
-
-  private void buildPlot() {
-    RatingCurveParameters rcParameters = getRatingCurveParameters();
-    RatingCurvePlotData rcPlotData = getRatingCurvePlotData();
-    singleResultsPanel.updateResults(rcPlotData, rcParameters);
   }
 
   @Override
@@ -221,14 +188,16 @@ public class PriorRatingCurve<HCT extends BamItem & IModelDefinition & IPriors>
     } else {
       ConsoleLogger.log("missing 'stageGridConfig'");
     }
-    if (json.has("bamRunId")) {
-      // FIXME: implement back compatibility
-      String bamRunId = json.getString("bamRunId");
-      String zipName = bamRunId + ".zip";
-      Path zipPath = Path.of(AppSetup.PATH_APP_TEMP_DIR, zipName);
-      bamRunResult = BamGroupExecution.buildFromZip(zipPath.toString());
+    String zipFileName = BamLegacyWorkspace.resolveRunZipFileName(json);
+    if (zipFileName != null) {
+      Path zipPath = Path.of(AppSetup.PATH_APP_TEMP_DIR, zipFileName);
+      if (BamLegacyWorkspace.isLegacyZip(zipPath)) {
+        bamRunResult = BamLegacyWorkspace.buildFromLegacyZip(zipPath);
+      } else {
+        bamRunResult = BamGroupExecution.buildFromZip(zipPath);
+      }
+      if (bamRunResult != null) updateResults();
 
-      buildPlot();
     } else {
       ConsoleLogger.log("missing 'bamRunZipFileName'");
     }
@@ -238,44 +207,46 @@ public class PriorRatingCurve<HCT extends BamItem & IModelDefinition & IPriors>
     }
   }
 
-  private RatingCurveParameters getRatingCurveParameters() {
-    CalibrationResult calResults = bamRunResult.getCalibrationResult();
-    return new RatingCurveParameters(calResults);
+  private void updateResults() {
+
+    List<CalibrationResult> calRes = bamRunResult.getCalibrationResults();
+    List<PredictionResult[]> predRes = bamRunResult.getPredictionResults();
+
+    int n = calRes.size();
+
+    ratingCurveData = new ArrayList<>();
+    List<RatingCurvePlotData> rcPlotData = new ArrayList<>();
+    for (int k = 0; k < n; k++) {
+      RatingCurveData d = new RatingCurveData(true, calRes.get(k), predRes.get(k), null);
+      ratingCurveData.add(d);
+      rcPlotData.add(d.stage == null ? null : new RatingCurvePlotData(d));
+    }
+
+    resultsPanel.removeAll();
+    if (n == 2) {
+      singleResultsPanel.updateResults(rcPlotData.get(1), ratingCurveData.get(1).rcParameters);
+      resultsPanel.addChild(singleResultsPanel);
+    } else {
+      multiResultsPanel.clearResults();
+      for (int k = 0; k < n; k++) {
+        if (rcPlotData.get(k) == null) {
+          continue;
+        }
+        RatingCurveResults rcResPanel =
+            new RatingCurveResults(hydraulicConfiguration.PROJECT, true);
+        rcResPanel.updateResults(rcPlotData.get(k), ratingCurveData.get(k).rcParameters);
+        multiResultsPanel.addResults("<html>k = <b>%d</b></html>".formatted(k), rcResPanel);
+      }
+      resultsPanel.addChild(multiResultsPanel);
+    }
   }
 
   public RatingCurvePlotData getRatingCurvePlotData() {
-    if (bamRunResult == null) {
-      return null;
-    }
-
-    List<PredictionResult[]> allPredResults = bamRunResult.getPredictionResults();
-    if (allPredResults == null || allPredResults.size() != 1) {
-      // TODO: proper handling of mutli rating curve results
-      return null;
-    }
-    PredictionResult[] predResults = allPredResults.get(0);
-
-    RatingCurveParameters rcParameters = getRatingCurveParameters();
-
-    List<double[]> stageTransitions = rcParameters.getStageTransitions(true);
-
-    double[] stage = predResults[0].predictionConfig.inputs[0].dataColumns.get(0);
-    double[] dischargeMaxpost = predResults[0].outputResults.get(0).spag().get(0);
-    List<double[]> dischargeParamU = predResults[1].outputResults.get(0).env().subList(1, 3);
-
-    RatingCurvePlotData rcPlotData =
-        new RatingCurvePlotData(
-            stage, dischargeMaxpost, dischargeParamU, null, stageTransitions, null);
-
-    return rcPlotData;
+    return null;
   }
 
   @Override
   public HashMap<String, PlotItem> getPlotItems() {
-    RatingCurvePlotData rcPlotData = getRatingCurvePlotData();
-    if (rcPlotData == null) {
-      return new HashMap<>();
-    }
-    return rcPlotData.getPlotItems();
+    return new HashMap<>();
   }
 }
