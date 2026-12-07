@@ -226,7 +226,8 @@ public class MainMenuBar extends JMenuBar {
         T.setLocale(targetLocaleKey);
         AppSetup.CONFIG.LANGUAGE_KEY.set(targetLocaleKey, ConfigItem.SCOPE.GLOBAL);
         AppSetup.CONFIG.saveConfig();
-        DebugMenu.resetPlotLegendsAndAxis(); // FIXME: this is a temporary fix
+        // FIXME: need to also translate legend and axis of plots
+        // DebugMenu.resetPlotLegendsAndAxis(); // FIXME: this was a temporary fix
       });
       switchLanguageMenuItem.add(item);
     }
