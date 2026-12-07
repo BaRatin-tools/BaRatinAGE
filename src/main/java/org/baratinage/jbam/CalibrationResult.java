@@ -147,7 +147,7 @@ public class CalibrationResult {
                 new ResultColumn(
                     ResultColumn.KIND.SYNTHETIC,
                     p.name,
-                    Arr.makeDoubleArray(nSamples, p.initialGuess),
+                    Arr.makeArray(nSamples, p.initialGuess),
                     null,
                     maxpostIndex,
                     p,

@@ -6,6 +6,22 @@ import java.util.List;
 /** Lightweight helpers for manipulating primitive arrays and simple collections. */
 public class Arr {
 
+  /** merge two double arrays */
+  public static double[] merge(double[] a, double[] b) {
+    double[] c = new double[a.length + b.length];
+    System.arraycopy(a, 0, c, 0, a.length);
+    System.arraycopy(b, 0, c, a.length, b.length);
+    return c;
+  }
+
+  /** merge two int arrays */
+  public static int[] merge(int[] a, int[] b) {
+    int[] c = new int[a.length + b.length];
+    System.arraycopy(a, 0, c, 0, a.length);
+    System.arraycopy(b, 0, c, a.length, b.length);
+    return c;
+  }
+
   /** Keep the elements at the given indices (subset, reorder, duplicates allowed). */
   public static double[] select(double[] array, int[] indices) {
     double[] out = new double[indices.length];
@@ -109,15 +125,6 @@ public class Arr {
     return newArray;
   }
 
-  /** Create a double array of length n filled with defaultValue. */
-  public static double[] makeDoubleArray(int n, double defaultValue) {
-    double[] d = new double[n];
-    for (int k = 0; k < n; k++) {
-      d[k] = defaultValue;
-    }
-    return d;
-  }
-
   /** Reorder an array using a given index mapping. */
   public static double[] reorderArray(Integer[] indices, double[] array) {
     if (array.length != indices.length) {
@@ -137,6 +144,24 @@ public class Arr {
       grid[k] = low + step * k;
     }
     return grid;
+  }
+
+  /** Create a double array of length n filled with defaultValue. */
+  public static int[] makeArray(int n, int defaultValue) {
+    int[] d = new int[n];
+    for (int k = 0; k < n; k++) {
+      d[k] = defaultValue;
+    }
+    return d;
+  }
+
+  /** Create a double array of length n filled with defaultValue. */
+  public static double[] makeArray(int n, double defaultValue) {
+    double[] d = new double[n];
+    for (int k = 0; k < n; k++) {
+      d[k] = defaultValue;
+    }
+    return d;
   }
 
   /** Create a grid from low to high with a fixed step size. */
