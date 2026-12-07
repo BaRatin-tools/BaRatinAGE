@@ -6,6 +6,20 @@ import java.util.List;
 /** Lightweight helpers for manipulating primitive arrays and simple collections. */
 public class Arr {
 
+  /** Keep the elements at the given indices (subset, reorder, duplicates allowed). */
+  public static double[] select(double[] array, int[] indices) {
+    double[] out = new double[indices.length];
+    for (int k = 0; k < indices.length; k++) out[k] = array[indices[k]];
+    return out;
+  }
+
+  /** Keep the elements at the given indices (subset, reorder, duplicates allowed). */
+  public static int[] select(int[] array, int[] indices) {
+    int[] out = new int[indices.length];
+    for (int k = 0; k < indices.length; k++) out[k] = array[indices[k]];
+    return out;
+  }
+
   /** Remove elements at the given indices from a double array. */
   public static double[] removeElements(double[] array, List<Integer> indicesToRemove) {
     double[] newArray = new double[array.length - indicesToRemove.size()];
@@ -110,12 +124,9 @@ public class Arr {
       ConsoleLogger.error("'array' and 'indices' must have the same length!");
       return null;
     }
-    int n = array.length;
-    double[] reordered = new double[n];
-    for (int k = 0; k < n; k++) {
-      reordered[k] = array[indices[k]];
-    }
-    return reordered;
+    int[] idx = new int[indices.length];
+    for (int k = 0; k < indices.length; k++) idx[k] = indices[k];
+    return select(array, idx);
   }
 
   /** Create a linearly spaced array between low and high (inclusive) with n points. */

@@ -24,6 +24,7 @@ import org.baratinage.ui.baratin.rating_shifts_happens.gaugings.ShiftDetectionOv
 import org.baratinage.ui.commons.MsgPanel;
 import org.baratinage.ui.component.SimpleDialog;
 import org.baratinage.ui.container.SimpleFlowPanel;
+import org.baratinage.utils.Arr;
 import org.baratinage.utils.ConsoleLogger;
 import org.baratinage.utils.Misc;
 import org.baratinage.utils.json.JSONFilter;
@@ -260,11 +261,11 @@ public class RatingShiftHappens extends BamItem {
 
     ratingShiftDetection =
         new ShiftDetectionOverall(
-            Misc.reorderArray(indices, ldt),
-            Misc.reorderArray(indices, h),
-            hstd == null ? null : Misc.reorderArray(indices, hstd),
-            Misc.reorderArray(indices, q),
-            Misc.reorderArray(indices, qstd),
+            Arr.reorderArray(indices, ldt),
+            Arr.reorderArray(indices, h),
+            hstd == null ? null : Arr.reorderArray(indices, hstd),
+            Arr.reorderArray(indices, q),
+            Arr.reorderArray(indices, qstd),
             model,
             3,
             2);

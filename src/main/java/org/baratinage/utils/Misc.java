@@ -674,27 +674,6 @@ public class Misc {
   }
 
   /**
-   * Reorder an array according to a given index mapping. Returns null if the arrays have different
-   * lengths.
-   *
-   * @param indices index order to apply
-   * @param array source array
-   * @return reordered array or null on mismatch
-   */
-  public static double[] reorderArray(Integer[] indices, double[] array) {
-    if (array.length != indices.length) {
-      ConsoleLogger.error("'array' and 'indices' must have the same length!");
-      return null;
-    }
-    int n = array.length;
-    double[] reordered = new double[n];
-    for (int k = 0; k < n; k++) {
-      reordered[k] = array[indices[k]];
-    }
-    return reordered;
-  }
-
-  /**
    * Check whether a string matches a template where "%s" is treated as a wildcard. The template is
    * converted into a regular expression by replacing "%s" with a capturing group that matches one
    * or more characters.
