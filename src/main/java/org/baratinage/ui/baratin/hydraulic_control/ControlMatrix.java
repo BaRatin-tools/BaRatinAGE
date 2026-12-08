@@ -37,6 +37,7 @@ public class ControlMatrix extends SimpleFlowPanel implements ChangeListener {
     addControlButton = new JButton(" > Ajouter un contrôle");
     addControlButton.addActionListener(e -> {
       addControl();
+      updateControlMatrixView();
     });
 
     buttonsPanel.addChild(addControlButton);
@@ -44,6 +45,7 @@ public class ControlMatrix extends SimpleFlowPanel implements ChangeListener {
     removeControlButton = new JButton(" > Supprimer le dernier contrôle");
     removeControlButton.addActionListener(e -> {
       removeControl();
+      updateControlMatrixView();
     });
     buttonsPanel.addChild(removeControlButton);
 
@@ -56,7 +58,6 @@ public class ControlMatrix extends SimpleFlowPanel implements ChangeListener {
     addChild(controlGridScrollPane, true);
 
     reversedOrderCheckBox = new JCheckBox(" > Inverser l'ordre des segments");
-    // T.t(reversedOrderCheckBox, false, "invert_control_matrix");
     reversedOrderCheckBox.setSelected(true);
     reversedOrderCheckBox.addItemListener(e -> {
       updateControlMatrixView();
@@ -87,15 +88,6 @@ public class ControlMatrix extends SimpleFlowPanel implements ChangeListener {
     String delCtrlText = T.html("delete_last_control", currCtrlText);
     addControlButton.setText(addCtrlText);
     removeControlButton.setText(delCtrlText);
-  }
-
-  public boolean getIsReversed() {
-    return reversedOrderCheckBox.isSelected();
-  }
-
-  public void setIsReversed(boolean isReversed) {
-    reversedOrderCheckBox.setSelected(isReversed);
-    updateControlMatrixView();
   }
 
   public boolean[][] getControlMatrix() {
@@ -161,7 +153,7 @@ public class ControlMatrix extends SimpleFlowPanel implements ChangeListener {
   /**
    * @param controlMatrix each row is a stage range segment and each column is a hydraulic control
    */
-  public void setControlMatrix(boolean[][] controlMatrix) {
+  private void setControlMatrix(boolean[][] controlMatrix) {
     int nSeg = controlMatrix.length;
     if (nSeg <= 0) {
       ConsoleLogger.error("Empty controlMatrix not supported");
@@ -196,8 +188,6 @@ public class ControlMatrix extends SimpleFlowPanel implements ChangeListener {
       }
       controls.get(k).update(selected);
     }
-    updateControlMatrixView();
-    fireChangeListeners();
   }
 
   private void addControl() {
@@ -353,7 +343,7 @@ public class ControlMatrix extends SimpleFlowPanel implements ChangeListener {
     boolean[][] matrix = getControlMatrix();
     String stringMatrix = toXtraJsonString(matrix);
     json.put("controlMatrixString", stringMatrix);
-    json.put("isReversed", getIsReversed());
+    json.put("isReversed", reversedOrderCheckBox.isSelected());
     return json;
   }
 
@@ -361,6 +351,7 @@ public class ControlMatrix extends SimpleFlowPanel implements ChangeListener {
     String stringMatrix = json.getString("controlMatrixString");
     boolean[][] matrix = fromXtraJsonString(stringMatrix);
     setControlMatrix(matrix);
-    setIsReversed(json.getBoolean("isReversed"));
+    reversedOrderCheckBox.setSelected(json.getBoolean("isReversed"));
+    updateControlMatrixView();
   }
 }
