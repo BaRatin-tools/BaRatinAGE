@@ -3,6 +3,7 @@ package org.baratinage.ui.baratin.hydraulic_control;
 import java.awt.Font;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 import javax.swing.Icon;
 import javax.swing.JButton;
 import javax.swing.JLabel;
@@ -68,10 +69,25 @@ public class OneHydraulicControl extends JScrollPane {
   private String toBKACmodeText = "to bkac";
   private String toPhysicalModeText = "to physical mode";
 
-  // FIXME: refactor?
-  private record HydraulicControlOption(String lgKey, Icon icon, PhysicalPriorControlPanel panel) {}
+  private PhysicalPriorControlPanel currentPanel = null;
+  private final ChangeListener onPanelChange = _ -> updateKACfromPhysicalControl();
+  private PeriodSetsPanel periodSetSource = null;
 
-  private final List<HydraulicControlOption> allControlOptions;
+  private class HCOpt {
+    public final String lgKey;
+    public final Icon icon;
+    public final Supplier<PhysicalPriorControlPanel> supplier;
+    public PhysicalPriorControlPanel panel;
+    public JSONObject configObj;
+
+    public HCOpt(String lgKey, Icon icon, Supplier<PhysicalPriorControlPanel> supplier) {
+      this.lgKey = lgKey;
+      this.icon = icon;
+      this.supplier = supplier;
+    }
+  }
+
+  private final List<HCOpt> allHCOpts;
 
   public final SimpleTextField descriptionField;
 
@@ -92,34 +108,19 @@ public class OneHydraulicControl extends JScrollPane {
       fireChangeListeners();
     });
 
-    allControlOptions = new ArrayList<>();
-    allControlOptions.add(
-        new HydraulicControlOption("rectangular_weir", rectWeirIcon, new WeirRect(kMode)));
+    allHCOpts = new ArrayList<>();
+    allHCOpts.add(new HCOpt("rectangular_weir", rectWeirIcon, () -> new WeirRect(kMode)));
     if (kMode) {
-
-      allControlOptions.add(
-          new HydraulicControlOption("triangular_weir", triangleWeirIcon, new WeirTriangle()));
-      allControlOptions.add(
-          new HydraulicControlOption("parabola_weir", parabolaWeirIcon, new WeirParabola()));
-      allControlOptions.add(
-          new HydraulicControlOption("orifice_ctrl", orificeWeirIcon, new WeirOrifice()));
+      allHCOpts.add(new HCOpt("triangular_weir", triangleWeirIcon, () -> new WeirTriangle()));
+      allHCOpts.add(new HCOpt("parabola_weir", parabolaWeirIcon, () -> new WeirParabola()));
+      allHCOpts.add(new HCOpt("orifice_ctrl", orificeWeirIcon, () -> new WeirOrifice()));
     }
-    allControlOptions.add(
-        new HydraulicControlOption("rectangular_channel", rectChannelIcon, new ChannelRect(kMode)));
-
+    allHCOpts.add(new HCOpt("rectangular_channel", rectChannelIcon, () -> new ChannelRect(kMode)));
     if (kMode) {
-      allControlOptions.add(
-          new HydraulicControlOption(
-              "triangular_channel", triangleChannelIcon, new ChannelTriangle()));
-      allControlOptions.add(
-          new HydraulicControlOption(
-              "parabola_channel", parabolaChannelIcon, new ChannelParabola()));
-    }
-    for (HydraulicControlOption hco : allControlOptions) {
-      T.updateHierarchy(this, hco.panel);
-      hco.panel.addChangeListener((ChangeEvent chEvt) -> {
-        updateKACfromPhysicalControl();
-      });
+      allHCOpts.add(
+          new HCOpt("triangular_channel", triangleChannelIcon, () -> new ChannelTriangle()));
+      allHCOpts.add(
+          new HCOpt("parabola_channel", parabolaChannelIcon, () -> new ChannelParabola()));
     }
 
     this.controlNumber = controlNumber;
@@ -217,12 +218,12 @@ public class OneHydraulicControl extends JScrollPane {
   }
 
   private void setControlTypeCombobox() {
-    int nOption = allControlOptions.size();
+    int nOption = allHCOpts.size();
     JLabel[] options = new JLabel[nOption];
     for (int k = 0; k < nOption; k++) {
       options[k] = new JLabel();
-      options[k].setText(T.text(allControlOptions.get(k).lgKey));
-      options[k].setIcon(allControlOptions.get(k).icon);
+      options[k].setText(T.text(allHCOpts.get(k).lgKey));
+      options[k].setIcon(allHCOpts.get(k).icon);
       options[k].setBorder(new EmptyBorder(5, 5, 5, 5));
     }
     int index = controlTypeComboBox.getSelectedIndex();
@@ -234,9 +235,29 @@ public class OneHydraulicControl extends JScrollPane {
 
   private void updatePhysicalControl() {
     int index = controlTypeComboBox.getSelectedIndex();
+
     if (index >= 0) {
       hydraulicControlPanel.removeAll();
-      hydraulicControlPanel.addChild(allControlOptions.get(index).panel, false);
+
+      HCOpt opt = allHCOpts.get(index);
+      if (opt.panel == null) {
+        opt.panel = opt.supplier.get();
+        for (ParameterPriorDist p : opt.panel.parameters) {
+          p.setPeriodSetSource(periodSetSource);
+        }
+        if (opt.configObj != null) {
+          opt.panel.fromJSON(opt.configObj);
+        }
+        T.updateHierarchy(this, currentPanel);
+      }
+
+      if (currentPanel != null) {
+        currentPanel.removeChangeListener(onPanelChange);
+      }
+      currentPanel = opt.panel;
+      currentPanel.addChangeListener(onPanelChange);
+
+      hydraulicControlPanel.addChild(currentPanel, false);
       updateKACfromPhysicalControl();
       hydraulicControlPanel.setVisible(true);
       kbacControlPanel.setVisible(true);
@@ -249,11 +270,10 @@ public class OneHydraulicControl extends JScrollPane {
 
   private void updateKACfromPhysicalControl() {
     int index = controlTypeComboBox.getSelectedIndex();
-    if (index < 0) {
+    if (index < 0 || currentPanel == null) {
       return;
     }
-    PhysicalPriorControlPanel panel = allControlOptions.get(index).panel;
-    kbacControlPanel.setFromPhysicalParameter(panel);
+    kbacControlPanel.setFromPhysicalParameter(currentPanel);
   }
 
   private void updateMode() {
@@ -292,9 +312,12 @@ public class OneHydraulicControl extends JScrollPane {
     kbacControlPanel.kb.setPeriodSetSource(periodSetsPanel);
     kbacControlPanel.a.setPeriodSetSource(periodSetsPanel);
     kbacControlPanel.c.setPeriodSetSource(periodSetsPanel);
-    for (HydraulicControlOption hco : allControlOptions) {
-      for (ParameterPriorDist p : hco.panel.parameters) {
-        p.setPeriodSetSource(periodSetsPanel);
+    periodSetSource = periodSetsPanel;
+    for (HCOpt opt : allHCOpts) {
+      if (opt.panel != null) {
+        for (ParameterPriorDist p : opt.panel.parameters) {
+          p.setPeriodSetSource(periodSetsPanel);
+        }
       }
     }
   }
@@ -308,7 +331,7 @@ public class OneHydraulicControl extends JScrollPane {
     if (index < 0) {
       return "";
     }
-    HydraulicControlOption option = allControlOptions.get(index);
+    HCOpt option = allHCOpts.get(index);
     return option.lgKey;
   }
 
@@ -316,13 +339,15 @@ public class OneHydraulicControl extends JScrollPane {
     if (bkacMode) {
       return null;
     }
+    if (currentPanel == null) {
+      return null;
+    }
     int index = controlTypeComboBox.getSelectedIndex();
     if (index < 0) {
       return null;
     }
-    HydraulicControlOption option = allControlOptions.get(index);
     List<ParameterPriorDistSimplified> parameters = new ArrayList<>();
-    for (ParameterPriorDist par : option.panel.parameters) {
+    for (ParameterPriorDist par : currentPanel.parameters) {
       if (par instanceof ParameterPriorDistSimplified) {
         parameters.add((ParameterPriorDistSimplified) par);
       }
@@ -340,35 +365,32 @@ public class OneHydraulicControl extends JScrollPane {
 
   public void fromJSON(JSONObject json) {
 
-    controlTypeComboBox.setSelectedItem(json.getInt("controlTypeIndex"));
     JSONArray allControlOptionsJSON = json.getJSONArray("allControlOptions");
     int nOptions = allControlOptionsJSON.length();
     for (int k = 0; k < nOptions; k++) {
       JSONObject obj = allControlOptionsJSON.optJSONObject(k);
       JSONArray arr = allControlOptionsJSON.optJSONArray(k);
-      if (obj == null && arr == null) {
-        ConsoleLogger.error("Failed to load configuration!");
-        continue;
+      if (obj == null && arr != null) {
+        obj = new JSONObject();
+        obj.put("parameters", arr);
       }
       if (obj != null) {
-        allControlOptions.get(k).panel.fromJSON(obj);
-      } else {
-        allControlOptions.get(k).panel.fromJSON(arr);
+        allHCOpts.get(k).configObj = obj;
       }
     }
-
+    controlTypeComboBox.setSelectedItem(json.getInt("controlTypeIndex"));
     JSONObject obj = json.optJSONObject("kacControl");
     JSONArray arr = json.optJSONArray("kacControl");
     if (obj == null && arr == null) {
       ConsoleLogger.error("Failed to load configuration!");
+    } else if (obj == null) {
+      obj = new JSONObject();
+      obj.put("parameters", arr);
     }
     if (obj != null) {
       kbacControlPanel.fromJSON(obj);
-    } else {
-      kbacControlPanel.fromJSON(arr);
     }
     bkacMode = json.getBoolean("isKACmode");
-
     if (json.has("description")) {
       descriptionField.setText(json.getString("description"));
     }
@@ -380,17 +402,16 @@ public class OneHydraulicControl extends JScrollPane {
 
     json.put("isKACmode", bkacMode);
     json.put("controlTypeIndex", controlTypeComboBox.getSelectedIndex());
-
     JSONArray allControlOptionsJSON = new JSONArray();
-    int nOptions = allControlOptions.size();
+    int nOptions = allHCOpts.size();
     for (int k = 0; k < nOptions; k++) {
-      allControlOptionsJSON.put(k, allControlOptions.get(k).panel.toJSON());
+      HCOpt opt = allHCOpts.get(k);
+      JSONObject cfg = opt.panel != null ? opt.panel.toJSON() : opt.configObj;
+      allControlOptionsJSON.put(k, cfg);
     }
 
     json.put("allControlOptions", allControlOptionsJSON);
-
     json.put("kacControl", kbacControlPanel.toJSON());
-
     json.put("description", descriptionField.getText());
 
     return json;

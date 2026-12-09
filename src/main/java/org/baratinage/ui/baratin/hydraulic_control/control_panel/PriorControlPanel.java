@@ -121,10 +121,6 @@ public abstract class PriorControlPanel extends SimpleGridPanel implements Chang
 
   public void fromJSON(JSONObject json) {
     JSONArray pars = json.getJSONArray("parameters");
-    fromJSON(pars);
-  }
-
-  public void fromJSON(JSONArray pars) {
     int n = parameters.size();
     for (int k = 0; k < n; k++) {
       JSONObject obj = pars.optJSONObject(k);

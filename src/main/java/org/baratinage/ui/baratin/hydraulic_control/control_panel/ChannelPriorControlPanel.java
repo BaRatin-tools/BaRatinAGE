@@ -13,7 +13,6 @@ import org.baratinage.ui.commons.ParameterPriorDist;
 import org.baratinage.ui.component.EquationLabel;
 import org.baratinage.ui.container.SimpleFlowPanel;
 import org.baratinage.ui.container.SimpleGridPanel;
-import org.json.JSONArray;
 import org.json.JSONObject;
 
 public abstract class ChannelPriorControlPanel extends PhysicalPriorControlPanel {
@@ -113,15 +112,6 @@ public abstract class ChannelPriorControlPanel extends PhysicalPriorControlPanel
     } else {
       setUseManning(false);
     }
-
-    JSONArray pars = json.getJSONArray("parameters");
-    super.fromJSON(pars);
-    display();
-  }
-
-  @Override
-  public void fromJSON(JSONArray json) {
-    setUseManning(false);
     super.fromJSON(json);
     display();
   }
