@@ -22,6 +22,9 @@ public class BaM {
   // FIXME: lots of these method require `workspacePath` to be provided. Why?
   //  the main config file already provides the main workspace path.
 
+  // FIXME: make the getters lazy, i.e. actually create the objects when needed
+  // FIXME: make lazy getters for calibration and prediction results?
+
   public static CalibrationConfig getCalibrationConfig(
       String mainConfigFilePath, String workspacePath) {
     ConfigFile configFile = ConfigFile.readConfigFile(mainConfigFilePath);
