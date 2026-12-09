@@ -111,7 +111,7 @@ public class BamExeConfig {
 
   private CalibrationData buildCalibrationData(Model model) {
     if (calibrationData == null) {
-      calibrationData = new EmptyCalibrationDataset(modelDefinition);
+      return new EmptyCalibrationDataset(modelDefinition).getCalibrationData();
     }
     CalibrationData calibData = calibrationData.getCalibrationData();
     return calibData;
