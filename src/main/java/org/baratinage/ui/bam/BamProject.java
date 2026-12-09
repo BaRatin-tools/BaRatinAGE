@@ -21,7 +21,6 @@ import org.baratinage.utils.Misc;
 import org.baratinage.utils.json.JSONCompare;
 import org.baratinage.utils.json.JSONCompareResult;
 import org.baratinage.utils.json.JSONFilter;
-import org.baratinage.utils.perf.Performance;
 import org.json.JSONObject;
 
 public abstract class BamProject extends SimpleFlowPanel {
@@ -75,13 +74,11 @@ public abstract class BamProject extends SimpleFlowPanel {
     if (lastSavedConfig == null) {
       return true;
     }
-    Performance.startTimeMonitoring("checkUnsavedChange");
     BamConfig currentConfig = BamProjectSaver.getBamConfig(this);
     JSONFilter filter = new JSONFilter(true, true, "selectedItemId");
     JSONObject curr = filter.apply(currentConfig.JSON);
     JSONObject saved = filter.apply(lastSavedConfig.JSON);
     JSONCompareResult compareRes = JSONCompare.compare(curr, saved);
-    Performance.endTimeMonitoring("checkUnsavedChange");
     if (!compareRes.matching()) {
       return true;
     }

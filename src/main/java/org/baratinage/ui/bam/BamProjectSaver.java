@@ -18,7 +18,6 @@ import org.baratinage.ui.container.SimpleFlowPanel;
 import org.baratinage.utils.ConsoleLogger;
 import org.baratinage.utils.fs.ReadWriteZip;
 import org.baratinage.utils.fs.WriteFile;
-import org.baratinage.utils.perf.Performance;
 import org.baratinage.utils.perf.TasksWorker;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -143,7 +142,6 @@ public class BamProjectSaver {
     }
 
     tasksWorker.setOnDoneAction(() -> {
-      Performance.startTimeMonitoring("bam config files");
       BamConfig bamConfig = getBamConfig(project, bamItemsJson, files);
 
       // ------------------------------------------------------------
@@ -175,7 +173,6 @@ public class BamProjectSaver {
       } catch (IOException saveError) {
         ConsoleLogger.error("Failed to write main config JSON file!\n" + saveError);
       }
-      Performance.endTimeMonitoring("bam config files");
       // ------------------------------------------------------------
       // zipping all files
       boolean success = ReadWriteZip.flatZip(saveFilePath, bamConfig.FILE_PATHS);
@@ -198,11 +195,8 @@ public class BamProjectSaver {
       } else {
         onCancel.run();
       }
-
-      Performance.endTimeMonitoring("saving_project");
     });
 
-    Performance.startTimeMonitoring("saving_project");
     tasksWorker.run();
   }
 

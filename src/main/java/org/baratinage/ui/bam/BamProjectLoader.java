@@ -16,8 +16,8 @@ import org.baratinage.ui.container.SimpleFlowPanel;
 import org.baratinage.utils.ConsoleLogger;
 import org.baratinage.utils.fs.ReadFile;
 import org.baratinage.utils.fs.ReadWriteZip;
-import org.baratinage.utils.perf.Performance;
 import org.baratinage.utils.perf.TasksWorker;
+import org.baratinage.utils.perf.Trace;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -38,6 +38,8 @@ public class BamProjectLoader {
 
     // clearing temp directory
     AppSetup.clearTempDir();
+    Trace.reset();
+    Trace globalTrace = Trace.start("GLOBAL");
 
     // unzipping project file
     try {
@@ -140,8 +142,7 @@ public class BamProjectLoader {
             ConsoleLogger.log("Loading item " + item);
 
             String loadingString = String.format("loading %s", item.TYPE.toString());
-            Performance.startTimeMonitoring(loadingString);
-            try {
+            try (Trace t = Trace.start("ITEM:" + item.TYPE)) {
               item.load(config);
             } catch (Exception e) {
               ConsoleLogger.error(e);
@@ -193,10 +194,10 @@ public class BamProjectLoader {
         onCancel.run();
       }
 
-      Performance.endTimeMonitoring("loading_project");
+      globalTrace.close();
+      Trace.dump();
     });
 
-    Performance.startTimeMonitoring("loading_project");
     ConsoleLogger.log("Loading items ...");
     tasksWorker.run();
   }
