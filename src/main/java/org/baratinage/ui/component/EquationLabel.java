@@ -8,6 +8,8 @@ import java.awt.datatransfer.Clipboard;
 import java.awt.datatransfer.StringSelection;
 import java.awt.image.BufferedImage;
 import java.io.StringWriter;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import javax.swing.Icon;
 import javax.swing.JButton;
 import javax.swing.JLabel;
@@ -34,6 +36,16 @@ import org.w3c.dom.Document;
 
 public class EquationLabel extends JLabel implements IExportablePlot {
 
+  private static final int MAX_CACHED_LATEX_EQUATIONS = 512;
+
+  private static final Map<String, String> latexEquationCache =
+      new LinkedHashMap<String, String>(64, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, String> eldest) {
+          return size() > MAX_CACHED_LATEX_EQUATIONS;
+        }
+      };
+
   private String latexEquation = "";
 
   public EquationLabel() {
@@ -55,10 +67,10 @@ public class EquationLabel extends JLabel implements IExportablePlot {
   }
 
   private TeXIcon getTeXIcon(int scale) {
+    float size = AppSetup.CONFIG.FONT_SIZE.get() * scale;
     try {
       TeXFormula formula = new TeXFormula(latexEquation);
-      TeXIcon icon =
-          formula.createTeXIcon(TeXFormula.SANSSERIF, AppSetup.CONFIG.FONT_SIZE.get() * scale);
+      TeXIcon icon = formula.createTeXIcon(TeXFormula.SANSSERIF, size);
       return icon;
     } catch (Exception e) {
       ConsoleLogger.error(e);
@@ -76,6 +88,12 @@ public class EquationLabel extends JLabel implements IExportablePlot {
   }
 
   public static String convertToLatex(String plainEquation) {
+    synchronized (latexEquationCache) {
+      String cached = latexEquationCache.get(plainEquation);
+      if (cached != null) {
+        return cached;
+      }
+    }
     String latex = plainEquation;
     try {
       EquationParser ep = new EquationParser(plainEquation);
@@ -83,6 +101,9 @@ public class EquationLabel extends JLabel implements IExportablePlot {
       latex = expr.toLatex();
     } catch (Exception e) {
       ConsoleLogger.log("Cannot parse equation '%s'".formatted(plainEquation));
+    }
+    synchronized (latexEquationCache) {
+      latexEquationCache.put(plainEquation, latex);
     }
     return latex;
   }
