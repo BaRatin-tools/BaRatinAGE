@@ -64,21 +64,14 @@ public class ReadFile {
    */
   public static String[] getLines(String filePath, int maxLines, boolean detectCharset)
       throws IOException {
-    int nLines = getLinesCount(filePath, detectCharset);
-    String[] lines = new String[nLines];
-    BufferedReader reader = createBufferedReader(filePath, detectCharset);
-    int n = 0;
-    String line = reader.readLine();
-    while (line != null) {
-      lines[n] = line;
-      line = reader.readLine();
-      n++;
-      if (n > maxLines) {
-        break;
+    List<String> lines = new ArrayList<>();
+    try (BufferedReader reader = createBufferedReader(filePath, detectCharset)) {
+      String line;
+      while (lines.size() <= maxLines && (line = reader.readLine()) != null) {
+        lines.add(line);
       }
     }
-    reader.close();
-    return lines;
+    return lines.toArray(new String[0]);
   }
 
   public static String getStringContent(String filePath, boolean detectCharset) throws IOException {
@@ -318,44 +311,44 @@ public class ReadFile {
       boolean trim)
       throws IOException {
 
-    int nLines = getLinesCount(textFilePath, detectCharset);
-    int nRow = Math.min(nLines - nRowSkip, nRowMax);
-    int nCol = getColumnCount(textFilePath, detectCharset, sep, trim, nRowSkip);
+    int nLines = 0;
+    try (BufferedReader reader = createBufferedReader(textFilePath, detectCharset)) {
+      while (reader.readLine() != null) nLines++;
+    }
+    int nRow = Math.max(0, Math.min(nLines - nRowSkip, nRowMax));
 
     List<double[]> columns = new ArrayList<>();
-    for (int i = 0; i < nCol; i++) {
-      double[] column = new double[nRow];
-      columns.add(column);
-    }
-
-    BufferedReader reader = new BufferedReader(createBufferedReader(textFilePath, detectCharset));
-    int k = 0;
-    int i = 0;
-    String line = reader.readLine();
-    while (line != null) {
-      if (i >= nRow) break;
-      if (k >= nRowSkip) {
-        String[] row = parseString(line, sep, trim);
-        if (row.length != nCol) {
-          ConsoleLogger.error(
-              String.format(
-                  "Row %d has %d columns but %d columns were expected. Row skipped.",
-                  k, row.length, nCol));
-          for (int j = 0; j < nCol; j++) {
-            columns.get(j)[i] = Double.NaN;
+    try (BufferedReader reader = createBufferedReader(textFilePath, detectCharset)) {
+      String line = reader.readLine();
+      int k = 0;
+      int i = 0;
+      while (line != null && i < nRow) {
+        if (k >= nRowSkip) {
+          String[] row = parseString(line, sep, trim);
+          if (columns.isEmpty()) {
+            for (int j = 0; j < row.length; j++) {
+              columns.add(new double[nRow]);
+            }
           }
-        } else {
-          for (int j = 0; j < nCol; j++) {
-            columns.get(j)[i] = toDouble(row[j], missingValueCode);
+          if (row.length != columns.size()) {
+            ConsoleLogger.error(
+                String.format(
+                    "Row %d has %d columns but %d columns were expected. Row skipped.",
+                    k, row.length, columns.size()));
+            for (int j = 0; j < columns.size(); j++) {
+              columns.get(j)[i] = Double.NaN;
+            }
+          } else {
+            for (int j = 0; j < columns.size(); j++) {
+              columns.get(j)[i] = toDouble(row[j], missingValueCode);
+            }
           }
+          i++;
         }
-        i++;
+        line = reader.readLine();
+        k++;
       }
-      line = reader.readLine();
-      k++;
     }
-    reader.close();
-
     return columns;
   }
 
