@@ -136,37 +136,7 @@ jobs:
           $zipPath = Get-ChildItem -Filter "BaM-*_${{ runner.OS }}.zip" | Select-Object -First 1
           Expand-Archive $zipPath.FullName -DestinationPath (Join-Path "${{ matrix.MAIN_DIR }}" "${{ env.EXT_EXE_DIR }}") -Force
 
-      - name: Download distribution CLI executable from latest release
-        shell: pwsh
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          # Determine file pattern and final filename depending on OS
-          if ("${{ runner.OS }}" -eq "Windows") {
-            $pattern = "distribution-*-windows.exe"
-            $finalName = "distribution.exe"
-          } else {
-            $pattern = "distribution-*-linux"
-            $finalName = "distribution"
-          }
-
-          # Download executable matching pattern
-          gh release download --repo benRenard/BMSL --pattern $pattern --dir .
-
-          # Find downloaded file
-          $exe = Get-ChildItem -Filter $pattern | Select-Object -First 1
-
-          # Prepare target directory
-          $targetDir = Join-Path "${{ matrix.MAIN_DIR }}" "${{ env.EXT_EXE_DIR }}"
-          New-Item -ItemType Directory -Path $targetDir -Force | Out-Null
-
-          # Final destination path
-          $finalPath = Join-Path $targetDir $finalName
-
-          # Move and rename the executable
-          Move-Item $exe.FullName -Destination $finalPath -Force
-
-      - name: Make executable, the different programs on Linux
+      - name: Make the programs executable on Linux
         if: runner.os == 'Linux'
         shell: bash # necessary
         env:
@@ -174,7 +144,6 @@ jobs:
         run: |
           exeDir="${{ matrix.MAIN_DIR }}/${{ env.EXT_EXE_DIR }}"
           chmod +x "$exeDir/BaM"
-          chmod +x "$exeDir/distribution"
           
           rootDir="${{ matrix.MAIN_DIR }}"
           chmod +x "$rootDir/BaRatinAGE"

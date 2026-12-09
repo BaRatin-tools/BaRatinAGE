@@ -2,8 +2,7 @@ package org.baratinage.jbam;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.function.Consumer;
-import org.baratinage.jbam.utils.DistributionCLI;
+import org.baratinage.jbam.utils.distribution.DistMath;
 import org.baratinage.utils.ConsoleLogger;
 
 public class Distribution {
@@ -47,7 +46,9 @@ public class Distribution {
   private static final int DENSITY_SAMPLES = 100;
   private static final double DENSITY_RANGE_EDGE = 1e-5;
   private static final double[] DENSITY_RANGE =
-      new double[] {0d + DENSITY_RANGE_EDGE, 1d - DENSITY_RANGE_EDGE};
+      new double[] {
+        0d + DENSITY_RANGE_EDGE, 1d - DENSITY_RANGE_EDGE,
+      };
 
   public List<double[]> getDensity() {
     if (density != null) {
@@ -60,8 +61,7 @@ public class Distribution {
     }
 
     Optional<List<double[]>> quantilesOpt =
-        DistributionCLI.getQuantiles(
-            type.bamName, parameterValues, DENSITY_RANGE[0], DENSITY_RANGE[1], 2);
+        DistMath.getQuantiles(type.bamName, parameterValues, DENSITY_RANGE[0], DENSITY_RANGE[1], 2);
 
     if (quantilesOpt.isEmpty()) {
       return null;
@@ -69,7 +69,7 @@ public class Distribution {
     double[] rangeRes = quantilesOpt.get().get(1);
 
     Optional<List<double[]>> densityOpt =
-        DistributionCLI.getDensity(
+        DistMath.getDensity(
             type.bamName, parameterValues, rangeRes[0], rangeRes[1], DENSITY_SAMPLES);
 
     if (densityOpt.isEmpty()) {
@@ -80,20 +80,11 @@ public class Distribution {
     }
   }
 
-  public void getDensity(Consumer<List<double[]>> onDone) {
-    Thread thread =
-        new Thread(() -> {
-          List<double[]> result = getDensity();
-          onDone.accept(result);
-        });
-    thread.start();
-  }
-
   public double[] getRandomValues(int n) {
     if (type == DistributionType.FIXED) {
       return null;
     }
-    Optional<double[]> randomValsOpt = DistributionCLI.getRandom(type.bamName, parameterValues, n);
+    Optional<double[]> randomValsOpt = DistMath.getRandom(type.bamName, parameterValues, n);
     return randomValsOpt.isEmpty() ? null : randomValsOpt.get();
   }
 
@@ -104,7 +95,7 @@ public class Distribution {
       return null;
     }
     Optional<List<double[]>> quantilesOpt =
-        DistributionCLI.getQuantiles(type.bamName, parameterValues, low, high, nsteps);
+        DistMath.getQuantiles(type.bamName, parameterValues, low, high, nsteps);
     if (quantilesOpt.isEmpty()) {
       return null;
     } else {
