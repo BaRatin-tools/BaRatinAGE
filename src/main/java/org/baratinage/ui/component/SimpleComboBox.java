@@ -112,6 +112,12 @@ public class SimpleComboBox extends SimpleFlowPanel {
     setItems(items, icons);
   }
 
+  public void setItems(String[] items, Icon icon, boolean silent) {
+    Icon[] icons = new Icon[items.length];
+    java.util.Arrays.fill(icons, icon);
+    setItems(items, icons, silent);
+  }
+
   public void setItems(String[] items, Icon[] icons) {
     setItems(items, icons, false);
   }
