@@ -1,6 +1,7 @@
 package org.baratinage.ui.commons;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import javax.swing.BorderFactory;
 import javax.swing.Icon;
@@ -33,6 +34,9 @@ public class PeriodSetFields extends SimpleFlowPanel implements ICalibrationData
   private final List<JLabel> labels = new ArrayList<>();
   private final List<SimpleComboBox> fields = new ArrayList<>();
 
+  private List<String> builtFieldNames = List.of();
+  private String[] builtColumnNames = new String[0];
+
   public PeriodSetFields() {
     super();
     setGap(5);
@@ -45,9 +49,10 @@ public class PeriodSetFields extends SimpleFlowPanel implements ICalibrationData
       layout = null;
       calibrationData = null;
       periodSetPanel = null;
-      buildFields();
+      resetFields();
       return;
     }
+
     periodSetPanel = periodSets;
 
     AbstractParameter[] parameters = priors.getParameters();
@@ -59,20 +64,18 @@ public class PeriodSetFields extends SimpleFlowPanel implements ICalibrationData
     buildFields();
   }
 
-  private void buildFields() {
+  private void resetFields() {
     setVisible(false);
     labels.clear();
     fields.clear();
     removeAll();
-    if (layout == null
-        || layout.nCombinations == 0
-        || layout.nPeriods.length == 0
-        || calibrationData == null
-        || calibrationData.getPeriodSetNames() == null) {
-      return;
-    }
-    setVisible(true);
+    builtFieldNames = List.of();
+    builtColumnNames = new String[0];
+  }
 
+  private void buildFields() {
+
+    // Resolve display names for the current layout
     List<String> periodSetIds = layout.getPeriodSetIds();
     List<String> periodSetNames = new ArrayList<>();
     List<SimplePeriodSetPanel> periodSetPanels = periodSetPanel.getPeriodSets();
@@ -84,11 +87,30 @@ public class PeriodSetFields extends SimpleFlowPanel implements ICalibrationData
           break;
         }
       }
-      name = name == null ? id : name;
-      periodSetNames.add(name);
+      periodSetNames.add(name == null ? id : name);
     }
 
     String[] periodSetColumnNames = calibrationData.getPeriodSetNames().toArray(String[]::new);
+
+    //  same period sets, keep the existing fields
+    if (fields.size() == periodSetNames.size() && periodSetNames.equals(builtFieldNames)) {
+      setVisible(true);
+      if (!Arrays.equals(periodSetColumnNames, builtColumnNames)) {
+        for (SimpleComboBox cb : fields) {
+          String previous = cb.getSelectedIndex() < 0 ? null : cb.getCurrentText();
+          cb.setItems(periodSetColumnNames, periodSetIcon, true); // silent refresh
+          if (previous != null) {
+            cb.setSelectedItem(previous, true); // kept only if still available
+          }
+        }
+        builtColumnNames = periodSetColumnNames;
+      }
+      return;
+    }
+
+    // different period sets, rebuild
+    resetFields();
+    setVisible(true);
 
     for (int k = 0; k < periodSetNames.size(); k++) {
       SimpleFlowPanel panel = new SimpleFlowPanel();
@@ -108,6 +130,9 @@ public class PeriodSetFields extends SimpleFlowPanel implements ICalibrationData
 
       addChild(panel, false);
     }
+
+    builtFieldNames = periodSetNames;
+    builtColumnNames = periodSetColumnNames;
   }
 
   @Override
