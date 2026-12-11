@@ -53,12 +53,18 @@ public class PeriodSetFields extends SimpleFlowPanel implements ICalibrationData
       return;
     }
 
-    periodSetPanel = periodSets;
-
     AbstractParameter[] parameters = priors.getParameters();
 
-    calibrationData = calData;
+    if (parameters == null) {
+      layout = null;
+      calibrationData = null;
+      periodSetPanel = null;
+      resetFields();
+      return;
+    }
 
+    periodSetPanel = periodSets;
+    calibrationData = calData;
     layout = parameters == null ? null : new PeriodLayout(parameters);
 
     buildFields();
