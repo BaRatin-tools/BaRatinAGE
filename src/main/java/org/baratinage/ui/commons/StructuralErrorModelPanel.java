@@ -9,6 +9,7 @@ import org.baratinage.jbam.AbstractParameter;
 import org.baratinage.jbam.DistributionType;
 import org.baratinage.jbam.Parameter;
 import org.baratinage.translation.T;
+import org.baratinage.ui.commons.parameter.ParameterPriorDist;
 import org.baratinage.ui.component.SimpleSep;
 import org.baratinage.ui.container.SimpleGridPanel;
 import org.baratinage.utils.ConsoleLogger;

@@ -1,4 +1,4 @@
-package org.baratinage.ui.commons;
+package org.baratinage.ui.commons.parameter;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -15,8 +15,6 @@ import javax.swing.event.ChangeListener;
 import org.baratinage.AppSetup;
 import org.baratinage.jbam.AbstractParameter;
 import org.baratinage.jbam.DistributionType;
-import org.baratinage.jbam.Parameter;
-import org.baratinage.jbam.VariableParameter;
 import org.baratinage.translation.T;
 import org.baratinage.ui.commons.variable_parameter.PeriodSetsPanel;
 import org.baratinage.ui.commons.variable_parameter.SimplePeriodSetPanel;
@@ -25,12 +23,14 @@ import org.baratinage.ui.component.EquationLabel;
 import org.baratinage.ui.component.SimpleComboBox;
 import org.baratinage.ui.container.SimpleGridPanel;
 import org.baratinage.utils.ConsoleLogger;
-import org.json.JSONArray;
 import org.json.JSONObject;
 
 public class ParameterPriorDist {
 
   public final String bamName;
+
+  // non-visual state (values, mode and period information)
+  protected final ParameterPriorState state;
 
   // row factory, chosen by the parameterisation (distribution or mean/uncertainty)
   protected final Supplier<ParameterPriorRow> rowFactory;
@@ -57,30 +57,38 @@ public class ParameterPriorDist {
   protected final JPopupMenu contextMenu = new JPopupMenu();
   protected final JCheckBoxMenuItem variableParameterBtn = new JCheckBoxMenuItem();
   protected final JCheckBoxMenuItem lockAllValuesBtn = new JCheckBoxMenuItem();
-  protected final JCheckBoxMenuItem autoInitialValueBtn = new JCheckBoxMenuItem();
+  public final JCheckBoxMenuItem autoInitialValueBtn = new JCheckBoxMenuItem();
 
-  // state
-  private boolean isVariable = false;
-  private boolean isEnabled = true;
-  private boolean isLocked = false;
-  private boolean canBeVariable = false;
+  // when true the menu/combobox listeners must not push their state into the state
+  private boolean suppressUiEvents = false;
 
   public ParameterPriorDist(String bamName) {
-    this(bamName, true, ParameterPriorRow::new);
+    this(bamName, true, ParameterPriorRow::new, ParameterPriorValues::new);
   }
 
   protected ParameterPriorDist(String bamName, boolean withAutoInitialValue) {
-    this(bamName, withAutoInitialValue, ParameterPriorRow::new);
+    this(bamName, withAutoInitialValue, ParameterPriorRow::new, ParameterPriorValues::new);
   }
 
   protected ParameterPriorDist(
       String bamName, boolean withAutoInitialValue, Supplier<ParameterPriorRow> rowFactory) {
+    this(bamName, withAutoInitialValue, rowFactory, ParameterPriorValues::new);
+  }
+
+  protected ParameterPriorDist(
+      String bamName,
+      boolean withAutoInitialValue,
+      Supplier<ParameterPriorRow> rowFactory,
+      Supplier<ParameterPriorValues> valueFactory) {
     this.bamName = bamName;
 
     this.rowFactory = rowFactory;
+    this.state = new ParameterPriorState(valueFactory);
 
     constantParameter = rowFactory.get();
-
+    constantParameter.setValues(state.getConstant());
+    // seed the state with the widget defaults so both stay consistent from the start
+    constantParameter.pullValuesFromWidgets();
     constantParameter.addChangeListener(l -> fireChangeListeners());
 
     variableSubParameters = new ArrayList<>();
@@ -89,7 +97,7 @@ public class ParameterPriorDist {
     menuButton.addActionListener(l -> {
       contextMenu.show(menuButton, 0, menuButton.getHeight());
     });
-    if (canBeVariable) {
+    if (state.canBeVariable()) {
       contextMenu.add(variableParameterBtn);
     }
     contextMenu.add(lockAllValuesBtn);
@@ -98,23 +106,28 @@ public class ParameterPriorDist {
     }
 
     constantParameter.field.distributionCombobox.addChangeListener(l -> {
-      variableSubParameters.forEach(
-          p -> p.field.setDistributionType(constantParameter.field.getDistributionType()));
+      DistributionType distType = constantParameter.field.getDistributionType();
+      variableSubParameters.forEach(p -> p.field.setDistributionType(distType));
     });
 
     variableParameterBtn.addItemListener(l -> {
-      isVariable = variableParameterBtn.isSelected();
+      if (suppressUiEvents) return;
+      state.setVariable(variableParameterBtn.isSelected());
       applySupportedDistTypes();
       onPeriodSetChange();
     });
 
     lockAllValuesBtn.addItemListener(l -> {
-      isLocked = lockAllValuesBtn.isSelected();
+      if (suppressUiEvents) return;
+      state.setLock(lockAllValuesBtn.isSelected());
       updateChildrenEnabledStates();
     });
     autoInitialValueBtn.addItemListener(l -> {
-      constantParameter.setAutoInitialGuess(autoInitialValueBtn.isSelected());
-      variableSubParameters.forEach(p -> p.setAutoInitialGuess(autoInitialValueBtn.isSelected()));
+      if (suppressUiEvents) return;
+      boolean auto = autoInitialValueBtn.isSelected();
+      state.setAutoInitialValue(auto);
+      constantParameter.setAutoInitialGuess(auto);
+      variableSubParameters.forEach(p -> p.setAutoInitialGuess(auto));
       updateChildrenEnabledStates();
     });
 
@@ -145,18 +158,33 @@ public class ParameterPriorDist {
   // ************************************************************************
   // rows
 
-  protected ParameterPriorRow createRow() {
+  protected ParameterPriorRow createRow(ParameterPriorValues values) {
+    boolean initializeFromConstant = !values.isDefined();
     ParameterPriorRow row = rowFactory.get();
-    row.addChangeListener(l -> fireChangeListeners());
+    // The row is not bound yet: prevent transient widget changes from overwriting the state values.
+    row.setValueSyncEnabled(false);
     row.field.setSupportedDistribution(supportedDistTypes());
-    initRowFromConstant(row);
-    row.setAutoInitialGuess(autoInitialValueBtn.isSelected());
+    row.setAutoInitialGuess(state.isAutoInitialValue());
+    row.setValues(values);
+    if (initializeFromConstant) {
+      initRowFromConstant(row);
+    }
+    row.setValueSyncEnabled(true);
+    if (initializeFromConstant) {
+      // Only a freshly seeded row lets the auto-initial-guess mode compute the median.
+      row.setAutoInitialGuess(state.isAutoInitialValue());
+    }
+    row.addChangeListener(l -> fireChangeListeners());
     return row;
   }
 
   protected void initRowFromConstant(ParameterPriorRow row) {
     row.field.setDistributionType(constantParameter.field.getDistributionType());
-    row.field.setParameters(constantParameter.field.getParameters());
+    Double[] parameters = constantParameter.field.getParameters();
+    if (parameters != null) {
+      row.field.setParameters(parameters);
+    }
+    row.pullValuesFromWidgets();
   }
 
   // ************************************************************************
@@ -197,12 +225,11 @@ public class ParameterPriorDist {
   }
 
   private void onPeriodSetChange() {
-    // Note: I could trim the existing array here when the number of period
-    // int n = currentPeriodSet == null ? 0 : currentPeriodSet.getNumberOfPeriods();
-    // while (variableSubParameters.size() > n) {
-    // variableSubParameters.remove(variableSubParameters.size() - 1);
-    // }
-    lastKnownPeriodCount = currentPeriodSet == null ? 0 : currentPeriodSet.getNumberOfPeriods();
+    int nPeriods = currentPeriodSet == null ? 0 : currentPeriodSet.getNumberOfPeriods();
+    lastKnownPeriodCount = nPeriods;
+    state.setCurrentPeriodSetId(currentPeriodSet == null ? null : currentPeriodSet.id);
+    state.setNumberOfPeriods(nPeriods);
+
     if (!isVariable()) {
       fireLayoutChangeListeners();
       return; // no point modifying anything.
@@ -212,16 +239,16 @@ public class ParameterPriorDist {
       fireLayoutChangeListeners();
       return;
     }
-    for (int k = 0; k < currentPeriodSet.getNumberOfPeriods(); k++) {
-      ParameterPriorRow row;
-      if (k >= variableSubParameters.size()) {
-        row = createRow();
-        variableSubParameters.add(row);
-      } else {
-        row = variableSubParameters.get(k);
-      }
-      row.label.setText(T.text("period_n", k + 1));
+
+    state.ensureVariableRows(nPeriods);
+    while (variableSubParameters.size() < nPeriods) {
+      ParameterPriorValues values = state.getVariableRow(variableSubParameters.size());
+      variableSubParameters.add(createRow(values));
     }
+    for (int k = 0; k < nPeriods; k++) {
+      variableSubParameters.get(k).label.setText(T.text("period_n", k + 1));
+    }
+
     updateChildrenEnabledStates();
     fireChangeListeners();
     fireLayoutChangeListeners();
@@ -243,6 +270,7 @@ public class ParameterPriorDist {
 
     allPeriodSets.clear();
     allPeriodSets.addAll(sets);
+    state.setPeriodSetIds(allPeriodSets.stream().map(ps -> ps.id).toList());
 
     if (structureChanged) {
       String[] items = new String[allPeriodSets.size()];
@@ -310,26 +338,28 @@ public class ParameterPriorDist {
   // component states
 
   public void setEnabled(boolean enabled) {
-    isEnabled = enabled;
+    state.setEnabled(enabled);
     updateChildrenEnabledStates();
   }
 
   public boolean isEnabled() {
-    return isEnabled;
+    return state.isEnabled();
   }
 
   public void setLock(boolean locked) {
-    isLocked = locked;
-    lockAllValuesBtn.setSelected(locked);
+    state.setLock(locked);
+    if (lockAllValuesBtn.isSelected() != locked) {
+      lockAllValuesBtn.setSelected(locked);
+    }
     updateChildrenEnabledStates();
   }
 
   public boolean isLocked() {
-    return isLocked;
+    return state.isLocked();
   }
 
   public void setAsVariable(boolean variable) {
-    if (variable && !canBeVariable) {
+    if (variable && !state.canBeVariable()) {
       return;
     }
     if (variableParameterBtn.isSelected() != variable) {
@@ -338,14 +368,14 @@ public class ParameterPriorDist {
   }
 
   public boolean isVariable() {
-    return isVariable;
+    return state.isVariable();
   }
 
   public void setCanBeVariable(boolean canBeVariable) {
-    if (this.canBeVariable == canBeVariable) {
+    if (state.canBeVariable() == canBeVariable) {
       return;
     }
-    this.canBeVariable = canBeVariable;
+    state.setCanBeVariable(canBeVariable);
     if (canBeVariable) {
       if (contextMenu.getComponentIndex(variableParameterBtn) == -1) {
         contextMenu.insert(variableParameterBtn, 0);
@@ -358,15 +388,16 @@ public class ParameterPriorDist {
   }
 
   public boolean canBeVariable() {
-    return canBeVariable;
+    return state.canBeVariable();
   }
 
   private void updateChildrenEnabledStates() {
-    boolean enabledState = !isLocked && isEnabled;
+    boolean enabledState = !state.isLocked() && state.isEnabled();
 
-    menuButton.setEnabled(isEnabled);
-    variableParameterBtn.setEnabled(canBeVariable && isEnabled && !isLocked);
-    autoInitialValueBtn.setEnabled(isEnabled && !isLocked);
+    menuButton.setEnabled(state.isEnabled());
+    variableParameterBtn.setEnabled(
+        state.canBeVariable() && state.isEnabled() && !state.isLocked());
+    autoInitialValueBtn.setEnabled(state.isEnabled() && !state.isLocked());
 
     constantParameter.setEnabled(enabledState);
     variableSubParameters.forEach(p -> p.setEnabled(enabledState));
@@ -378,7 +409,7 @@ public class ParameterPriorDist {
 
   // the distribution types supported by the current mode
   private List<DistributionType> supportedDistTypes() {
-    return isVariable ? varParDistTypes : constantDistTypes;
+    return isVariable() ? varParDistTypes : constantDistTypes;
   }
 
   // applies the supported distributions of the current mode to the constant
@@ -386,12 +417,14 @@ public class ParameterPriorDist {
   private void applySupportedDistTypes() {
     List<DistributionType> distTypes = supportedDistTypes();
     constantParameter.field.setSupportedDistribution(distTypes);
+    constantParameter.pullValuesFromWidgets();
     // the field always keeps a supported selection (falling back on the first
     // supported type) so the type can be propagated to the period rows
     DistributionType distType = constantParameter.field.getDistributionType();
     for (ParameterPriorRow row : variableSubParameters) {
       row.field.setSupportedDistribution(distTypes); // restrict first
       row.field.setDistributionType(distType); // then align the type
+      row.pullValuesFromWidgets();
     }
   }
 
@@ -419,7 +452,7 @@ public class ParameterPriorDist {
       return;
     }
     varParDistTypes = validated;
-    if (isVariable) {
+    if (isVariable()) {
       applySupportedDistTypes();
     }
   }
@@ -430,7 +463,7 @@ public class ParameterPriorDist {
       return;
     }
     constantDistTypes = validated;
-    if (!isVariable) {
+    if (!isVariable()) {
       applySupportedDistTypes();
     }
   }
@@ -460,26 +493,27 @@ public class ParameterPriorDist {
   // constant parameter
 
   public Double[] getDistributionParameters() {
-    return constantParameter.field.getParameters();
+    return state.getConstant().getDistributionParameters();
   }
 
   public Double getInitialGuess() {
-    return constantParameter.initialGuess.getDoubleValue();
+    return state.getConstant().getInitialGuess();
   }
 
   public void setDistributionParameters(Double[] values) {
     constantParameter.field.setParameters(values);
+    constantParameter.pullValuesFromWidgets();
   }
 
   public void setInitialGuess(Double value) {
     constantParameter.initialGuess.setValue(value);
+    constantParameter.pullValuesFromWidgets();
   }
 
   public void fromGaussian(Double mean, Double std) {
     setAsVariable(false);
-    constantParameter.field.setDistributionType(DistributionType.GAUSSIAN);
-    constantParameter.field.setParameters(new Double[] {mean, std});
-    constantParameter.initialGuess.setValue(mean);
+    state.setConstantFromGaussian(mean, std);
+    constantParameter.setValues(state.getConstant());
   }
 
   // ************************************************************************
@@ -505,17 +539,14 @@ public class ParameterPriorDist {
       return;
     }
     setAsVariable(true);
+    state.setVariableFromGaussian(n, meanValues, stdValues);
+    syncVariableRowsFromModel();
+  }
+
+  private void syncVariableRowsFromModel() {
+    int n = Math.min(variableSubParameters.size(), state.getNumberOfVariableRows());
     for (int k = 0; k < n; k++) {
-      ParameterPriorRow row;
-      if (k >= variableSubParameters.size()) {
-        row = createRow();
-        variableSubParameters.add(row);
-      } else {
-        row = variableSubParameters.get(k);
-      }
-      row.field.setDistributionType(DistributionType.GAUSSIAN);
-      row.field.setParameters(new Double[] {meanValues[k], stdValues[k]});
-      row.initialGuess.setValue(meanValues[k]);
+      variableSubParameters.get(k).setValues(state.getVariableRow(k));
     }
   }
 
@@ -559,159 +590,62 @@ public class ParameterPriorDist {
   // save / load
 
   public JSONObject toJSON() {
-    JSONObject json = new JSONObject();
-
-    DistributionType distributionType = getDistributionType();
-    if (distributionType != null) {
-      json.put("distributionBamName", distributionType.bamName);
-    }
-
-    json.put("initialGuess", getInitialGuess());
-
-    if (distributionType != null) {
-      Double[] parameterValues = getDistributionParameters();
-      int nPars = parameterValues.length;
-      JSONArray parameterValuesJSON = new JSONArray();
-      for (int k = 0; k < nPars; k++) {
-        parameterValuesJSON.put(k, parameterValues[k]);
-      }
-      json.put("distributionParameters", parameterValuesJSON);
-    }
-
-    json.put("isLocked", isLocked());
-    json.put("autoInitialValue", autoInitialValueBtn.isSelected());
-
-    addVariableFieldsToJSON(json);
-
-    return json;
+    return state.toJSON();
   }
 
   public void fromJSON(JSONObject json) {
-    if (json.has("distributionBamName")) {
-      DistributionType distributionType =
-          DistributionType.getDistribFromBamName(json.getString("distributionBamName"));
-      if (distributionType != null) {
-        setDistributionType(distributionType);
-      }
-    }
-
-    if (json.has("initialGuess")) {
-      Double initialGuessValue = json.optDouble("initialGuess");
-      if (initialGuessValue != null) {
-        setInitialGuess(initialGuessValue);
-      }
-    }
-
-    if (json.has("distributionParameters")) {
-      JSONArray distParametersJSON = json.getJSONArray("distributionParameters");
-      int nPars = distParametersJSON.length();
-      Double[] distParameterValues = new Double[nPars];
-      for (int k = 0; k < nPars; k++) {
-        double d = distParametersJSON.optDouble(k);
-        distParameterValues[k] = Double.isNaN(d) ? null : d;
-      }
-      setDistributionParameters(distParameterValues);
-    }
-
-    boolean locked = json.getBoolean("isLocked");
-    setLock(locked);
-
-    boolean autoInitialValue = json.optBoolean("autoInitialValue", false);
-    autoInitialValueBtn.setSelected(autoInitialValue);
-
-    loadVariableFieldsFromJSON(json);
+    state.fromJSON(bamName, json);
+    applyModelToView();
   }
 
-  protected void addVariableFieldsToJSON(JSONObject json) {
-    json.put("isVariable", isVariable());
-    if (!isVariable() || currentPeriodSet == null) {
-      return;
+  private void applyModelToView() {
+    suppressUiEvents = true;
+    try {
+      autoInitialValueBtn.setSelected(state.isAutoInitialValue());
+      lockAllValuesBtn.setSelected(state.isLocked());
+      variableParameterBtn.setSelected(state.isVariable());
+    } finally {
+      suppressUiEvents = false;
     }
 
-    json.put("periodSetId", currentPeriodSet.id);
+    constantParameter.setValues(state.getConstant());
+    // align the state with what the widgets accepted (an unsupported type falls back)
+    constantParameter.pullValuesFromWidgets();
+    constantParameter.setAutoInitialGuess(state.isAutoInitialValue());
+    variableSubParameters.forEach(p -> p.setAutoInitialGuess(state.isAutoInitialValue()));
 
-    int nPeriods = currentPeriodSet.getNumberOfPeriods();
-    JSONArray rowsJSON = new JSONArray();
-    for (int k = 0; k < nPeriods && k < variableSubParameters.size(); k++) {
-      rowsJSON.put(k, variableSubParameters.get(k).toJSON());
-    }
-    json.put("variableSubParameters", rowsJSON);
-  }
-
-  protected void loadVariableFieldsFromJSON(JSONObject json) {
-    boolean variable = json.optBoolean("isVariable", false);
-    if (!variable || !canBeVariable()) {
-      setAsVariable(false);
-      return;
+    if (state.isVariable()) {
+      // restrict the constant field before the period rows are (re)created
+      applySupportedDistTypes();
     }
 
-    String periodSetId = json.optString("periodSetId", null);
-    if (periodSetId == null) {
-      ConsoleLogger.warn(
-          "Cannot restore variable parameter '%s': missing period set id".formatted(bamName));
-      setAsVariable(false);
-      return;
+    SimplePeriodSetPanel periodSet =
+        state.getCurrentPeriodSetId() == null
+            ? null
+            : findById(allPeriodSets, state.getCurrentPeriodSetId());
+    if (periodSet != null) {
+      int index = getPeriodSetIndex(periodSet);
+      periodSetCombobox.setSelectedItem(index, true);
+      setPeriodSet(periodSet);
+    } else if (state.isVariable()) {
+      state.setVariable(false);
     }
 
-    SimplePeriodSetPanel periodSet = findById(allPeriodSets, periodSetId);
-
-    if (periodSet == null) {
-      ConsoleLogger.warn(
-          "Cannot restore variable parameter '%s': unknown period set id '%s'"
-              .formatted(bamName, periodSetId));
-      setAsVariable(false);
-      return;
+    if (state.isVariable()) {
+      onPeriodSetChange();
+      syncVariableRowsFromModel();
     }
 
-    // enter variable mode first, then create the period rows, and only then
-    // restore the rows. Restoring the rows last is important because entering
-    // variable mode re-aligns their distributions on the constant parameter.
-    setAsVariable(true);
-    int periodSetIndex = getPeriodSetIndex(periodSet);
-    periodSetCombobox.setSelectedItem(periodSetIndex, true);
-    setPeriodSet(periodSet);
-
-    JSONArray rowsJSON = json.optJSONArray("variableSubParameters");
-    if (rowsJSON != null) {
-      int nRows = Math.min(rowsJSON.length(), variableSubParameters.size());
-      for (int k = 0; k < nRows; k++) {
-        JSONObject rowJSON = rowsJSON.optJSONObject(k);
-        if (rowJSON != null) {
-          variableSubParameters.get(k).fromJSON(rowJSON);
-        }
-      }
-    }
+    updateChildrenEnabledStates();
+    fireChangeListeners();
+    fireLayoutChangeListeners();
   }
 
   // ************************************************************************
   // parameter
 
   public AbstractParameter getParameter() {
-    if (!isVariable()) {
-      return constantParameter.toParameter(bamName);
-    } else {
-      if (currentPeriodSet == null || currentPeriodSet.getNumberOfPeriods() < 1) {
-        return null;
-      }
-      ParameterPriorRow firstSubPar = variableSubParameters.get(0);
-      List<Parameter> subParameters = new ArrayList<>();
-      for (int k = 0; k < currentPeriodSet.getNumberOfPeriods(); k++) {
-        Parameter subParameter = variableSubParameters.get(k).toParameter("");
-        if (subParameter == null) {
-          return null;
-        }
-        subParameters.add(subParameter);
-      }
-      int periodSetIndex = getPeriodSetIndex(currentPeriodSet);
-      if (periodSetIndex < 0) {
-        ConsoleLogger.error(
-            "Cannot build variable parameter '%s': period set not found in the period set source"
-                .formatted(bamName));
-        return null;
-      }
-      return new VariableParameter(
-          bamName, firstSubPar.initialGuess.getDoubleValue(), currentPeriodSet.id, subParameters);
-    }
+    return state.getParameter(bamName);
   }
 
   /*

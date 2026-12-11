@@ -1,8 +1,8 @@
 package org.baratinage.ui.baratin.hydraulic_control.control_panel;
 
 import org.baratinage.translation.T;
-import org.baratinage.ui.commons.CommonParameterDistSimplified;
-import org.baratinage.ui.commons.ParameterPriorDistSimplified;
+import org.baratinage.ui.commons.parameter.CommonParameterDistSimplified;
+import org.baratinage.ui.commons.parameter.ParameterPriorDistSimplified;
 
 public class WeirParabola extends PhysicalPriorControlPanel {
 

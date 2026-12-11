@@ -9,7 +9,7 @@ import javax.swing.JLabel;
 import javax.swing.JPopupMenu;
 import org.baratinage.AppSetup;
 import org.baratinage.translation.T;
-import org.baratinage.ui.commons.ParameterPriorDist;
+import org.baratinage.ui.commons.parameter.ParameterPriorDist;
 import org.baratinage.ui.component.EquationLabel;
 import org.baratinage.ui.container.SimpleFlowPanel;
 import org.baratinage.ui.container.SimpleGridPanel;

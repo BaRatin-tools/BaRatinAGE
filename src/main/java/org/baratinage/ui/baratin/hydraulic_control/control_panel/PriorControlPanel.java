@@ -7,7 +7,7 @@ import javax.swing.event.ChangeEvent;
 import javax.swing.event.ChangeListener;
 import org.baratinage.jbam.AbstractParameter;
 import org.baratinage.translation.T;
-import org.baratinage.ui.commons.ParameterPriorDist;
+import org.baratinage.ui.commons.parameter.ParameterPriorDist;
 import org.baratinage.ui.component.EquationLabel;
 import org.baratinage.ui.component.SimpleSep;
 import org.baratinage.ui.container.SimpleGridPanel;
@@ -67,7 +67,8 @@ public abstract class PriorControlPanel extends SimpleGridPanel implements Chang
     parameter.addChangeListener(this);
     parameter.addLayoutChangeListener(l -> display());
     parameters.add(parameter);
-    T.updateHierarchy(this, parameter); // CHECK: memory leak?
+    // Both the hierarchy key and its child references are weak, so this does not leak.
+    T.updateHierarchy(this, parameter);
   }
 
   public void display() {

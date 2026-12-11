@@ -1,4 +1,4 @@
-package org.baratinage.ui.commons;
+package org.baratinage.ui.commons.parameter;
 
 import org.baratinage.AppSetup;
 import org.baratinage.ui.component.SvgIcon;

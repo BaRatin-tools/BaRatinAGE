@@ -3,8 +3,8 @@ package org.baratinage.ui.baratin.hydraulic_control.control_panel;
 import org.baratinage.AppSetup;
 import org.baratinage.jbam.DistributionType;
 import org.baratinage.translation.T;
-import org.baratinage.ui.commons.ParameterPriorDist;
-import org.baratinage.ui.commons.ParameterPriorDistSimplified;
+import org.baratinage.ui.commons.parameter.ParameterPriorDist;
+import org.baratinage.ui.commons.parameter.ParameterPriorDistSimplified;
 import org.baratinage.ui.component.SvgIcon;
 
 public class KBAC extends PriorControlPanel {

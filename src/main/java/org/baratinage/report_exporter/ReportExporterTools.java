@@ -10,8 +10,8 @@ import javax.swing.table.TableColumn;
 import javax.swing.table.TableModel;
 import org.baratinage.jbam.DistributionType;
 import org.baratinage.translation.T;
-import org.baratinage.ui.commons.ParameterPriorDist;
-import org.baratinage.ui.commons.ParameterPriorDistSimplified;
+import org.baratinage.ui.commons.parameter.ParameterPriorDist;
+import org.baratinage.ui.commons.parameter.ParameterPriorDistSimplified;
 import org.baratinage.utils.Misc;
 
 public class ReportExporterTools {
