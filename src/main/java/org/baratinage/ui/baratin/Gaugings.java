@@ -31,6 +31,7 @@ public class Gaugings extends BamItem
   // FIXME: implementation structure for gauging edition could be improved.
   private final GaugingsTable gaugingsTable;
   private GaugingsDataset gaugingDataset;
+  private String datasetSourceName = null;
   public final GaugingsPlot plotPanel;
   private final GaugingEditor gaugingEditor;
   private final JLabel importedDataSetSourceLabel;
@@ -60,13 +61,8 @@ public class Gaugings extends BamItem
       gaugingsImporter.showDialog(T.text("import_gauging_set"));
       GaugingsDataset newGaugingDataset = gaugingsImporter.getDataset();
       if (newGaugingDataset != null && newGaugingDataset.getNumberOfColumns() >= 4) {
-        newGaugingDataset.addChangeListener(this);
-        gaugingDataset = newGaugingDataset;
-        gaugingsTable.updateTable(gaugingDataset);
-        gaugingEditor.setDataset(gaugingDataset);
-        plotPanel.setGaugingsDataset(gaugingDataset);
+        attachGaugingDataset(newGaugingDataset, newGaugingDataset.getName());
         plotPanel.resetPlotZoom();
-        updateImportedDatasetLabel();
       }
       fireChangeListeners();
     });
@@ -107,16 +103,16 @@ public class Gaugings extends BamItem
     T.t(
         this,
         () -> {
-          updateImportedDatasetLabel();
+          updateDatasetSourceLabel();
         });
   }
 
-  private void updateImportedDatasetLabel() {
+  private void updateDatasetSourceLabel() {
     if (gaugingDataset == null) {
       importedDataSetSourceLabel.setText(T.text("empty_gauging_set"));
     } else {
-      importedDataSetSourceLabel.setText(
-          T.html("gauging_set_imported_from", gaugingDataset.getName()));
+      String source = datasetSourceName != null ? datasetSourceName : gaugingDataset.getName();
+      importedDataSetSourceLabel.setText(T.html("gauging_set_imported_from", source));
     }
   }
 
@@ -125,12 +121,24 @@ public class Gaugings extends BamItem
   }
 
   public void setGaugingDataset(GaugingsDataset gaugingDataset, String sourceName) {
-    this.gaugingDataset = gaugingDataset;
-    gaugingsTable.updateTable(gaugingDataset);
-    gaugingEditor.setDataset(gaugingDataset);
-    plotPanel.setGaugingsDataset(gaugingDataset);
+    attachGaugingDataset(gaugingDataset, sourceName);
     plotPanel.plotEditor.saveAsDefault(true);
-    importedDataSetSourceLabel.setText(T.html("gauging_set_imported_from", sourceName));
+    fireChangeListeners();
+  }
+
+  private void attachGaugingDataset(GaugingsDataset dataset, String sourceName) {
+    if (this.gaugingDataset != null) {
+      this.gaugingDataset.removeChangeListener(this);
+    }
+    this.gaugingDataset = dataset;
+    this.datasetSourceName = sourceName;
+    if (dataset != null) {
+      dataset.addChangeListener(this);
+    }
+    gaugingsTable.updateTable(dataset);
+    gaugingEditor.setDataset(dataset);
+    plotPanel.setGaugingsDataset(dataset);
+    updateDatasetSourceLabel();
   }
 
   @Override
@@ -204,19 +212,14 @@ public class Gaugings extends BamItem
 
   @Override
   public void load(BamConfig config) {
-
     JSONObject json = config.JSON;
 
     if (json.has("gaugingDataset")) {
       JSONObject gaugingDatasetJson = json.getJSONObject("gaugingDataset");
-      gaugingDataset =
+      GaugingsDataset dataset =
           GaugingsDataset.buildGaugingsDataset(
               gaugingDatasetJson.getString("name"), gaugingDatasetJson.getString("hashString"));
-      gaugingDataset.addChangeListener(this);
-      gaugingsTable.updateTable(gaugingDataset);
-      gaugingEditor.setDataset(gaugingDataset);
-      plotPanel.setGaugingsDataset(gaugingDataset);
-      updateImportedDatasetLabel();
+      attachGaugingDataset(dataset, dataset.getName());
     }
 
     if (json.has("plotEditor")) {
@@ -225,28 +228,28 @@ public class Gaugings extends BamItem
     }
   }
 
-  @Override
-  public void onGaugingModified(int index, GaugingData g) {
-    gaugingsTable.updateGauging(index, g);
+  private void notifyGaugingDatasetChanged() {
     plotPanel.setGaugingsDataset(gaugingDataset);
     gaugingEditor.updateFieldFromGaugings();
     fireChangeListeners();
+  }
+
+  @Override
+  public void onGaugingModified(int index, GaugingData g) {
+    gaugingsTable.updateGauging(index, g);
+    notifyGaugingDatasetChanged();
   }
 
   @Override
   public void onGaugingAdded(int index, GaugingData g) {
     gaugingsTable.updateTable(gaugingDataset);
-    plotPanel.setGaugingsDataset(gaugingDataset);
-    gaugingEditor.updateFieldFromGaugings();
     gaugingsTable.selectRow(index);
-    fireChangeListeners();
+    notifyGaugingDatasetChanged();
   }
 
   @Override
   public void onGaugingsDeleted(List<Integer> indices) {
     gaugingsTable.updateTable(gaugingDataset);
-    plotPanel.setGaugingsDataset(gaugingDataset);
-    gaugingEditor.updateFieldFromGaugings();
-    fireChangeListeners();
+    notifyGaugingDatasetChanged();
   }
 }
