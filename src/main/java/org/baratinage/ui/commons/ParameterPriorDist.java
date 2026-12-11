@@ -476,10 +476,10 @@ public class ParameterPriorDist {
   }
 
   public void fromGaussian(Double mean, Double std) {
+    setAsVariable(false);
     constantParameter.field.setDistributionType(DistributionType.GAUSSIAN);
     constantParameter.field.setParameters(new Double[] {mean, std});
     constantParameter.initialGuess.setValue(mean);
-    setAsVariable(false);
   }
 
   // ************************************************************************
