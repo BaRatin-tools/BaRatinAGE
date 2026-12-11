@@ -183,18 +183,6 @@ public class CalibrationResult {
       }
     }
 
-    // get LogPost
-    unmatchedHeaders.remove("LogPost");
-    resultColumns.add(
-        new ResultColumn(
-            ResultColumn.KIND.LOGPOST,
-            "LogPost",
-            mcmcValues.get(logPostColIndex),
-            null,
-            maxpostIndex,
-            null,
-            null));
-
     // retrieve parameters of the structural error models
     for (int outputIndex = 0; outputIndex < calibConfig.modelOutputs.length; outputIndex++) {
       ModelOutput mo = calibConfig.modelOutputs[outputIndex];
@@ -230,6 +218,18 @@ public class CalibrationResult {
         }
       }
     }
+
+    // get LogPost
+    unmatchedHeaders.remove("LogPost");
+    resultColumns.add(
+        new ResultColumn(
+            ResultColumn.KIND.LOGPOST,
+            "LogPost",
+            mcmcValues.get(logPostColIndex),
+            null,
+            maxpostIndex,
+            null,
+            null));
 
     // unmatched columns are derived parameters
     for (String h : mcmcHeaders) {
