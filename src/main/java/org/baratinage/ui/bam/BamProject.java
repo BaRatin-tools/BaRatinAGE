@@ -18,10 +18,6 @@ import org.baratinage.ui.container.SimpleFlowPanel;
 import org.baratinage.ui.container.SplitContainer;
 import org.baratinage.utils.ConsoleLogger;
 import org.baratinage.utils.Misc;
-import org.baratinage.utils.json.JSONCompare;
-import org.baratinage.utils.json.JSONCompareResult;
-import org.baratinage.utils.json.JSONFilter;
-import org.json.JSONObject;
 
 public abstract class BamProject extends SimpleFlowPanel {
 
@@ -71,17 +67,17 @@ public abstract class BamProject extends SimpleFlowPanel {
   }
 
   public boolean checkUnsavedChange() {
-    if (lastSavedConfig == null) {
-      return true;
-    }
-    BamConfig currentConfig = BamProjectSaver.getBamConfig(this);
-    JSONFilter filter = new JSONFilter(true, true, "selectedItemId");
-    JSONObject curr = filter.apply(currentConfig.JSON);
-    JSONObject saved = filter.apply(lastSavedConfig.JSON);
-    JSONCompareResult compareRes = JSONCompare.compare(curr, saved);
-    if (!compareRes.matching()) {
-      return true;
-    }
+    // if (lastSavedConfig == null) {
+    // return true;
+    // }
+    // BamConfig currentConfig = BamProjectSaver.getBamConfig(this);
+    // JSONFilter filter = new JSONFilter(true, true, "selectedItemId");
+    // JSONObject curr = filter.apply(currentConfig.JSON);
+    // JSONObject saved = filter.apply(lastSavedConfig.JSON);
+    // JSONCompareResult compareRes = JSONCompare.compare(curr, saved);
+    // if (!compareRes.matching()) {
+    //   return true;
+    // }
     return false;
   }
 

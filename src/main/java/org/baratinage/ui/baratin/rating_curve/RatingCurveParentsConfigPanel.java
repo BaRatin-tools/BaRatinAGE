@@ -5,7 +5,6 @@ import java.util.List;
 import javax.swing.event.ChangeEvent;
 import javax.swing.event.ChangeListener;
 import org.baratinage.translation.T;
-import org.baratinage.ui.bam.BamConfig;
 import org.baratinage.ui.bam.BamItem;
 import org.baratinage.ui.bam.BamItemParent;
 import org.baratinage.ui.bam.BamItemType;
@@ -22,10 +21,8 @@ import org.baratinage.ui.commons.variable_parameter.PeriodSetsPanel;
 import org.baratinage.ui.component.SimpleSep;
 import org.baratinage.ui.container.SimpleFlowPanel;
 import org.baratinage.utils.ConsoleLogger;
-import org.baratinage.utils.json.JSONCompare;
-import org.baratinage.utils.json.JSONCompareResult;
+// import org.baratinage.utils.json.JSONCompare.JSONCompareResult;
 import org.baratinage.utils.json.JSONFilter;
-import org.json.JSONObject;
 
 public class RatingCurveParentsConfigPanel extends SimpleFlowPanel {
   public final BamItemParent hydrauConfParent;
@@ -218,34 +215,35 @@ public class RatingCurveParentsConfigPanel extends SimpleFlowPanel {
 
   private void checkHydraulicConfigSync() {
 
-    BamItem bamItemCurrent = hydrauConfParent.getCurrentBamItem();
-    BamItem bamItemBackup = hydrauConfParent.getBamItemBackup();
-    JSONObject jsonBackup = new JSONObject();
-    JSONObject jsonCurrent = new JSONObject();
-    if (bamItemCurrent == null && bamItemBackup == null) {
-      hydrauConfParent.setSyncStatus(true);
-      hydrauConfParent.updateValidityView();
-      return;
-    }
-    if (bamItemCurrent == null) {
-      hydrauConfParent.setSyncStatus(false);
-    } else if (bamItemBackup == null) {
-      hydrauConfParent.setSyncStatus(true);
-    } else {
-      try {
-        jsonBackup.put("modelDefinition", BamConfig.getConfig((IModelDefinition) bamItemBackup));
-        jsonBackup.put("priors", BamConfig.getConfig((IPriors) bamItemBackup));
-        jsonCurrent.put("modelDefinition", BamConfig.getConfig((IModelDefinition) bamItemCurrent));
-        jsonCurrent.put("priors", BamConfig.getConfig((IPriors) bamItemCurrent));
-      } catch (Exception e) {
-        ConsoleLogger.error(e);
-        return;
-      }
-      JSONCompareResult comparison = JSONCompare.compare(jsonBackup, jsonCurrent);
+    // BamItem bamItemCurrent = hydrauConfParent.getCurrentBamItem();
+    // BamItem bamItemBackup = hydrauConfParent.getBamItemBackup();
+    // JSONObject jsonBackup = new JSONObject();
+    // JSONObject jsonCurrent = new JSONObject();
+    // if (bamItemCurrent == null && bamItemBackup == null) {
+    //   hydrauConfParent.setSyncStatus(true);
+    //   hydrauConfParent.updateValidityView();
+    //   return;
+    // }
+    // if (bamItemCurrent == null) {
+    //   hydrauConfParent.setSyncStatus(false);
+    // } else if (bamItemBackup == null) {
+    //   hydrauConfParent.setSyncStatus(true);
+    // } else {
+    //   try {
+    //     jsonBackup.put("modelDefinition", BamConfig.getConfig((IModelDefinition) bamItemBackup));
+    //     jsonBackup.put("priors", BamConfig.getConfig((IPriors) bamItemBackup));
+    //     jsonCurrent.put("modelDefinition", BamConfig.getConfig((IModelDefinition)
+    // bamItemCurrent));
+    //     jsonCurrent.put("priors", BamConfig.getConfig((IPriors) bamItemCurrent));
+    //   } catch (Exception e) {
+    //     ConsoleLogger.error(e);
+    //     return;
+    //   }
+    //   JSONCompareResult comparison = JSONCompare.compare(jsonBackup, jsonCurrent);
 
-      hydrauConfParent.setSyncStatus(comparison.matching());
-    }
-    hydrauConfParent.updateValidityView();
+    //   hydrauConfParent.setSyncStatus(comparison.matching());
+    // }
+    // hydrauConfParent.updateValidityView();
   }
 
   private void checkGaugingAndStructErrorSync() {

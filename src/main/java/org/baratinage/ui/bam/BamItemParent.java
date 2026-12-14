@@ -15,8 +15,6 @@ import org.baratinage.ui.component.CommonDialog;
 import org.baratinage.ui.component.SimpleComboBox;
 import org.baratinage.ui.container.SimpleFlowPanel;
 import org.baratinage.utils.ConsoleLogger;
-import org.baratinage.utils.json.JSONCompare;
-import org.baratinage.utils.json.JSONCompareResult;
 import org.baratinage.utils.json.JSONFilter;
 import org.json.JSONObject;
 
@@ -226,35 +224,35 @@ public class BamItemParent extends SimpleFlowPanel {
 
   public void updateSyncStatus() {
 
-    if (currentBamItem == null || bamItemBackup == null) {
-      // content is different
-      setSyncStatus(currentBamItem == null && bamItemBackup == null);
-      return;
-    }
+    // if (currentBamItem == null || bamItemBackup == null) {
+    //   // content is different
+    //   setSyncStatus(currentBamItem == null && bamItemBackup == null);
+    //   return;
+    // }
 
-    BamConfig currentBamItemBackup = currentBamItem.save(false);
-    JSONObject backupFiltered = JSONFilter.filter(bamItemBackup.JSON, true, true, "_version");
-    JSONObject currentFiltered =
-        JSONFilter.filter(currentBamItemBackup.JSON, true, true, "_version");
-    if (bamItemBackup.TYPE != null) {
-      if (currentBamItemBackup.TYPE == null || bamItemBackup.TYPE != currentBamItemBackup.TYPE) {
-        // BamItemType not matching
-        setSyncStatus(false);
-        return;
-      }
-      if (filters.containsKey(bamItemBackup.TYPE)) {
-        backupFiltered = filters.get(bamItemBackup.TYPE).apply(backupFiltered);
-        currentFiltered = filters.get(bamItemBackup.TYPE).apply(currentFiltered);
-      }
-    } else {
-      if (filters.containsKey(TYPE)) {
-        backupFiltered = filters.get(TYPE).apply(backupFiltered);
-        currentFiltered = filters.get(TYPE).apply(currentFiltered);
-      }
-    }
+    // BamConfig currentBamItemBackup = currentBamItem.save(false);
+    // JSONObject backupFiltered = JSONFilter.filter(bamItemBackup.JSON, true, true, "_version");
+    // JSONObject currentFiltered =
+    //     JSONFilter.filter(currentBamItemBackup.JSON, true, true, "_version");
+    // if (bamItemBackup.TYPE != null) {
+    //   if (currentBamItemBackup.TYPE == null || bamItemBackup.TYPE != currentBamItemBackup.TYPE) {
+    //     // BamItemType not matching
+    //     setSyncStatus(false);
+    //     return;
+    //   }
+    //   if (filters.containsKey(bamItemBackup.TYPE)) {
+    //     backupFiltered = filters.get(bamItemBackup.TYPE).apply(backupFiltered);
+    //     currentFiltered = filters.get(bamItemBackup.TYPE).apply(currentFiltered);
+    //   }
+    // } else {
+    //   if (filters.containsKey(TYPE)) {
+    //     backupFiltered = filters.get(TYPE).apply(backupFiltered);
+    //     currentFiltered = filters.get(TYPE).apply(currentFiltered);
+    //   }
+    // }
 
-    JSONCompareResult result = JSONCompare.compare(backupFiltered, currentFiltered);
-    setSyncStatus(result.matching());
+    // JSONCompareResult result = JSONCompare.compare(backupFiltered, currentFiltered);
+    // setSyncStatus(result.matching());
   }
 
   public boolean getSyncStatus() {
