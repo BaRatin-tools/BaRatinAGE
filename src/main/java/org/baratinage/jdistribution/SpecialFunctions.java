@@ -1,4 +1,4 @@
-package org.baratinage.jbam.utils.distribution;
+package org.baratinage.jdistribution;
 
 import java.util.random.RandomGenerator;
 
@@ -24,7 +24,9 @@ public final class SpecialFunctions {
   /** log(Gamma(1/2)) = log(sqrt(pi)). */
   private static final double LOG_GAMMA_HALF = 0.5723649429247000870717135;
 
-  /** Series expansion of the incomplete gamma converges for {@code x < a + 1}, here {@code a = 1/2}. */
+  /**
+   * Series expansion of the incomplete gamma converges for {@code x < a + 1}, here {@code a = 1/2}.
+   */
   private static final double SERIES_MAX_ARG = 1.5;
 
   private static final double EPS = 1e-16;
@@ -213,7 +215,8 @@ public final class SpecialFunctions {
     if (p <= 1d - ACKLAM_LOW_P) {
       double q = p - 0.5;
       double r = q * q;
-      return (((((A[0] * r + A[1]) * r + A[2]) * r + A[3]) * r + A[4]) * r + A[5]) * q
+      return (((((A[0] * r + A[1]) * r + A[2]) * r + A[3]) * r + A[4]) * r + A[5])
+          * q
           / (((((B[0] * r + B[1]) * r + B[2]) * r + B[3]) * r + B[4]) * r + 1d);
     }
     double q = Math.sqrt(-2d * Math.log(1d - p));

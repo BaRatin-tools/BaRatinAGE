@@ -1,4 +1,4 @@
-package org.baratinage.jbam.utils.distribution;
+package org.baratinage.jdistribution;
 
 import java.util.random.RandomGenerator;
 
@@ -8,8 +8,8 @@ import java.util.random.RandomGenerator;
  * <p>Same parameterization as the BMSL family of the same name ({@code par(1) = peak}, {@code
  * par(2) = lower_bound}, {@code par(3) = higher_bound}), with the strict feasibility conditions
  * {@code lower < peak < upper}. Density and CDF are zero below the lower bound, and the CDF is one
- * above the upper bound; the formulas are those of BMSL, including its second branch for {@code x >=
- * peak}, which stays stable close to the upper bound.
+ * above the upper bound; the formulas are those of BMSL, including its second branch for {@code x
+ * >= peak}, which stays stable close to the upper bound.
  */
 public final class TriangleDistribution implements ContinuousDistribution {
 

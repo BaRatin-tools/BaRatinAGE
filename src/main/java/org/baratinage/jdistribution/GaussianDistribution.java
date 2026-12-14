@@ -1,4 +1,4 @@
-package org.baratinage.jbam.utils.distribution;
+package org.baratinage.jdistribution;
 
 import java.util.random.RandomGenerator;
 

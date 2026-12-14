@@ -1,4 +1,4 @@
-package org.baratinage.jbam.utils.distribution;
+package org.baratinage.jdistribution;
 
 import java.util.random.RandomGenerator;
 
@@ -6,8 +6,8 @@ import java.util.random.RandomGenerator;
  * Exponential distribution with a threshold, {@code Exponential(threshold, scale)}.
  *
  * <p>Same parameterization as the BMSL family of the same name ({@code par(1) = threshold}, {@code
- * par(2) = scale > 0}): the density is {@code exp(-(x - threshold) / scale) / scale} for {@code x >=
- * threshold} and zero below. Density and CDF are zero for {@code x < threshold}.
+ * par(2) = scale > 0}): the density is {@code exp(-(x - threshold) / scale) / scale} for {@code x
+ * >= threshold} and zero below. Density and CDF are zero for {@code x < threshold}.
  */
 public final class ExponentialDistribution implements ContinuousDistribution {
 
@@ -16,8 +16,7 @@ public final class ExponentialDistribution implements ContinuousDistribution {
 
   public ExponentialDistribution(double threshold, double scale) {
     if (!(scale > 0d)) {
-      throw new IllegalArgumentException(
-          "Exponential: scale must be positive, got " + scale);
+      throw new IllegalArgumentException("Exponential: scale must be positive, got " + scale);
     }
     this.threshold = threshold;
     this.scale = scale;

@@ -2,7 +2,7 @@ package org.baratinage.jbam;
 
 import java.util.List;
 import java.util.Optional;
-import org.baratinage.jbam.utils.distribution.DistMath;
+import org.baratinage.jdistribution.DistMath;
 import org.baratinage.utils.ConsoleLogger;
 
 public class Distribution {

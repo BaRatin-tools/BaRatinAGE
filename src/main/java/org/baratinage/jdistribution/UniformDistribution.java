@@ -1,4 +1,4 @@
-package org.baratinage.jbam.utils.distribution;
+package org.baratinage.jdistribution;
 
 import java.util.random.RandomGenerator;
 
@@ -6,8 +6,8 @@ import java.util.random.RandomGenerator;
  * Uniform distribution {@code Uniform(lower_bound, higher_bound)}.
  *
  * <p>Same parameterization and boundary behaviour as the BMSL family of the same name: the density
- * is constant on the closed interval {@code [lower, upper]} and zero outside it, with {@code upper >
- * lower}.
+ * is constant on the closed interval {@code [lower, upper]} and zero outside it, with {@code upper
+ * > lower}.
  */
 public final class UniformDistribution implements ContinuousDistribution {
 
