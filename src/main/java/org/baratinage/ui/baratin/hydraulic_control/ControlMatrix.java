@@ -38,6 +38,7 @@ public class ControlMatrix extends SimpleFlowPanel implements ChangeListener {
     addControlButton.addActionListener(e -> {
       addControl();
       updateControlMatrixView();
+      fireChangeListeners();
     });
 
     buttonsPanel.addChild(addControlButton);
@@ -46,6 +47,7 @@ public class ControlMatrix extends SimpleFlowPanel implements ChangeListener {
     removeControlButton.addActionListener(e -> {
       removeControl();
       updateControlMatrixView();
+      fireChangeListeners();
     });
     buttonsPanel.addChild(removeControlButton);
 
