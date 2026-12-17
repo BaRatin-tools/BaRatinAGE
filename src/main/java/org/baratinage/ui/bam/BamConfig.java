@@ -12,6 +12,7 @@ import org.baratinage.jbam.PredictionInput;
 import org.baratinage.jbam.PredictionOutput;
 import org.baratinage.jbam.PredictionState;
 import org.baratinage.jbam.VariableParameter;
+import org.baratinage.utils.ConsoleLogger;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -62,6 +63,19 @@ public class BamConfig {
     }
   }
 
+  public void setChild(String key, BamConfig otherConfig) {
+    JSON.put(key, otherConfig.JSON);
+    FILE_PATHS.addAll(otherConfig.FILE_PATHS);
+  }
+
+  public BamConfig getChild(String key) {
+    if (!JSON.has(key)) {
+      ConsoleLogger.warn("Missing key '%s'".formatted(key));
+    }
+    JSONObject obj = JSON.optJSONObject(key, new JSONObject());
+    return new BamConfig(obj, FILE_PATHS);
+  }
+
   private static <A> JSONArray toJSONArray(A[] objects, Function<A, JSONObject> transformer) {
     JSONArray jsonArray = new JSONArray();
     for (A o : objects) {
@@ -81,6 +95,9 @@ public class BamConfig {
   }
 
   private static JSONArray toJSONArray(double[] doubles) {
+    if (doubles == null) {
+      return null;
+    }
     JSONArray jsonArray = new JSONArray();
     for (Double d : doubles) {
       jsonArray.put(d);
@@ -204,6 +221,7 @@ public class BamConfig {
     json.put("fileName", input.fileName);
     json.put("nObs", input.nObs);
     json.put("nSpag", input.nSpag);
+    json.put("jsonData", jsonData);
     return json;
   }
 }
