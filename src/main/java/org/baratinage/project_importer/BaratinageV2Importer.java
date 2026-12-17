@@ -394,8 +394,7 @@ public class BaratinageV2Importer implements IProjectImporter {
     // > bamRunId && > backup
     bamItem.load(new BamConfig(json));
 
-    bamItem.load(new BamConfig(json));
-
+    // bamItem.load(new BamConfig(json));
     // FIXME:
     // RatingCurve rc = (RatingCurve) bamItem;
     // rc.runBam.description =
