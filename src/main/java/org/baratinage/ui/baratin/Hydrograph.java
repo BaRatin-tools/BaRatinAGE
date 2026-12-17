@@ -32,7 +32,6 @@ import org.baratinage.ui.container.TabContainer;
 import org.baratinage.utils.ConsoleLogger;
 import org.baratinage.utils.DateTime;
 import org.baratinage.utils.Misc;
-import org.baratinage.utils.json.JSONFilter;
 import org.baratinage.utils.perf.TimedActions;
 import org.json.JSONObject;
 
@@ -60,17 +59,13 @@ public class Hydrograph extends BamItem implements IPredictionMaster {
     runBam.setPredictionExperiments(this);
 
     ratingCurveParent = new BamItemParent(this, BamItemType.RATING_CURVE);
-    ratingCurveParent.setComparisonJSONfilter(new JSONFilter(false, false, "bamRunId"));
     ratingCurveParent.addChangeListener(chEvt -> {
       RatingCurve rc = (RatingCurve) ratingCurveParent.getCurrentBamItem();
-      // currentRatingCurve = rc;
       runBam.setCalibratedModel(rc);
       TimedActions.throttle(ID, AppSetup.CONFIG.THROTTLED_DELAY_MS, this::checkSync);
     });
 
     limnigraphParent = new BamItemParent(this, BamItemType.LIMNIGRAPH);
-    limnigraphParent.setComparisonJSONfilter(
-        new JSONFilter(true, true, "name", "headers", "filePath", "nested", "plotEditor"));
     limnigraphParent.addChangeListener(chEvt -> {
       Limnigraph l = (Limnigraph) limnigraphParent.getCurrentBamItem();
       currentLimnigraph = l;
@@ -152,15 +147,15 @@ public class Hydrograph extends BamItem implements IPredictionMaster {
 
   private void checkSync() {
 
-    ratingCurveParent.updateSyncStatus();
-    limnigraphParent.updateSyncStatus();
+    // ratingCurveParent.updateSyncStatus();
+    // limnigraphParent.updateSyncStatus();
 
     ratingCurveParent.updateValidityView();
     limnigraphParent.updateValidityView();
 
     List<MsgPanel> warnings = new ArrayList<>();
-    warnings.add(ratingCurveParent.getMessagePanel());
-    warnings.add(limnigraphParent.getMessagePanel());
+    // warnings.add(ratingCurveParent.getMessagePanel());
+    // warnings.add(limnigraphParent.getMessagePanel());
 
     // --------------------------------------------------------------------
     // update message panel
@@ -176,9 +171,10 @@ public class Hydrograph extends BamItem implements IPredictionMaster {
     // update run bam button
     T.clear(runBam);
 
-    boolean needBamRerun =
-        currentConfigAndRes != null
-            && (!ratingCurveParent.getSyncStatus() || !limnigraphParent.getSyncStatus());
+    // boolean needBamRerun =
+    //     currentConfigAndRes != null
+    //         && (!ratingCurveParent.getSyncStatus() || !limnigraphParent.getSyncStatus());
+    boolean needBamRerun = true;
     boolean configIsInvalid =
         !ratingCurveParent.isConfigValid() || !limnigraphParent.isConfigValid();
     T.t(

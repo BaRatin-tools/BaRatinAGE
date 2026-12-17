@@ -75,8 +75,8 @@ public class PriorRatingCurve<HCT extends BamItem & IModelDefinition & IPriors>
     bamExeController.config.modelDefinition = hydraulicConfiguration;
     bamExeController.config.priors = hydraulicConfiguration;
     bamExeController.config.predictionExperiments = this;
-    bamExeController.setOnDone((BamGroupExecution res) -> {
-      bamRunResult = res;
+    bamExeController.setOnDone(() -> {
+      bamRunResult = bamExeController.getLastRunResults();
       updateResults();
     });
 

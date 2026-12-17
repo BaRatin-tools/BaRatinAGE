@@ -1,7 +1,6 @@
 package org.baratinage.ui.bam;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import javax.swing.Icon;
 import javax.swing.JButton;
@@ -10,12 +9,10 @@ import javax.swing.event.ChangeEvent;
 import javax.swing.event.ChangeListener;
 import org.baratinage.AppSetup;
 import org.baratinage.translation.T;
-import org.baratinage.ui.commons.MsgPanel;
 import org.baratinage.ui.component.CommonDialog;
 import org.baratinage.ui.component.SimpleComboBox;
 import org.baratinage.ui.container.SimpleFlowPanel;
 import org.baratinage.utils.ConsoleLogger;
-import org.baratinage.utils.json.JSONFilter;
 import org.json.JSONObject;
 
 public class BamItemParent extends SimpleFlowPanel {
@@ -33,7 +30,6 @@ public class BamItemParent extends SimpleFlowPanel {
   private BamItem currentBamItem = null;
   private BamItem backupBamItem = null;
 
-  private boolean isCurrentInSyncWithBackup = false;
   private boolean canBeEmpty = false;
 
   public final SimpleComboBox cb;
@@ -64,8 +60,6 @@ public class BamItemParent extends SimpleFlowPanel {
     comboboxLabel = new JLabel();
     comboboxLabel.setIcon(TYPE.getIcon());
 
-    // appendChild(comboboxLabel, 0);
-    // appendChild(cb, 1);
     addChild(comboboxLabel, false);
     addChild(cb, true);
 
@@ -83,22 +77,6 @@ public class BamItemParent extends SimpleFlowPanel {
     T.t(this, comboboxLabel, false, TYPE.id);
 
     updateCombobox();
-  }
-
-  private String getCurrentItemName() {
-    return currentBamItem == null
-        ? T.text("msg_empty_selection")
-        : currentBamItem.bamItemNameField.getText();
-  }
-
-  public void setComparisonJSONfilter(JSONFilter filter) {
-    filters.put(TYPE, filter);
-  }
-
-  private HashMap<BamItemType, JSONFilter> filters = new HashMap<>();
-
-  public void setComparisonJSONfilter(BamItemType type, JSONFilter filter) {
-    filters.put(type, filter);
   }
 
   public BamItem getCurrentBamItem() {
@@ -137,7 +115,6 @@ public class BamItemParent extends SimpleFlowPanel {
   }
 
   public void updateCombobox() {
-
     BamItemList bamItemList = CHILD.PROJECT.BAM_ITEMS;
     BamItemList filteredBamItemList = bamItemList.filterByType(TYPES);
     allItems = filteredBamItemList;
@@ -193,11 +170,6 @@ public class BamItemParent extends SimpleFlowPanel {
     fireChangeListeners();
   }
 
-  // FIXME: should be private
-  public void setSyncStatus(boolean isCurrentInSyncWithBackup) {
-    this.isCurrentInSyncWithBackup = isCurrentInSyncWithBackup;
-  }
-
   public void setCanBeEmpty(boolean canBeEmpty) {
     this.canBeEmpty = canBeEmpty;
   }
@@ -210,7 +182,7 @@ public class BamItemParent extends SimpleFlowPanel {
       return bamItemBackupId == null; // if empty string, it means a run was done with no selection
     }
     if (bamItemBackup != null && currentBamItem != null) {
-      return getSyncStatus();
+      return true;
     }
     if (bamItemBackup == null && currentBamItem == null) {
       return canBeEmpty;
@@ -222,61 +194,7 @@ public class BamItemParent extends SimpleFlowPanel {
     cb.setValidityView(isConfigValid());
   }
 
-  public void updateSyncStatus() {
-
-    // if (currentBamItem == null || bamItemBackup == null) {
-    //   // content is different
-    //   setSyncStatus(currentBamItem == null && bamItemBackup == null);
-    //   return;
-    // }
-
-    // BamConfig currentBamItemBackup = currentBamItem.save(false);
-    // JSONObject backupFiltered = JSONFilter.filter(bamItemBackup.JSON, true, true, "_version");
-    // JSONObject currentFiltered =
-    //     JSONFilter.filter(currentBamItemBackup.JSON, true, true, "_version");
-    // if (bamItemBackup.TYPE != null) {
-    //   if (currentBamItemBackup.TYPE == null || bamItemBackup.TYPE != currentBamItemBackup.TYPE) {
-    //     // BamItemType not matching
-    //     setSyncStatus(false);
-    //     return;
-    //   }
-    //   if (filters.containsKey(bamItemBackup.TYPE)) {
-    //     backupFiltered = filters.get(bamItemBackup.TYPE).apply(backupFiltered);
-    //     currentFiltered = filters.get(bamItemBackup.TYPE).apply(currentFiltered);
-    //   }
-    // } else {
-    //   if (filters.containsKey(TYPE)) {
-    //     backupFiltered = filters.get(TYPE).apply(backupFiltered);
-    //     currentFiltered = filters.get(TYPE).apply(currentFiltered);
-    //   }
-    // }
-
-    // JSONCompareResult result = JSONCompare.compare(backupFiltered, currentFiltered);
-    // setSyncStatus(result.matching());
-  }
-
-  public boolean getSyncStatus() {
-    return isCurrentInSyncWithBackup;
-  }
-
-  public MsgPanel getMessagePanel() {
-    if (!isCurrentInSyncWithBackup) {
-      if (bamItemBackup == null) {
-        // there has been a run with an empty selection when bamItemBackupId != null
-        return bamItemBackupId != null ? buildUnselectComponentMsgPanel() : null;
-      }
-      return buildCreateNewComponentFromBackupMsgPanel();
-    } else {
-      if (currentBamItem == null && !canBeEmpty) {
-        return buildMissingRequiredSelectionMsgPanel();
-      }
-    }
-    return null;
-  }
-
-  private MsgPanel buildCreateNewComponentFromBackupMsgPanel() {
-    MsgPanel panel = new MsgPanel(MsgPanel.TYPE.ERROR);
-
+  public SimpleFlowPanel getRebuildFromBackupPanel() {
     JButton createInSyncCompBtn = new JButton();
     createInSyncCompBtn.setIcon(TYPE.getAddIcon());
     createInSyncCompBtn.addActionListener(e -> {
@@ -296,39 +214,10 @@ public class BamItemParent extends SimpleFlowPanel {
       CHILD.PROJECT.setCurrentBamItem(CHILD);
       setCurrentBamItem(bamItem);
     });
-
-    panel.addButton(createInSyncCompBtn);
-
     String typeText = T.text(TYPE.id).toLowerCase();
-    String currentItemName = getCurrentItemName();
-
     createInSyncCompBtn.setText(T.html("btn_create_component_from_backup", typeText));
-    panel.message.setText(T.html("msg_component_content_out_of_sync", typeText, currentItemName));
-
-    return panel;
-  }
-
-  private MsgPanel buildMissingRequiredSelectionMsgPanel() {
-    MsgPanel panel = new MsgPanel(MsgPanel.TYPE.ERROR);
-    String typeText = T.text(TYPE.id).toLowerCase();
-    panel.message.setText(T.html("msg_no_component_selected", typeText));
-    return panel;
-  }
-
-  private MsgPanel buildUnselectComponentMsgPanel() {
-    MsgPanel panel = new MsgPanel(MsgPanel.TYPE.ERROR);
-    String typeText = T.text(TYPE.id).toLowerCase();
-    String currentItemName = getCurrentItemName();
-    panel.message.setText(T.html("msg_component_content_out_of_sync", typeText, currentItemName));
-
-    JButton unselectBtn = new JButton();
-    unselectBtn.addActionListener(e -> {
-      cb.setSelectedItem(-1, false);
-      fireChangeListeners();
-    });
-    unselectBtn.setText(T.html("btn_go_back_to_empty_selection", typeText));
-    panel.addButton(unselectBtn);
-
+    SimpleFlowPanel panel = new SimpleFlowPanel();
+    panel.addChild(createInSyncCompBtn, false);
     return panel;
   }
 

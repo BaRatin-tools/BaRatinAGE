@@ -3,6 +3,8 @@ package org.baratinage.ui.baratin.rating_curve;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.baratinage.jbam.CalibrationDataResiduals;
 import org.baratinage.jbam.CalibrationResult;
 import org.baratinage.jbam.ResultColumn;
@@ -73,29 +75,31 @@ public class RatingCurveParameters {
   }
 
   private List<Ctrl> getBaRatin(boolean isBAC) {
+    String modelId = isBAC ? "BaRatinBAC" : "BaRatin";
     List<Ctrl> controls = new ArrayList<>();
     int nCtrl = calibrationResult.calibrationConfig.model.parameters.length / 3;
     for (int i = 0; i < nCtrl; i++) {
-      ResultColumn a = calibrationResult.getResultColumn(String.format("a_%d", i));
-      ResultColumn c = calibrationResult.getResultColumn(String.format("c_%d", i));
+      ResultColumn a =
+          withParameterSymbol(calibrationResult.getResultColumn(String.format("a_%d", i)), modelId);
+      ResultColumn c =
+          withParameterSymbol(calibrationResult.getResultColumn(String.format("c_%d", i)), modelId);
       ResultColumn k;
       ResultColumn b;
       if (isBAC) {
         k = calibrationResult.getResultColumn(String.format("k%d", i + 1));
         b = calibrationResult.getResultColumn(String.format("b_%d", i));
-        b = b.withSymbol(ParameterSymbol.ofIndices("b", i + 1));
       } else {
         k = calibrationResult.getResultColumn(String.format("k_%d", i));
         b = calibrationResult.getResultColumn(String.format("b%d", i + 1));
-        k = k.withSymbol(ParameterSymbol.ofIndices("κ", i + 1));
       }
-      a = a.withSymbol(ParameterSymbol.ofIndices("a", i + 1));
-      c = c.withSymbol(ParameterSymbol.ofIndices("c", i + 1));
-      k = k.withSymbol(ParameterSymbol.ofIndices("κ", i + 1));
-      b = b.withSymbol(ParameterSymbol.ofIndices("b", i + 1));
-      controls.add(new Ctrl(a, c, k, b));
+      controls.add(
+          new Ctrl(a, c, withParameterSymbol(k, modelId), withParameterSymbol(b, modelId)));
     }
     return controls;
+  }
+
+  private static ResultColumn withParameterSymbol(ResultColumn column, String modelId) {
+    return column.withSymbol(getParameterSymbol(column.header, modelId));
   }
 
   private List<ResultColumn> getModelParametersFromControls() {
@@ -184,5 +188,50 @@ public class RatingCurveParameters {
 
   public CalibrationDataResiduals getResiduals() {
     return calibrationResult.calibrationDataResiduals;
+  }
+
+  private static final Pattern CONTROL_PARAMETER = Pattern.compile("([kabc])((?:_\\d+)+)");
+  private static final Pattern DERIVED_PARAMETER = Pattern.compile("([bk])(\\d+)((?:_\\d+)*)");
+
+  public static ParameterSymbol getParameterSymbol(String rawName, String modelId) {
+    if (rawName == null) {
+      return null;
+    }
+    boolean isBAC;
+    if ("BaRatin".equals(modelId)) {
+      isBAC = false;
+    } else if ("BaRatinBAC".equals(modelId)) {
+      isBAC = true;
+    } else {
+      return ParameterSymbol.guess(rawName);
+    }
+
+    // derived parameter: BaRatin b<control>[_<period>...], BaRatinBAC k<control>[_<period>...]
+    // (all indices already 1-based)
+    Matcher derived = DERIVED_PARAMETER.matcher(rawName);
+    if (derived.matches() && (isBAC ? "k" : "b").equals(derived.group(1))) {
+      String[] indices = (derived.group(2) + derived.group(3)).split("_");
+      return ParameterSymbol.of(isBAC ? "κ" : "b", indices);
+    }
+
+    // control parameter: k/b/a/c_<control>[_<period>...] (control index is 0-based)
+    Matcher control = CONTROL_PARAMETER.matcher(rawName);
+    if (!control.matches()) {
+      return null;
+    }
+    String role = control.group(1);
+    String base =
+        switch (role) {
+          case "a", "c" -> role;
+          case "k" -> isBAC ? null : "κ";
+          case "b" -> isBAC ? "b" : null;
+          default -> null;
+        };
+    if (base == null) {
+      return null;
+    }
+    String[] indices = control.group(2).substring(1).split("_");
+    indices[0] = Integer.toString(Integer.parseInt(indices[0]) + 1);
+    return ParameterSymbol.of(base, indices);
   }
 }

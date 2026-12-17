@@ -27,7 +27,6 @@ import org.baratinage.ui.container.SimpleFlowPanel;
 import org.baratinage.utils.Arr;
 import org.baratinage.utils.ConsoleLogger;
 import org.baratinage.utils.Misc;
-import org.baratinage.utils.json.JSONFilter;
 import org.baratinage.utils.perf.TimedActions;
 import org.json.JSONObject;
 
@@ -60,32 +59,6 @@ public class RatingShiftHappens extends BamItem {
             BamItemType.HYDRAULIC_CONFIG,
             BamItemType.HYDRAULIC_CONFIG_BAC,
             BamItemType.HYDRAULIC_CONFIG_QFH);
-
-    // FIXME: add public abstract JSONFilter getComparisonFilter() in BamItem
-    String[] hydraulicConfigFilterKeys =
-        new String[] {
-          "ui",
-          "bamRunId",
-          "backup",
-          "jsonStringBackup",
-          "priorRatingCurve",
-          "stageGridConfig",
-          "allControlOptions",
-          "controlTypeIndex",
-          "isKACmode",
-          "isLocked",
-          "isReversed",
-          "description",
-          "autoInitialValue"
-        };
-    hydrauConfParent.setComparisonJSONfilter(
-        BamItemType.HYDRAULIC_CONFIG, new JSONFilter(true, true, hydraulicConfigFilterKeys));
-    hydrauConfParent.setComparisonJSONfilter(
-        BamItemType.HYDRAULIC_CONFIG_BAC, new JSONFilter(true, true, hydraulicConfigFilterKeys));
-
-    hydrauConfParent.setComparisonJSONfilter(
-        BamItemType.HYDRAULIC_CONFIG_QFH, new JSONFilter(true, true, "eqConfigsAndPriors"));
-
     hydrauConfParent.addChangeListener(e -> {
       TimedActions.throttle(ID, AppSetup.CONFIG.THROTTLED_DELAY_MS, this::checkSync);
     });
@@ -93,9 +66,6 @@ public class RatingShiftHappens extends BamItem {
     // **************************************************************
     // Gaugings
     gaugingsParent = new BamItemParent(this, BamItemType.GAUGINGS);
-
-    gaugingsParent.setComparisonJSONfilter(
-        new JSONFilter(true, true, "name", "headers", "filePath", "nested"));
     gaugingsParent.addChangeListener(e -> {
       TimedActions.throttle(ID, AppSetup.CONFIG.THROTTLED_DELAY_MS, this::checkSync);
     });
@@ -141,8 +111,9 @@ public class RatingShiftHappens extends BamItem {
     // **************************************************************
     // gaugings
     boolean gaugingsValid = true;
-    gaugingsParent.updateSyncStatus();
-    MsgPanel gaugingErrMsg = gaugingsParent.getMessagePanel();
+    // gaugingsParent.updateSyncStatus();
+    // MsgPanel gaugingErrMsg = gaugingsParent.getMessagePanel();
+    MsgPanel gaugingErrMsg = MsgPanel.buildMsgPanel("<UNIMPLEMENTED/OBSOLETE>", MsgPanel.TYPE.INFO);
     if (gaugingErrMsg == null) {
       // here, an element must be selected
       BamItem gaugingsBamItem = gaugingsParent.getCurrentBamItem();
@@ -179,8 +150,10 @@ public class RatingShiftHappens extends BamItem {
     // **************************************************************
     // hydraulic config
     boolean hydrauConfValid = true;
-    hydrauConfParent.updateSyncStatus();
-    MsgPanel hydrauConfErrMsg = hydrauConfParent.getMessagePanel();
+    // hydrauConfParent.updateSyncStatus();
+    // MsgPanel hydrauConfErrMsg = hydrauConfParent.getMessagePanel();
+    MsgPanel hydrauConfErrMsg =
+        MsgPanel.buildMsgPanel("<UNIMPLEMENTED/OBSOLETE>", MsgPanel.TYPE.INFO);
     if (hydrauConfErrMsg == null) {
       Model model = buildModel();
       if (model == null) {
