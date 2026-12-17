@@ -44,9 +44,11 @@ public class BamExeConfig {
     // must have a valid model definition and valid priors
     if (modelDefinition == null) return false;
     if (priors == null) return false;
+    AbstractParameter[] parameters = priors.getParameters();
+    if (parameters == null) return false;
     if (calibrationData == null) return true; // calibration with no calibration data
     // must have valid calibration data
-    PeriodLayout periodLayout = new PeriodLayout(priors.getParameters());
+    PeriodLayout periodLayout = new PeriodLayout(parameters);
     CalibrationData calData = calibrationData.getCalibrationData();
     if (calData == null) return false;
     if (calData.inputs.length != modelDefinition.getInputNames().length) return false;
