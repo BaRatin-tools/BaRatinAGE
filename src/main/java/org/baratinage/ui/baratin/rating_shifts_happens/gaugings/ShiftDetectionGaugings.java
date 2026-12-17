@@ -13,6 +13,7 @@ import org.baratinage.ui.baratin.Gaugings;
 import org.baratinage.ui.baratin.rating_curve.RatingCurvePlotToolsPanel;
 import org.baratinage.ui.baratin.rating_shifts_happens.gaugings.ShiftDetectionResults.ResultPeriod;
 import org.baratinage.ui.component.SimpleColorField;
+import org.baratinage.ui.container.ScrollPanel;
 import org.baratinage.ui.container.SimpleFlowPanel;
 import org.baratinage.ui.plot.ColorPalette;
 import org.baratinage.ui.plot.Plot;
@@ -40,6 +41,7 @@ public class ShiftDetectionGaugings extends SimpleFlowPanel {
     SimpleFlowPanel periodSelectionPanel = new SimpleFlowPanel(true);
     periodSelectionPanel.setPadding(5);
     periodSelectionPanel.setGap(5);
+
     SimpleFlowPanel plotPanel = new SimpleFlowPanel(true);
     plotPanel.setGap(5);
 
@@ -54,7 +56,7 @@ public class ShiftDetectionGaugings extends SimpleFlowPanel {
     plotEditorToggleBtn.setIcon(AppSetup.ICONS.EDIT);
     plotEditorToggleBtn.addActionListener(l -> {
       removeAll();
-      addChild(periodSelectionPanel, false);
+      addChild(ScrollPanel.scroll(periodSelectionPanel), false);
       if (plotEditorToggleBtn.isSelected()) {
         addChild(plotEditor, false);
       }
@@ -66,7 +68,7 @@ public class ShiftDetectionGaugings extends SimpleFlowPanel {
     plotPanel.addChild(plotContainer, true);
     plotPanel.addChild(toolsPanel, false);
 
-    addChild(periodSelectionPanel, false);
+    addChild(ScrollPanel.scroll(periodSelectionPanel), false);
     addChild(plotPanel, true);
 
     this.periods = new ArrayList<>();
