@@ -63,9 +63,15 @@ public class PeriodSetFields extends SimpleFlowPanel implements ICalibrationData
       return;
     }
 
+    layout = parameters == null ? null : new PeriodLayout(parameters);
+
     periodSetPanel = periodSets;
     calibrationData = calData;
-    layout = parameters == null ? null : new PeriodLayout(parameters);
+
+    if (layout == null || layout.getPeriodSetIds().size() == 0) {
+      resetFields();
+      return;
+    }
 
     buildFields();
   }
