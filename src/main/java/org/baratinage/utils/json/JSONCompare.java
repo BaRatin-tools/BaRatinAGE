@@ -23,8 +23,7 @@ public class JSONCompare {
     }
   }
 
-  private static final Comparator<String> CHILD_KEY_ORDER =
-    JSONCompare::compareKeys;
+  private static final Comparator<String> CHILD_KEY_ORDER = JSONCompare::compareKeys;
 
   public static Result compare(JSONObject a, JSONObject b) {
     List<Entry> entries = new ArrayList<>();
@@ -38,12 +37,7 @@ public class JSONCompare {
     return new Result(entries);
   }
 
-  private static void compareObjects(
-    JSONObject a,
-    JSONObject b,
-    String path,
-    List<Entry> entries
-  ) {
+  private static void compareObjects(JSONObject a, JSONObject b, String path, List<Entry> entries) {
     Set<String> keys = new HashSet<>();
     keys.addAll(a.keySet());
     keys.addAll(b.keySet());
@@ -56,13 +50,11 @@ public class JSONCompare {
 
       if (!a.has(key) || !b.has(key)) {
         entries.add(
-          new Entry(
-            childPath,
-            "missing",
-            normalizeValue(a.has(key) ? a.opt(key) : null),
-            normalizeValue(b.has(key) ? b.opt(key) : null)
-          )
-        );
+            new Entry(
+                childPath,
+                "missing",
+                normalizeValue(a.has(key) ? a.opt(key) : null),
+                normalizeValue(b.has(key) ? b.opt(key) : null)));
         continue;
       }
 
@@ -70,13 +62,7 @@ public class JSONCompare {
       boolean bNull = b.isNull(key);
       if (aNull != bNull) {
         entries.add(
-          new Entry(
-            childPath,
-            "null",
-            normalizeValue(a.opt(key)),
-            normalizeValue(b.opt(key))
-          )
-        );
+            new Entry(childPath, "null", normalizeValue(a.opt(key)), normalizeValue(b.opt(key))));
         continue;
       }
       if (aNull) {
@@ -87,18 +73,11 @@ public class JSONCompare {
     }
   }
 
-  private static void compareArrays(
-    JSONArray a,
-    JSONArray b,
-    String path,
-    List<Entry> entries
-  ) {
+  private static void compareArrays(JSONArray a, JSONArray b, String path, List<Entry> entries) {
     int n = a.length();
     int m = b.length();
     if (n != m) {
-      entries.add(
-        new Entry(path, "length", normalizeValue(a), normalizeValue(b))
-      );
+      entries.add(new Entry(path, "length", normalizeValue(a), normalizeValue(b)));
       return;
     }
 
@@ -109,13 +88,7 @@ public class JSONCompare {
       boolean bNull = b.isNull(k);
       if (aNull != bNull) {
         entries.add(
-          new Entry(
-            childPath,
-            "null",
-            normalizeValue(a.opt(k)),
-            normalizeValue(b.opt(k))
-          )
-        );
+            new Entry(childPath, "null", normalizeValue(a.opt(k)), normalizeValue(b.opt(k))));
         continue;
       }
       if (aNull) {
@@ -126,18 +99,11 @@ public class JSONCompare {
     }
   }
 
-  private static void compareValues(
-    Object a,
-    Object b,
-    String path,
-    List<Entry> entries
-  ) {
+  private static void compareValues(Object a, Object b, String path, List<Entry> entries) {
     // JSONObject
     if (a instanceof JSONObject) {
       if (!(b instanceof JSONObject)) {
-        entries.add(
-          new Entry(path, "type", normalizeValue(a), normalizeValue(b))
-        );
+        entries.add(new Entry(path, "type", normalizeValue(a), normalizeValue(b)));
         return;
       }
       compareObjects((JSONObject) a, (JSONObject) b, path, entries);
@@ -145,9 +111,7 @@ public class JSONCompare {
       // JSONArray
     } else if (a instanceof JSONArray) {
       if (!(b instanceof JSONArray)) {
-        entries.add(
-          new Entry(path, "type", normalizeValue(a), normalizeValue(b))
-        );
+        entries.add(new Entry(path, "type", normalizeValue(a), normalizeValue(b)));
         return;
       }
       compareArrays((JSONArray) a, (JSONArray) b, path, entries);
@@ -155,50 +119,36 @@ public class JSONCompare {
       // String
     } else if (a instanceof String) {
       if (!(b instanceof String)) {
-        entries.add(
-          new Entry(path, "type", normalizeValue(a), normalizeValue(b))
-        );
+        entries.add(new Entry(path, "type", normalizeValue(a), normalizeValue(b)));
         return;
       }
       if (!((String) a).equals((String) b)) {
-        entries.add(
-          new Entry(path, "string", normalizeValue(a), normalizeValue(b))
-        );
+        entries.add(new Entry(path, "string", normalizeValue(a), normalizeValue(b)));
       }
 
       // Double or Integer
     } else if (a instanceof Number) {
       if (!(b instanceof Number)) {
-        entries.add(
-          new Entry(path, "type", normalizeValue(a), normalizeValue(b))
-        );
+        entries.add(new Entry(path, "type", normalizeValue(a), normalizeValue(b)));
         return;
       }
       double aDouble = ((Number) a).doubleValue();
       double bDouble = ((Number) b).doubleValue();
       if (!nearlyEqual(aDouble, bDouble)) {
-        entries.add(
-          new Entry(path, "number", normalizeValue(a), normalizeValue(b))
-        );
+        entries.add(new Entry(path, "number", normalizeValue(a), normalizeValue(b)));
       }
     } else if (a instanceof Boolean) {
       if (!(b instanceof Boolean)) {
-        entries.add(
-          new Entry(path, "type", normalizeValue(a), normalizeValue(b))
-        );
+        entries.add(new Entry(path, "type", normalizeValue(a), normalizeValue(b)));
         return;
       }
       if (!((Boolean) a).equals((Boolean) b)) {
-        entries.add(
-          new Entry(path, "boolean", normalizeValue(a), normalizeValue(b))
-        );
+        entries.add(new Entry(path, "boolean", normalizeValue(a), normalizeValue(b)));
       }
     } else {
       ConsoleLogger.error("unhandle comparison case! Should not happend!");
       if (!a.toString().equals(b.toString())) {
-        entries.add(
-          new Entry(path, "unknown", normalizeValue(a), normalizeValue(b))
-        );
+        entries.add(new Entry(path, "unknown", normalizeValue(a), normalizeValue(b)));
       }
     }
   }
@@ -223,7 +173,7 @@ public class JSONCompare {
   }
 
   public static boolean nearlyEqual(double a, double b) {
-    return nearlyEqual(a, b, 1e-4);
+    return nearlyEqual(a, b, 1e-4); // FIXME: looks very permissive
   }
 
   public static boolean nearlyEqual(double a, double b, double epsilon) {
