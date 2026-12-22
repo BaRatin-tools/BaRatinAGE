@@ -3,7 +3,6 @@ package org.baratinage.ui.baratin;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import javax.swing.JLabel;
 import org.baratinage.AppSetup;
 import org.baratinage.jbam.CalDataResidualConfig;
 import org.baratinage.jbam.CalibrationConfig;
@@ -38,7 +37,6 @@ import org.baratinage.ui.bam.PredExp;
 import org.baratinage.ui.bam.PredExpSet;
 import org.baratinage.ui.bam.run.BamExecutionController;
 import org.baratinage.ui.bam.sync.ConfigDiff;
-import org.baratinage.ui.bam.sync.ConfigDiffItem;
 import org.baratinage.ui.baratin.rating_curve.ConfigSyncNoticeRenderer;
 import org.baratinage.ui.baratin.rating_curve.MultiRatingCurveResults;
 import org.baratinage.ui.baratin.rating_curve.RatingCurveData;
@@ -49,7 +47,6 @@ import org.baratinage.ui.baratin.rating_curve.RatingCurveStageGrid;
 import org.baratinage.ui.commons.ExtraDataset;
 import org.baratinage.ui.component.SimpleSep;
 import org.baratinage.ui.container.NoticeBoard;
-import org.baratinage.ui.container.NoticePanel;
 import org.baratinage.ui.container.SimpleFlowPanel;
 import org.baratinage.ui.plot.PlotItem;
 import org.baratinage.utils.ConsoleLogger;
@@ -113,7 +110,6 @@ public class RatingCurve extends BamItem
     });
 
     noticeBoard = new NoticeBoard();
-    noticeBoard.setOverlayDirectionAsBelow(false);
 
     SimpleFlowPanel content = new SimpleFlowPanel(true);
     content.setGap(5);
@@ -131,8 +127,8 @@ public class RatingCurve extends BamItem
     topPanel.addChild(mainConfigPanel, true);
     topPanel.addChild(bamExeController.runButton, false);
 
-    mainContentPanel.addChild(resultsPanel, true);
     mainContentPanel.addChild(noticeBoard, false);
+    mainContentPanel.addChild(resultsPanel, true);
 
     content.addChild(topPanel, false);
     content.addChild(new SimpleSep(), false);
@@ -215,42 +211,15 @@ public class RatingCurve extends BamItem
 
   private void checkSync() {
     ConfigDiff report = ConfigDiff.of(bamExeController);
-    noticeBoard.clear();
-    switch (report.status()) {
-      case NOT_COMPUTED, IN_SYNC -> {}
-      case INVALID -> {
-        noticeBoard.addNotice(
-            new JLabel(T.text("cannot_run_invalid_configuration")), NoticePanel.TYPE.ERROR);
-      }
-      case UNKNOWN -> {
-        noticeBoard.addNotice(new JLabel(T.text("sync_status_unknown")), NoticePanel.TYPE.WARNING);
-      }
-      case OUT_OF_SYNC -> {
-        IModelDefinition modelDef = parents.getModelDefinition();
-        String modelId = modelDef == null ? null : modelDef.getModelId();
-        for (ConfigDiffItem reason : report.reasons()) {
-          NoticePanel.TYPE type =
-              reason.affectsCalibration() ? NoticePanel.TYPE.ERROR : NoticePanel.TYPE.WARNING;
-          noticeBoard.addNotice(ConfigSyncNoticeRenderer.render(reason, modelId), type);
-        }
-      }
-    }
-    // rebuild button
-    if ((bamExeController.getLastRunResults() != null && report.isOutOfSync())
-        || report.isInvalid()) {
-      if (report.affectsModelConfiguration()) {
-        noticeBoard.addNotice(
-            parents.hydrauConfParent.getRebuildFromBackupPanel(), NoticePanel.TYPE.INFO);
-      }
-      if (report.affectsCalibrationData()) {
-        noticeBoard.addNotice(
-            parents.gaugingsParent.getRebuildFromBackupPanel(), NoticePanel.TYPE.INFO);
-      }
-      if (report.affectStructuralError()) {
-        noticeBoard.addNotice(
-            parents.structErrorParent.getRebuildFromBackupPanel(), NoticePanel.TYPE.INFO);
-      }
-    }
+    IModelDefinition modelDef = parents.getModelDefinition();
+    String modelId = modelDef == null ? null : modelDef.getModelId();
+    noticeBoard.setNotices(
+        ConfigSyncNoticeRenderer.render(
+            report,
+            modelId,
+            parents.hydrauConfParent::getRebuildFromBackupPanel,
+            parents.gaugingsParent::getRebuildFromBackupPanel,
+            parents.structErrorParent::getRebuildFromBackupPanel));
 
     // update bam run button
     T.clear(bamExeController);

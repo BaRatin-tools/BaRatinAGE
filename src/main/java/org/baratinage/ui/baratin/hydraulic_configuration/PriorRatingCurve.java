@@ -4,7 +4,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import javax.swing.JLabel;
 import org.baratinage.AppSetup;
 import org.baratinage.jbam.CalibrationResult;
 import org.baratinage.jbam.PredictionConfig;
@@ -25,7 +24,6 @@ import org.baratinage.ui.bam.PredExp;
 import org.baratinage.ui.bam.PredExpSet;
 import org.baratinage.ui.bam.run.BamExecutionController;
 import org.baratinage.ui.bam.sync.ConfigDiff;
-import org.baratinage.ui.bam.sync.ConfigDiffItem;
 import org.baratinage.ui.baratin.rating_curve.ConfigSyncNoticeRenderer;
 import org.baratinage.ui.baratin.rating_curve.MultiRatingCurveResults;
 import org.baratinage.ui.baratin.rating_curve.RatingCurveData;
@@ -34,7 +32,6 @@ import org.baratinage.ui.baratin.rating_curve.RatingCurveResults;
 import org.baratinage.ui.baratin.rating_curve.RatingCurveStageGrid;
 import org.baratinage.ui.component.SimpleSep;
 import org.baratinage.ui.container.NoticeBoard;
-import org.baratinage.ui.container.NoticePanel;
 import org.baratinage.ui.container.SimpleFlowPanel;
 import org.baratinage.ui.plot.PlotItem;
 import org.baratinage.utils.ConsoleLogger;
@@ -68,7 +65,6 @@ public class PriorRatingCurve<HCT extends BamItem & IModelDefinition & IPriors>
     });
 
     noticeBoard = new NoticeBoard();
-    noticeBoard.setOverlayDirectionAsBelow(false);
 
     resultsPanel = new SimpleFlowPanel();
 
@@ -91,8 +87,8 @@ public class PriorRatingCurve<HCT extends BamItem & IModelDefinition & IPriors>
 
     addChild(topPanel, false);
     addChild(new SimpleSep(), 0, 5, 0);
-    addChild(resultsPanel, true);
     addChild(noticeBoard, false);
+    addChild(resultsPanel, true);
 
     T.updateHierarchy(this, priorRatingCurveStageGrid);
     T.t(bamExeController, bamExeController.runButton, true, "compute_prior_rc");
@@ -101,25 +97,8 @@ public class PriorRatingCurve<HCT extends BamItem & IModelDefinition & IPriors>
 
   public void checkSync() {
     ConfigDiff report = ConfigDiff.of(bamExeController);
-    noticeBoard.clear();
-    switch (report.status()) {
-      case NOT_COMPUTED, IN_SYNC -> {}
-      case INVALID -> {
-        noticeBoard.addNotice(
-            new JLabel(T.text("cannot_run_invalid_configuration")), NoticePanel.TYPE.ERROR);
-      }
-      case UNKNOWN -> {
-        noticeBoard.addNotice(new JLabel(T.text("sync_status_unknown")), NoticePanel.TYPE.WARNING);
-      }
-      case OUT_OF_SYNC -> {
-        String modelId = hydraulicConfiguration.getModelId();
-        for (ConfigDiffItem reason : report.reasons()) {
-          NoticePanel.TYPE type =
-              reason.affectsCalibration() ? NoticePanel.TYPE.ERROR : NoticePanel.TYPE.WARNING;
-          noticeBoard.addNotice(ConfigSyncNoticeRenderer.render(reason, modelId), type);
-        }
-      }
-    }
+    noticeBoard.setNotices(
+        ConfigSyncNoticeRenderer.render(report, hydraulicConfiguration.getModelId()));
 
     T.clear(bamExeController);
     T.t(
