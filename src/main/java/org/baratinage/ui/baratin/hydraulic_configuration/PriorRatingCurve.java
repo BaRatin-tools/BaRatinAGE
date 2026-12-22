@@ -4,6 +4,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import javax.swing.JLabel;
 import org.baratinage.AppSetup;
 import org.baratinage.jbam.CalibrationResult;
 import org.baratinage.jbam.PredictionConfig;
@@ -12,7 +13,6 @@ import org.baratinage.jbam.PredictionOutput;
 import org.baratinage.jbam.PredictionResult;
 import org.baratinage.jbam.PredictionState;
 import org.baratinage.jbam.run.BamGroupExecution;
-import org.baratinage.jbam.run.BamLegacyWorkspace;
 import org.baratinage.jbam.utils.PeriodLayout;
 import org.baratinage.translation.T;
 import org.baratinage.ui.bam.BamConfig;
@@ -24,12 +24,17 @@ import org.baratinage.ui.bam.IPriors;
 import org.baratinage.ui.bam.PredExp;
 import org.baratinage.ui.bam.PredExpSet;
 import org.baratinage.ui.bam.run.BamExecutionController;
+import org.baratinage.ui.bam.sync.ConfigDiff;
+import org.baratinage.ui.bam.sync.ConfigDiffItem;
+import org.baratinage.ui.baratin.rating_curve.ConfigSyncNoticeRenderer;
 import org.baratinage.ui.baratin.rating_curve.MultiRatingCurveResults;
 import org.baratinage.ui.baratin.rating_curve.RatingCurveData;
 import org.baratinage.ui.baratin.rating_curve.RatingCurvePlotData;
 import org.baratinage.ui.baratin.rating_curve.RatingCurveResults;
 import org.baratinage.ui.baratin.rating_curve.RatingCurveStageGrid;
 import org.baratinage.ui.component.SimpleSep;
+import org.baratinage.ui.container.NoticeBoard;
+import org.baratinage.ui.container.NoticePanel;
 import org.baratinage.ui.container.SimpleFlowPanel;
 import org.baratinage.ui.plot.PlotItem;
 import org.baratinage.utils.ConsoleLogger;
@@ -39,7 +44,7 @@ public class PriorRatingCurve<HCT extends BamItem & IModelDefinition & IPriors>
     extends SimpleFlowPanel implements IPredictionMaster, IPlotDataProvider {
 
   private final RatingCurveStageGrid priorRatingCurveStageGrid;
-  private final SimpleFlowPanel outOufSyncPanel;
+  private final NoticeBoard noticeBoard;
 
   private final BamExecutionController bamExeController = new BamExecutionController();
 
@@ -49,7 +54,6 @@ public class PriorRatingCurve<HCT extends BamItem & IModelDefinition & IPriors>
 
   private final HCT hydraulicConfiguration;
 
-  private BamGroupExecution bamRunResult;
   private List<RatingCurveData> ratingCurveData;
 
   public PriorRatingCurve(HCT hct) {
@@ -63,8 +67,8 @@ public class PriorRatingCurve<HCT extends BamItem & IModelDefinition & IPriors>
       checkSync();
     });
 
-    outOufSyncPanel = new SimpleFlowPanel(true);
-    outOufSyncPanel.setPadding(5);
+    noticeBoard = new NoticeBoard();
+    noticeBoard.setOverlayDirectionAsBelow(false);
 
     resultsPanel = new SimpleFlowPanel();
 
@@ -76,8 +80,8 @@ public class PriorRatingCurve<HCT extends BamItem & IModelDefinition & IPriors>
     bamExeController.config.priors = hydraulicConfiguration;
     bamExeController.config.predictionExperiments = this;
     bamExeController.setOnDone(() -> {
-      bamRunResult = bamExeController.getLastRunResults();
       updateResults();
+      checkSync();
     });
 
     SimpleFlowPanel topPanel = new SimpleFlowPanel();
@@ -87,36 +91,46 @@ public class PriorRatingCurve<HCT extends BamItem & IModelDefinition & IPriors>
 
     addChild(topPanel, false);
     addChild(new SimpleSep(), 0, 5, 0);
-    addChild(outOufSyncPanel, false);
     addChild(resultsPanel, true);
+    addChild(noticeBoard, false);
 
     T.updateHierarchy(this, priorRatingCurveStageGrid);
-    T.updateHierarchy(this, outOufSyncPanel);
     T.t(bamExeController, bamExeController.runButton, true, "compute_prior_rc");
-  }
-
-  private void updateRunBamButton(boolean rerunNeeded) {
-    if (!rerunNeeded) {
-      T.t(bamExeController, bamExeController.runButton, true, "compute_prior_rc");
-      bamExeController.runButton.setForeground(null);
-    } else {
-      T.t(
-          bamExeController,
-          bamExeController.runButton,
-          true,
-          bamRunResult == null ? "compute_prior_rc" : "recompute_prior_rc");
-
-      bamExeController.runButton.setForeground(AppSetup.COLORS.INVALID_FG);
-    }
-    updateUI();
+    checkSync();
   }
 
   public void checkSync() {
-    T.clear(outOufSyncPanel);
+    ConfigDiff report = ConfigDiff.of(bamExeController);
+    noticeBoard.clear();
+    switch (report.status()) {
+      case NOT_COMPUTED, IN_SYNC -> {}
+      case INVALID -> {
+        noticeBoard.addNotice(
+            new JLabel(T.text("cannot_run_invalid_configuration")), NoticePanel.TYPE.ERROR);
+      }
+      case UNKNOWN -> {
+        noticeBoard.addNotice(new JLabel(T.text("sync_status_unknown")), NoticePanel.TYPE.WARNING);
+      }
+      case OUT_OF_SYNC -> {
+        String modelId = hydraulicConfiguration.getModelId();
+        for (ConfigDiffItem reason : report.reasons()) {
+          NoticePanel.TYPE type =
+              reason.affectsCalibration() ? NoticePanel.TYPE.ERROR : NoticePanel.TYPE.WARNING;
+          noticeBoard.addNotice(ConfigSyncNoticeRenderer.render(reason, modelId), type);
+        }
+      }
+    }
+
     T.clear(bamExeController);
-    outOufSyncPanel.removeAll();
-    updateRunBamButton(false);
-    // FIXME: implement out of sync detection
+    T.t(
+        bamExeController,
+        bamExeController.runButton,
+        true,
+        bamExeController.getLastRunResults() == null ? "compute_prior_rc" : "recompute_prior_rc");
+    boolean highlight =
+        report.status() == ConfigDiff.Status.INVALID
+            || report.status() == ConfigDiff.Status.OUT_OF_SYNC;
+    bamExeController.runButton.setForeground(highlight ? AppSetup.COLORS.INVALID_FG : null);
   }
 
   @Override
@@ -167,6 +181,7 @@ public class PriorRatingCurve<HCT extends BamItem & IModelDefinition & IPriors>
   public BamConfig saveConfig(boolean writeFiles) {
     BamConfig config = new BamConfig(0);
     config.JSON.put("stageGridConfig", priorRatingCurveStageGrid.toJSON());
+    BamGroupExecution bamRunResult = bamExeController.getLastRunResults();
     if (bamRunResult != null) {
       config.JSON.put("bamRunId", bamRunResult.id);
       String zipName = bamRunResult.id + ".zip";
@@ -175,6 +190,9 @@ public class PriorRatingCurve<HCT extends BamItem & IModelDefinition & IPriors>
         bamRunResult.zipRun(zipPath.toString());
       }
       config.FILE_PATHS.add(zipPath.toString());
+    }
+    if (bamExeController.getLastRunSnapshot() != null) {
+      config.JSON.put("configSnapshot", bamExeController.getLastRunSnapshot().toJson());
     }
     config.JSON.put("plotEditor", singleResultsPanel.ratingCurvePlot.plotEditor.toJSON());
 
@@ -188,26 +206,24 @@ public class PriorRatingCurve<HCT extends BamItem & IModelDefinition & IPriors>
     } else {
       ConsoleLogger.log("missing 'stageGridConfig'");
     }
-    String zipFileName = BamLegacyWorkspace.resolveRunZipFileName(json);
-    if (zipFileName != null) {
-      Path zipPath = Path.of(AppSetup.PATH_APP_TEMP_DIR, zipFileName);
-      if (BamLegacyWorkspace.isLegacyZip(zipPath)) {
-        bamRunResult = BamLegacyWorkspace.buildFromLegacyZip(zipPath);
-      } else {
-        bamRunResult = BamGroupExecution.buildFromZip(zipPath);
-      }
-      if (bamRunResult != null) updateResults();
 
-    } else {
-      ConsoleLogger.log("missing 'bamRunZipFileName'");
+    bamExeController.fromJSON(json);
+    if (bamExeController.getLastRunResults() != null) {
+      updateResults();
     }
 
     if (json.has("plotEditor")) {
       singleResultsPanel.ratingCurvePlot.plotEditor.fromJSON(json.getJSONObject("plotEditor"));
     }
+
+    checkSync();
   }
 
   private void updateResults() {
+    BamGroupExecution bamRunResult = bamExeController.getLastRunResults();
+    if (bamRunResult == null) {
+      return;
+    }
 
     List<CalibrationResult> calRes = bamRunResult.getCalibrationResults();
     List<PredictionResult[]> predRes = bamRunResult.getPredictionResults();
