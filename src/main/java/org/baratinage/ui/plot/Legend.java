@@ -50,7 +50,7 @@ public class Legend implements LegendItemSource {
     if (legendTitle == null) {
       return;
     }
-    Font font = new Font("SansSerif", Font.PLAIN, AppSetup.CONFIG.FONT_SIZE.get());
+    Font font = new Font("SansSerif", Font.PLAIN, AppSetup.getFontSize());
     legendTitle.setItemFont(font);
   }
 

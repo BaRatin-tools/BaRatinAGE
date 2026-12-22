@@ -67,7 +67,7 @@ public class EquationLabel extends JLabel implements IExportablePlot {
   }
 
   private TeXIcon getTeXIcon(int scale) {
-    float size = AppSetup.CONFIG.FONT_SIZE.get() * scale;
+    float size = AppSetup.getFontSize() * scale;
     try {
       TeXFormula formula = new TeXFormula(latexEquation);
       TeXIcon icon = formula.createTeXIcon(TeXFormula.SANSSERIF, size);

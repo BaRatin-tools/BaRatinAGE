@@ -43,6 +43,14 @@ public class ConfigSet {
   public final ConfigItemBoolean DARK_MODE =
       addConfigItem(new ConfigItemBoolean("dark_mode", true, false));
 
+  // only used on Linux; DARK_MODE is ignored if true
+  public final ConfigItemBoolean FOLLOW_SYSTEM_LOOK =
+      addConfigItem(new ConfigItemBoolean("follow_system_look", true, false));
+
+  // only used on Linux; FONT_SIZE and ICON_SIZE are ignored if false
+  public final ConfigItemBoolean CUSTOM_SIZES =
+      addConfigItem(new ConfigItemBoolean("custom_sizes", true, true));
+
   public final ConfigItemInteger FONT_SIZE =
       addConfigItem(new ConfigItemInteger("font_size", true, 14));
 
@@ -175,8 +183,22 @@ public class ConfigSet {
     globalPanel.setText(T.text("pref_global"));
     tab.addTab(globalPanel);
 
+    ConfigItem<?, ?>[] lookItems =
+        AppSetup.IS_LINUX
+            ? new ConfigItem<?, ?>[] {
+              FOLLOW_SYSTEM_LOOK, DARK_MODE, CUSTOM_SIZES, FONT_SIZE, ICON_SIZE
+            }
+            : new ConfigItem<?, ?>[] {DARK_MODE, FONT_SIZE, ICON_SIZE};
     TitledPanel globalLook =
-        buildConfigPanel(T.text("pref_look"), null, SCOPE.GLOBAL, DARK_MODE, FONT_SIZE, ICON_SIZE);
+        buildConfigPanel(T.text("pref_look"), null, SCOPE.GLOBAL, lookItems);
+    if (AppSetup.IS_LINUX) {
+      CUSTOM_SIZES.subscribe(
+          this,
+          customSizes -> {
+            FONT_SIZE.getField(SCOPE.GLOBAL).setEnabled(customSizes);
+            ICON_SIZE.getField(SCOPE.GLOBAL).setEnabled(customSizes);
+          });
+    }
     globalPanelContent.addChild(globalLook.getTitle(), false);
     globalPanelContent.addChild(globalLook.getContent(), false);
 

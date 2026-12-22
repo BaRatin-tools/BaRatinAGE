@@ -39,7 +39,7 @@ public class AppColors {
   public final Color DEFAULT_BG_LIGHT;
 
   public AppColors() {
-    boolean isDarkMode = AppSetup.CONFIG.DARK_MODE.get();
+    boolean isDarkMode = AppSetup.IS_DARK_MODE;
     DEFAULT_FG =
         getColorFromUIManager(
             isDarkMode ? Color.WHITE : Color.BLACK, "TextArea.foreground", "Label.forground");
