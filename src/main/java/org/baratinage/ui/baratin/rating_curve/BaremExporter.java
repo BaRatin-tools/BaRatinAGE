@@ -237,13 +237,15 @@ public class BaremExporter extends SimpleFlowPanel {
   public void exportRatingCurve() {
     if (h == null || Q == null || Qlow == null || Qhigh == null) {
       ConsoleLogger.error(
-          "At least one of stage, discharge or discharge envelope vector is null, aborting export.");
+          "At least one of stage, discharge or discharge envelope vector is null, aborting"
+              + " export.");
       return;
     }
     int n = h.length;
     if (Q.length != n || Qlow.length != n || Qhigh.length != n) {
       ConsoleLogger.error(
-          "At least one of discharge or discharge envelope vector has a non matching length, aborting export");
+          "At least one of discharge or discharge envelope vector has a non matching length,"
+              + " aborting export");
       return;
     }
     // FIXME: should I check for missing values as well, for a minimum number of
