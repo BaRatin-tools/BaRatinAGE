@@ -18,6 +18,7 @@ public class CommonDialog {
   private static JFileChooser fileChooser;
 
   public static void init() {
+    FileChooserShortcuts.init();
     T.permanent(() -> {
       UIManager.put("FileChooser.openButtonText", T.text("open"));
       UIManager.put("FileChooser.lookInLabelText", T.text("look_in"));
