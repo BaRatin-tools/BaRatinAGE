@@ -14,7 +14,6 @@ import java.util.Map;
  * "γ_1"}).
  */
 public record ParameterSymbol(String base, List<String> subscripts) {
-
   private static final String HTML_SUBSCRIPT_SEPARATOR = ",";
   private static final String LATEX_SUBSCRIPT_SEPARATOR = ",";
   private static final String PLAIN_TEXT_SUBSCRIPT_SEPARATOR = "_";
@@ -103,7 +102,12 @@ public record ParameterSymbol(String base, List<String> subscripts) {
 
   /** HTML, ready for Swing labels. Same contract as the former {@code htmlName}. */
   public String toHtml() {
-    StringBuilder sb = new StringBuilder("<html>").append(escapeHtml(base));
+    return "<html>" + toInlineHtml() + "</html>";
+  }
+
+  /** HTML fragment without the {@code <html>} wrapper, to embed in another HTML label. */
+  public String toInlineHtml() {
+    StringBuilder sb = new StringBuilder(escapeHtml(base));
     if (hasSubscripts()) {
       sb.append("<sub>");
       for (int k = 0; k < subscripts.size(); k++) {
@@ -114,7 +118,7 @@ public record ParameterSymbol(String base, List<String> subscripts) {
       }
       sb.append("</sub>");
     }
-    return sb.append("</html>").toString();
+    return sb.toString();
   }
 
   /** LaTeX math fragment, e.g. {@code \tau_{1,2}}. */
