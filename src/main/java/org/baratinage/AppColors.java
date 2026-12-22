@@ -12,7 +12,9 @@ public class AppColors {
   public final Color DANGER;
   public final Color WARNING = new Color(230, 149, 0);
   public final Color INFO = new Color(0, 63, 179);
-  public final Color INFO_BG = new Color(218, 231, 255);
+  public final Color ERROR_BG;
+  public final Color WARNING_BG;
+  public final Color INFO_BG;
 
   public final Color PLOT_HIGHLIGHT = new Color(0, 255, 255);
 
@@ -57,14 +59,16 @@ public class AppColors {
             "TextArea.disabledBackground",
             "Label.disabledBackground");
 
-    // INVALID_FG = new Color(200, 50, 40);
-
     ERROR = alterColor(DEFAULT_FG, 200, 0, 0, 0);
     DANGER = alterColor(DEFAULT_FG, 200, 0, 0, 0);
 
     INVALID_FG = alterColor(DEFAULT_FG, 200, -200, -200, 0);
     INVALID_DISABLED_BG = alterColor(DEFAULT_BG, -10, -20, -20, 0);
     INVALID_BG = alterColor(DEFAULT_BG, 20, -20, -20, 0);
+
+    ERROR_BG = blend(ERROR, DEFAULT_BG, 0.85f);
+    WARNING_BG = blend(WARNING, DEFAULT_BG, 0.85f);
+    INFO_BG = blend(INFO, DEFAULT_BG, 0.85f);
   }
 
   private static Color getColorFromUIManager(Color defaultColor, String key, String... fallbacks) {
@@ -88,5 +92,14 @@ public class AppColors {
     int a = Math.min(Math.max(color.getAlpha() + alpha, 0), 255);
     Color alteredColor = new Color(r, g, b, a);
     return alteredColor;
+  }
+
+  private static Color blend(Color color, Color background, float backgroundWeight) {
+    float w = Math.min(Math.max(backgroundWeight, 0f), 1f);
+    float a = 1f - w;
+    return new Color(
+        Math.round(color.getRed() * a + background.getRed() * w),
+        Math.round(color.getGreen() * a + background.getGreen() * w),
+        Math.round(color.getBlue() * a + background.getBlue() * w));
   }
 }
