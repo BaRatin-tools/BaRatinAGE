@@ -26,7 +26,6 @@ public record ConfigDiff(Status status, List<ConfigDiffItem> reasons) {
   }
 
   public static ConfigDiff of(BamExecutionController exeCtrl) {
-
     if (exeCtrl.getLastRunResults() == null) {
       return ConfigDiff.notComputed();
     }
@@ -36,17 +35,17 @@ public record ConfigDiff(Status status, List<ConfigDiffItem> reasons) {
       return ConfigDiff.unknown();
     }
 
-    if (!exeCtrl.config.canRun()) {
-      return ConfigDiff.invalid();
-    }
-
     try {
+      if (!exeCtrl.config.canRun()) {
+        return ConfigDiff.invalid();
+      }
+
       ConfigSnapshot currentSnapshot =
           ConfigSnapshot.from(
               exeCtrl.config.buildCalibrationConfig(""), exeCtrl.config.buildPredictionConfigs(""));
       ConfigDiff diff = ConfigDiff.compare(lastRunSnapshot, currentSnapshot);
       if (diff.isOutOfSync()) {
-        ConsoleLogger.log("Rating curve configuration differs from last run: " + diff.reasons());
+        ConsoleLogger.log("Configuration differs from last run: " + diff.reasons());
       }
       return diff;
     } catch (Exception e) {
