@@ -126,7 +126,7 @@ public class HydraulicConfigurationQFH extends BamItem implements IModelDefiniti
 
   @Override
   public AbstractParameter[] getParameters() {
-    return priors.getParameters();
+    return priors == null ? null : priors.getParameters();
   }
 
   @Override
@@ -173,7 +173,6 @@ public class HydraulicConfigurationQFH extends BamItem implements IModelDefiniti
 
   @Override
   public void load(BamConfig config) {
-
     JSONObject modelDefinitionAndPriors = config.JSON.optJSONObject("modelDefinitionAndPriors");
     modelDefinition.fromJSON(modelDefinitionAndPriors);
 
