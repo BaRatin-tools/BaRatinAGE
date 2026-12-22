@@ -40,7 +40,7 @@ public class NoticePanel extends SimpleFlowPanel {
 
     addChild(contentPanel, true);
 
-    setPadding(2, 5);
+    setPadding(5, 5);
     setGap(2);
 
     setContent(content);
