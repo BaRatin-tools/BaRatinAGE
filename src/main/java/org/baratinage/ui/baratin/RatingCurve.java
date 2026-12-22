@@ -48,6 +48,7 @@ import org.baratinage.ui.baratin.rating_curve.RatingCurveResults;
 import org.baratinage.ui.baratin.rating_curve.RatingCurveStageGrid;
 import org.baratinage.ui.commons.ExtraDataset;
 import org.baratinage.ui.component.SimpleSep;
+import org.baratinage.ui.container.NoticeBoard;
 import org.baratinage.ui.container.NoticePanel;
 import org.baratinage.ui.container.SimpleFlowPanel;
 import org.baratinage.ui.plot.PlotItem;
@@ -67,7 +68,7 @@ public class RatingCurve extends BamItem
   private final MultiRatingCurveResults multiResultsPanel;
   private final RatingCurveResults singleResultsPanel;
 
-  private final SimpleFlowPanel outdatedPanel;
+  private final NoticeBoard noticeBoard;
 
   private ExtraDataset extraData;
 
@@ -111,9 +112,8 @@ public class RatingCurve extends BamItem
       checkSync();
     });
 
-    outdatedPanel = new SimpleFlowPanel(true);
-    outdatedPanel.setPadding(0);
-    outdatedPanel.setGap(5);
+    noticeBoard = new NoticeBoard();
+    noticeBoard.setOverlayDirectionAsBelow(false);
 
     SimpleFlowPanel content = new SimpleFlowPanel(true);
     content.setGap(5);
@@ -131,8 +131,8 @@ public class RatingCurve extends BamItem
     topPanel.addChild(mainConfigPanel, true);
     topPanel.addChild(bamExeController.runButton, false);
 
-    mainContentPanel.addChild(outdatedPanel, false);
     mainContentPanel.addChild(resultsPanel, true);
+    mainContentPanel.addChild(noticeBoard, false);
 
     content.addChild(topPanel, false);
     content.addChild(new SimpleSep(), false);
@@ -215,19 +215,15 @@ public class RatingCurve extends BamItem
 
   private void checkSync() {
     ConfigDiff report = ConfigDiff.of(bamExeController);
-    outdatedPanel.removeAll();
+    noticeBoard.clear();
     switch (report.status()) {
       case NOT_COMPUTED, IN_SYNC -> {}
       case INVALID -> {
-        outdatedPanel.addChild(
-            new NoticePanel(
-                new JLabel(T.text("cannot_run_invalid_configuration")), NoticePanel.TYPE.ERROR),
-            false);
+        noticeBoard.addNotice(
+            new JLabel(T.text("cannot_run_invalid_configuration")), NoticePanel.TYPE.ERROR);
       }
       case UNKNOWN -> {
-        outdatedPanel.addChild(
-            new NoticePanel(new JLabel(T.text("sync_status_unknown")), NoticePanel.TYPE.WARNING),
-            false);
+        noticeBoard.addNotice(new JLabel(T.text("sync_status_unknown")), NoticePanel.TYPE.WARNING);
       }
       case OUT_OF_SYNC -> {
         IModelDefinition modelDef = parents.getModelDefinition();
@@ -235,31 +231,24 @@ public class RatingCurve extends BamItem
         for (ConfigDiffItem reason : report.reasons()) {
           NoticePanel.TYPE type =
               reason.affectsCalibration() ? NoticePanel.TYPE.ERROR : NoticePanel.TYPE.WARNING;
-          outdatedPanel.addChild(
-              new NoticePanel(ConfigSyncNoticeRenderer.render(reason, modelId), type), false);
+          noticeBoard.addNotice(ConfigSyncNoticeRenderer.render(reason, modelId), type);
         }
       }
     }
     // rebuild button
-    if (bamExeController.getLastRunResults() != null && report.isOutOfSync()
+    if ((bamExeController.getLastRunResults() != null && report.isOutOfSync())
         || report.isInvalid()) {
       if (report.affectsModelConfiguration()) {
-        outdatedPanel.addChild(
-            new NoticePanel(
-                parents.hydrauConfParent.getRebuildFromBackupPanel(), NoticePanel.TYPE.INFO),
-            false);
+        noticeBoard.addNotice(
+            parents.hydrauConfParent.getRebuildFromBackupPanel(), NoticePanel.TYPE.INFO);
       }
       if (report.affectsCalibrationData()) {
-        outdatedPanel.addChild(
-            new NoticePanel(
-                parents.gaugingsParent.getRebuildFromBackupPanel(), NoticePanel.TYPE.INFO),
-            false);
+        noticeBoard.addNotice(
+            parents.gaugingsParent.getRebuildFromBackupPanel(), NoticePanel.TYPE.INFO);
       }
       if (report.affectStructuralError()) {
-        outdatedPanel.addChild(
-            new NoticePanel(
-                parents.structErrorParent.getRebuildFromBackupPanel(), NoticePanel.TYPE.INFO),
-            false);
+        noticeBoard.addNotice(
+            parents.structErrorParent.getRebuildFromBackupPanel(), NoticePanel.TYPE.INFO);
       }
     }
 

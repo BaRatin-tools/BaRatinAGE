@@ -3,6 +3,7 @@ package org.baratinage.ui.container;
 import java.awt.Color;
 import javax.swing.BorderFactory;
 import javax.swing.JComponent;
+import javax.swing.JPanel;
 import org.baratinage.AppSetup;
 
 public class NoticePanel extends SimpleFlowPanel {
@@ -16,6 +17,10 @@ public class NoticePanel extends SimpleFlowPanel {
     INFO,
     WARNING,
     ERROR,
+  }
+
+  public NoticePanel() {
+    this(new JPanel(), TYPE.INFO);
   }
 
   public NoticePanel(JComponent content) {
@@ -35,7 +40,7 @@ public class NoticePanel extends SimpleFlowPanel {
 
     addChild(contentPanel, true);
 
-    setPadding(2);
+    setPadding(2, 5);
     setGap(2);
 
     setContent(content);
@@ -56,8 +61,19 @@ public class NoticePanel extends SimpleFlowPanel {
     msgType = type;
     Color clr = getColor();
     setBorder(BorderFactory.createMatteBorder(0, 3, 0, 0, clr));
-    if (msgType == TYPE.ERROR) {
-      setBackground(AppSetup.COLORS.INVALID_BG);
+    switch (msgType) {
+      case TYPE.ERROR:
+        setBackground(AppSetup.COLORS.ERROR_BG);
+        break;
+      case TYPE.WARNING:
+        setBackground(AppSetup.COLORS.WARNING_BG);
+        break;
+      case TYPE.INFO:
+        setBackground(AppSetup.COLORS.INFO_BG);
+        break;
+      default:
+        setBackground(AppSetup.COLORS.INFO_BG);
+        break;
     }
   }
 
