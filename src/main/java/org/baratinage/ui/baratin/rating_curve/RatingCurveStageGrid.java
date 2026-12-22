@@ -123,6 +123,8 @@ public class RatingCurveStageGrid extends SimpleFlowPanel {
     return isValueValid;
   }
 
+  public static final String PREDICTION_INPUT_NAME = "stage_grid";
+
   public PredictionInput getPredictionInput() {
     List<double[]> stageGrid = new ArrayList<>();
     double[] hValues = getStageGrid();
@@ -130,8 +132,7 @@ public class RatingCurveStageGrid extends SimpleFlowPanel {
       return null;
     }
     stageGrid.add(hValues);
-    String predictionInputName = "stage_grid";
-    PredictionInput predInput = new PredictionInput(predictionInputName, stageGrid);
+    PredictionInput predInput = new PredictionInput(PREDICTION_INPUT_NAME, stageGrid);
     return predInput;
   }
 

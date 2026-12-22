@@ -15,7 +15,7 @@ public class ConfigSyncNoticeRenderer {
   private ConfigSyncNoticeRenderer() {}
 
   public static JComponent render(ConfigDiffItem reason, String modelId) {
-    String i18nKey = i18nKey(reason.category());
+    String i18nKey = i18nKey(reason);
     if (i18nKey == null) {
       return new JLabel(reason.key());
     }
@@ -38,9 +38,14 @@ public class ConfigSyncNoticeRenderer {
     return escapeHtml(subject);
   }
 
-  private static String i18nKey(ConfigCategory category) {
+  private static String i18nKey(ConfigDiffItem reason) {
+    ConfigCategory category = reason.category();
     if (category == null) {
       return null;
+    }
+    if (category == ConfigCategory.PREDICTION_INPUT
+        && RatingCurveStageGrid.PREDICTION_INPUT_NAME.equals(reason.subject())) {
+      return "oos_stage_grid";
     }
     return switch (category) {
       case MODEL -> "sync_reason_baratin_model_changed";
