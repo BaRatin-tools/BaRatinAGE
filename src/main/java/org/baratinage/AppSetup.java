@@ -1,7 +1,10 @@
 package org.baratinage;
 
 import com.formdev.flatlaf.FlatDarkLaf;
+import com.formdev.flatlaf.FlatLaf;
 import com.formdev.flatlaf.FlatLightLaf;
+import com.formdev.flatlaf.FlatSystemProperties;
+import java.awt.Color;
 import java.awt.Font;
 import java.awt.FontFormatException;
 import java.awt.GraphicsEnvironment;
@@ -25,6 +28,7 @@ import org.baratinage.ui.component.SimpleTextField;
 import org.baratinage.ui.config.ConfigSet;
 import org.baratinage.ui.shortcuts.ShortcutManager;
 import org.baratinage.utils.ConsoleLogger;
+import org.baratinage.utils.LinuxAppearance;
 import org.baratinage.utils.Misc;
 import org.baratinage.utils.fs.DirUtils;
 
@@ -41,6 +45,7 @@ public class AppSetup {
 
   public static final String OS = System.getProperty("os.name").toLowerCase();
   public static final boolean IS_WINDOWS = OS.startsWith("windows");
+  public static final boolean IS_LINUX = OS.startsWith("linux");
 
   public static final boolean IS_PACKAGED = System.getProperty("jpackage.app-path") != null;
   public static final String APP_NAME = "BaRatinAGE";
@@ -92,6 +97,12 @@ public class AppSetup {
   public static AppColors COLORS;
   public static AppIcons ICONS;
 
+  // theme in use: either the system theme or the one set in the preferences
+  public static boolean IS_DARK_MODE;
+
+  // font size of the system, as detected by FlatLaf; 0 if unknown
+  private static int systemFontSize = 0;
+
   // setting up variable
   public static final Font KO_FONT = getKoreanFont();
 
@@ -117,11 +128,13 @@ public class AppSetup {
     BamFilesHelpers.EXE_DIR = Path.of(PATH_APP_ROOT_DIR, "exe").toString();
 
     setupLookAndFeel();
+    Font systemFont = UIManager.getLookAndFeelDefaults().getFont("defaultFont");
+    systemFontSize = systemFont == null ? 0 : systemFont.getSize();
 
     if (CONFIG.LANGUAGE_KEY.get().equals("ko")) {
-      setDefaultFont(KO_FONT, CONFIG.FONT_SIZE.get());
+      setDefaultFont(KO_FONT, getFontSize());
     } else {
-      setDefaultFont(CONFIG.FONT_SIZE.get());
+      setDefaultFont(getFontSize());
     }
 
     TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
@@ -147,10 +160,25 @@ public class AppSetup {
   }
 
   private static void setupLookAndFeel() {
+    IS_DARK_MODE = CONFIG.DARK_MODE.get();
+    Color accentColor = null; // null means default FlatLaf accent color
+    if (IS_LINUX && CONFIG.FOLLOW_SYSTEM_LOOK.get()) {
+      LinuxAppearance appearance = LinuxAppearance.read();
+      if (appearance.darkMode() != null) {
+        IS_DARK_MODE = appearance.darkMode();
+      }
+      accentColor = appearance.accentColor();
+      // FlatLaf uses the font of the desktop, except if it is the Ubuntu font
+      System.setProperty(FlatSystemProperties.USE_UBUNTU_FONT, "true");
+    } else {
+      System.clearProperty(FlatSystemProperties.USE_UBUNTU_FONT);
+    }
+    Color systemAccentColor = accentColor;
+    FlatLaf.setSystemColorGetter(name -> name.equals("accent") ? systemAccentColor : null);
+
     try {
       try {
-        // if (CONFIG.DARK_MODE.get()) {
-        if (CONFIG.DARK_MODE.get()) {
+        if (IS_DARK_MODE) {
           UIManager.setLookAndFeel(new FlatDarkLaf());
         } else {
           UIManager.setLookAndFeel(new FlatLightLaf());
@@ -184,6 +212,27 @@ public class AppSetup {
       e.printStackTrace();
       return new JLabel().getFont();
     }
+  }
+
+  /** Font size set in the preferences or, on Linux and if so chosen, the one of the system. */
+  public static int getFontSize() {
+    return useSystemSizes() ? systemFontSize : CONFIG.FONT_SIZE.get();
+  }
+
+  /**
+   * Icon size set in the preferences or, on Linux and if so chosen, a size that suits the system
+   * font: desktops have no common icon size setting.
+   */
+  public static int getIconSize() {
+    if (useSystemSizes()) {
+      return Math.round(
+          (float) systemFontSize * CONFIG.ICON_SIZE.defaultValue / CONFIG.FONT_SIZE.defaultValue);
+    }
+    return CONFIG.ICON_SIZE.get();
+  }
+
+  private static boolean useSystemSizes() {
+    return IS_LINUX && systemFontSize > 0 && !CONFIG.CUSTOM_SIZES.get();
   }
 
   private static void setDefaultFont(int size) {

@@ -51,8 +51,8 @@ public class AppIcons {
         addIcon(
             new SvgIcon(Path.of(AppSetup.PATH_ICONS_RESOURCES_DIR, "icon.svg").toString(), 64, 64));
 
-    ICON_SIZE = AppSetup.CONFIG.ICON_SIZE.get();
-    FEATHER_SIZE = AppSetup.CONFIG.ICON_SIZE.get();
+    ICON_SIZE = AppSetup.getIconSize();
+    FEATHER_SIZE = AppSetup.getIconSize();
 
     BARATINAGE =
         addIcon(

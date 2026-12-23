@@ -120,7 +120,7 @@ public class Plot implements IPlot, LegendItemSource {
   }
 
   private void updateFont() {
-    Font font = new Font("SansSerif", Font.PLAIN, AppSetup.CONFIG.FONT_SIZE.get());
+    Font font = new Font("SansSerif", Font.PLAIN, AppSetup.getFontSize());
 
     axisX.setLabelFont(font);
     axisXlog.setLabelFont(font);

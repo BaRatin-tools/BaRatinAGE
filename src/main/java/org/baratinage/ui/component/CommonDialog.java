@@ -1,23 +1,30 @@
 package org.baratinage.ui.component;
 
+import com.formdev.flatlaf.FlatSystemProperties;
+import com.formdev.flatlaf.util.SystemFileChooser;
+import com.formdev.flatlaf.util.SystemInfo;
 import java.awt.Component;
 import java.io.File;
-import javax.swing.JFileChooser;
 import javax.swing.JOptionPane;
 import javax.swing.UIManager;
 import javax.swing.filechooser.FileFilter;
-import javax.swing.filechooser.FileNameExtensionFilter;
 import org.baratinage.AppSetup;
 import org.baratinage.translation.T;
 
 public class CommonDialog {
   private static String defaultOpenTitle = "Open";
   private static String defaultSaveTitle = "Save";
-  private static String defaultApproveButtonToolTipText = "Ok";
 
-  private static JFileChooser fileChooser;
+  // native file dialog of the operating system; falls back to JFileChooser if not available
+  private static SystemFileChooser fileChooser;
 
   public static void init() {
+    FileChooserShortcuts.init();
+    if (SystemInfo.isKDE) {
+      // FlatLaf can only show the GTK file dialog, which doesn't know the bookmarks of KDE:
+      // JFileChooser is used instead (see FileChooserShortcuts)
+      System.setProperty(FlatSystemProperties.USE_SYSTEM_FILE_CHOOSER, "false");
+    }
     T.permanent(() -> {
       UIManager.put("FileChooser.openButtonText", T.text("open"));
       UIManager.put("FileChooser.lookInLabelText", T.text("look_in"));
@@ -56,7 +63,6 @@ public class CommonDialog {
 
       defaultOpenTitle = T.text("open");
       defaultSaveTitle = T.text("save");
-      defaultApproveButtonToolTipText = T.text("ok");
 
       resetFileChooser();
     });
@@ -156,11 +162,11 @@ public class CommonDialog {
       String title,
       CustomFileFilter fileFilter,
       CustomFileFilter... otherFileFilters) {
-    JFileChooser fileChooser =
+    SystemFileChooser fileChooser =
         configureFileChooser(
-            title == null ? defaultOpenTitle : title, new File(""), fileFilter, otherFileFilters);
+            title == null ? defaultOpenTitle : title, null, fileFilter, otherFileFilters);
     int result = fileChooser.showOpenDialog(parent);
-    if (result != JFileChooser.APPROVE_OPTION) {
+    if (result != SystemFileChooser.APPROVE_OPTION) {
       return null;
     }
     return fileChooser.getSelectedFile(); // can be null
@@ -182,16 +188,16 @@ public class CommonDialog {
       CustomFileFilter fileFilter,
       CustomFileFilter... otherFileFilters) {
 
-    JFileChooser fileChooser =
+    SystemFileChooser fileChooser =
         configureFileChooser(
             dialogTitle == null ? defaultSaveTitle : dialogTitle,
-            defaultFileName == null ? new File("") : new File(defaultFileName),
+            defaultFileName,
             fileFilter,
             otherFileFilters);
 
     int result = fileChooser.showSaveDialog(parent);
 
-    if (result != JFileChooser.APPROVE_OPTION) {
+    if (result != SystemFileChooser.APPROVE_OPTION) {
       return null;
     }
     File file = fileChooser.getSelectedFile();
@@ -199,16 +205,16 @@ public class CommonDialog {
       return null;
     }
 
-    CustomFileFilter cff = (CustomFileFilter) fileChooser.getFileFilter();
-    if (cff != null) {
-      String[] extensions = cff.getExtensions();
-      file = addExtension(file, extensions);
-    }
-
-    if (file.exists()) {
-      if (!confirmDialog(T.html("file_already_exists_overwrite"), T.text("overwrite_file"))) {
+    // the file dialog already asks for confirmation if the chosen file exists; it only needs to be
+    // asked here if adding the missing extension leads to a different file.
+    if (fileChooser.getFileFilter() instanceof SystemFileChooser.FileNameExtensionFilter filter) {
+      File fileWithExtension = addExtension(file, filter.getExtensions());
+      if (!fileWithExtension.equals(file)
+          && fileWithExtension.exists()
+          && !confirmDialog(T.html("file_already_exists_overwrite"), T.text("overwrite_file"))) {
         return null;
       }
+      file = fileWithExtension;
     }
 
     return file;
@@ -235,23 +241,21 @@ public class CommonDialog {
   }
 
   private static void resetFileChooser() {
-    fileChooser = new JFileChooser();
+    fileChooser = new SystemFileChooser();
     fileChooser.setCurrentDirectory(new File(AppSetup.PATH_APP_ROOT_DIR));
     fileChooser.setAcceptAllFileFilterUsed(false);
-    fileChooser.setFileSelectionMode(JFileChooser.FILES_ONLY);
-    fileChooser.setApproveButtonToolTipText(defaultApproveButtonToolTipText);
+    fileChooser.setFileSelectionMode(SystemFileChooser.FILES_ONLY);
   }
 
   public static File saveDirDialog(String title) {
 
-    JFileChooser fileChooser = new JFileChooser();
+    SystemFileChooser fileChooser = new SystemFileChooser();
     fileChooser.setCurrentDirectory(new File(AppSetup.PATH_APP_ROOT_DIR));
-    fileChooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
+    fileChooser.setFileSelectionMode(SystemFileChooser.DIRECTORIES_ONLY);
     fileChooser.setDialogTitle(title);
-    fileChooser.setApproveButtonToolTipText("Ok");
 
     int result = fileChooser.showOpenDialog(AppSetup.MAIN_FRAME);
-    if (result != JFileChooser.APPROVE_OPTION) {
+    if (result != SystemFileChooser.APPROVE_OPTION) {
       return null;
     }
 
@@ -267,28 +271,36 @@ public class CommonDialog {
     return selectedDirectory;
   }
 
-  private static JFileChooser configureFileChooser(
+  private static SystemFileChooser configureFileChooser(
       String title,
-      File defaultFile,
+      String defaultFileName,
       CustomFileFilter fileFilter,
       CustomFileFilter... otherFileFilters) {
     if (fileChooser == null) {
       resetFileChooser();
     }
-    fileChooser.setSelectedFile(defaultFile);
+    fileChooser.setSelectedFile(
+        defaultFileName == null || defaultFileName.isEmpty()
+            ? null
+            : new File(fileChooser.getCurrentDirectory(), defaultFileName));
     fileChooser.setDialogTitle(title);
     fileChooser.resetChoosableFileFilters();
     if (fileFilter != null) {
-      fileChooser.addChoosableFileFilter(fileFilter);
+      fileChooser.addChoosableFileFilter(toSystemFileFilter(fileFilter));
     }
     for (CustomFileFilter ff : otherFileFilters) {
-      fileChooser.addChoosableFileFilter(ff);
+      fileChooser.addChoosableFileFilter(toSystemFileFilter(ff));
     }
     if (fileFilter == null) {
-      fileChooser.addChoosableFileFilter(
-          new FileNameExtensionFilter(T.text("all_files_format"), "*"));
+      fileChooser.addChoosableFileFilter(fileChooser.getAcceptAllFileFilter());
     }
     return fileChooser;
+  }
+
+  private static SystemFileChooser.FileNameExtensionFilter toSystemFileFilter(
+      CustomFileFilter fileFilter) {
+    return new SystemFileChooser.FileNameExtensionFilter(
+        fileFilter.getDescription(), fileFilter.getExtensions());
   }
 
   public static class CustomFileFilter extends FileFilter {

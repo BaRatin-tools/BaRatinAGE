@@ -60,7 +60,7 @@ public class StackedPlot implements IPlot, LegendItemSource {
         position == RectangleEdge.RIGHT ? 10 : 0);
     chart.addLegend(legendTitle);
 
-    Font font = new Font("SansSerif", Font.PLAIN, AppSetup.CONFIG.FONT_SIZE.get());
+    Font font = new Font("SansSerif", Font.PLAIN, AppSetup.getFontSize());
 
     mainPlot.plot.getDomainAxis().setLabelFont(font);
     for (Plot p : subplots) {
